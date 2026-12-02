@@ -1,0 +1,73 @@
+/**
+ * Trạng thái phiếu kết quả học sinh.
+ * Khóa bất biến đúng 3 trạng thái — tuyệt đối không thêm SENT/DELIVERED/READ.
+ */
+export type SlipStatus = 'NOT_CREATED' | 'CREATED_PENDING' | 'CONFIRMED';
+
+export type FilterStatus = 'ALL' | SlipStatus;
+
+export interface ClassRoom {
+  id: string;
+  name: string;
+  examTitle: string;
+  examDate: string;
+}
+
+export interface StudentSlip {
+  id: string;
+  classId: string;
+  studentCode: string;
+  studentName: string;
+  parentName: string;
+  status: SlipStatus;
+  scoreSummary?: string;
+  teacherNote?: string;
+  createdAt?: string;
+  confirmedAt?: string;
+  parentMessage?: string;
+  reminderCount: number;
+  lastRemindedAt?: string;
+}
+
+export interface KpiStats {
+  total: number;
+  notCreated: number;
+  createdPending: number;
+  confirmed: number;
+  createdTotal: number;
+  confirmationRate: number;
+}
+
+export type ReminderScenario = 'REMIND_1' | 'REMIND_2' | 'THANK_YOU';
+export type MessageTone = 'neutral' | 'warm' | 'concise';
+
+export interface MessageTemplate {
+  id: string;
+  targetStatus: ReminderScenario;
+  label: string;
+  tone: MessageTone;
+  content: string;
+}
+
+export interface GuardrailCheck {
+  noSensitiveScoreExposed: boolean;
+  politeNeutralTone: boolean;
+  noRealContactInfo: boolean;
+  warnings: string[];
+}
+
+export type RefineFallbackReason =
+  | 'no-api-key'
+  | 'offline'
+  | 'timeout'
+  | 'network-error'
+  | 'invalid-response';
+
+export interface RefineMessageResult {
+  text: string;
+  guardrail: GuardrailCheck;
+  source: 'ai-api' | 'local-fallback';
+  usedFallback: boolean;
+  fallbackReason?: RefineFallbackReason;
+  variantIndex: number;
+}

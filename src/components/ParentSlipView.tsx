@@ -1,0 +1,211 @@
+import { useState } from 'react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  FileText,
+  GraduationCap,
+  MessageSquarePlus,
+  ShieldAlert,
+  Sparkles,
+} from 'lucide-react';
+import { QUICK_PARENT_REPLIES } from '../data/mockData';
+import type { ClassRoom, StudentSlip } from '../types/tracker';
+
+interface ParentSlipViewProps {
+  classRoom: ClassRoom;
+  slip: StudentSlip;
+  onConfirm: (studentId: string, parentMessage: string) => void;
+  onBackToTeacher: (highlightStudentId?: string) => void;
+}
+
+export function ParentSlipView({
+  classRoom,
+  slip,
+  onConfirm,
+  onBackToTeacher,
+}: ParentSlipViewProps) {
+  const [message, setMessage] = useState(slip.parentMessage ?? '');
+  const [justConfirmed, setJustConfirmed] = useState(false);
+
+  const isConfirmed = slip.status === 'CONFIRMED';
+
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    onConfirm(slip.id, message);
+    setJustConfirmed(true);
+  };
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-4">
+      {/* Dải cảnh báo góc nhìn mô phỏng */}
+      <div className="flex items-start gap-2.5 rounded-2xl border border-amber-300 bg-[#FFFBEB] px-4 py-3 text-sm text-[#B45309]">
+        <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+        <p className="font-medium leading-relaxed">
+          Đang mô phỏng góc nhìn Phụ huynh của em{' '}
+          <span className="font-bold">{slip.studentName}</span> — Chỉ dùng cho mục đích trình diễn trên cùng thiết bị.
+        </p>
+      </div>
+
+      {/* Thanh quay lại */}
+      <div>
+        <button
+          type="button"
+          onClick={() => onBackToTeacher(justConfirmed ? slip.id : undefined)}
+          className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-[#E6E2D6] bg-white px-4 py-2 text-sm font-semibold text-[#1F2937] transition-colors hover:border-[#1F6E65]/40 hover:bg-[#F7F5EE] cursor-pointer"
+        >
+          <ArrowLeft className="h-4 w-4 text-[#1F6E65]" aria-hidden="true" />
+          <span>Quay lại bảng Giáo viên</span>
+        </button>
+      </div>
+
+      {/* Thẻ phiếu kết quả giả lập */}
+      <section className="rounded-2xl border border-[#E6E2D6] bg-white p-5 shadow-xs sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E6E2D6] pb-4">
+          <div className="flex items-start gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#1F6E65]/10 text-[#1F6E65]">
+              <GraduationCap className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-[#1F6E65]">
+                {classRoom.name} · Ngày {classRoom.examDate}
+              </p>
+              <h2 className="mt-0.5 text-lg font-bold text-[#1F2937]">
+                {classRoom.examTitle}
+              </h2>
+              <p className="mt-1 text-sm text-[#4B5563]">
+                Học sinh: <span className="font-semibold text-[#1F2937]">{slip.studentName}</span> ({slip.studentCode})
+              </p>
+              <p className="text-xs text-[#4B5563]">{slip.parentName}</p>
+            </div>
+          </div>
+
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${
+              isConfirmed
+                ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]'
+                : 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]'
+            }`}
+          >
+            {isConfirmed ? 'Đã xác nhận' : 'Chờ xác nhận'}
+          </span>
+        </div>
+
+        {/* Nội dung kết quả giả lập */}
+        <div className="mt-4 space-y-3">
+          <div className="rounded-xl border border-[#E6E2D6] bg-[#F7F5EE]/70 p-4">
+            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[#4B5563]">
+              <FileText className="h-3.5 w-3.5 text-[#1F6E65]" aria-hidden="true" />
+              <span>Kết quả chấm bài (Mẫu)</span>
+            </div>
+            <p className="mt-1.5 text-base font-bold text-[#1F6E65]">
+              {slip.scoreSummary ?? '8.0/10 – Đạt yêu cầu kiến thức trọng tâm (Mẫu)'}
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[#E6E2D6] bg-white p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#4B5563]">
+              Nhận xét của giáo viên (Mẫu)
+            </p>
+            <p className="mt-1.5 text-sm leading-relaxed text-[#1F2937]">
+              {slip.teacherNote ??
+                'Con hoàn thành đầy đủ các câu cơ bản, cần luyện thêm tốc độ tính nhẩm.'}
+            </p>
+            {slip.createdAt ? (
+              <p className="mt-2 text-xs text-[#4B5563]">
+                Phiếu tạo lúc: {slip.createdAt}
+              </p>
+            ) : null}
+          </div>
+        </div>
+
+        {/* Khu vực phản hồi của phụ huynh */}
+        <div className="mt-6 border-t border-[#E6E2D6] pt-5">
+          {isConfirmed ? (
+            <div className="space-y-4">
+              <div className="rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] p-4 text-[#047857]">
+                <div className="flex items-center gap-2 font-bold">
+                  <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span>Đã xác nhận phiếu kết quả thành công</span>
+                </div>
+                {slip.confirmedAt ? (
+                  <p className="mt-1 pl-7 text-xs">
+                    Thời điểm xác nhận: {slip.confirmedAt}
+                  </p>
+                ) : null}
+                <div className="mt-3 rounded-lg border border-[#A7F3D0]/80 bg-white/80 p-3 text-sm text-[#1F2937]">
+                  <span className="block text-xs font-semibold text-[#047857]">
+                    Lời nhắn đã ghi nhận:
+                  </span>
+                  <p className="mt-1">
+                    {slip.parentMessage ?? 'Phụ huynh đã xác nhận (không kèm lời nhắn).'}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onBackToTeacher(slip.id)}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#1F6E65] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#185850] cursor-pointer"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                <span>Quay lại bảng Giáo viên</span>
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label
+                  htmlFor="parent-message-input"
+                  className="flex items-center gap-1.5 text-sm font-semibold text-[#1F2937]"
+                >
+                  <MessageSquarePlus className="h-4 w-4 text-[#1F6E65]" aria-hidden="true" />
+                  <span>Lời nhắn gửi giáo viên (giả lập)</span>
+                </label>
+                <textarea
+                  id="parent-message-input"
+                  rows={3}
+                  maxLength={300}
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder="Nhập lời nhắn của phụ huynh (không bắt buộc)..."
+                  className="mt-2 w-full rounded-xl border border-[#E6E2D6] bg-[#F7F5EE]/50 px-3.5 py-2.5 text-sm text-[#1F2937] placeholder:text-[#4B5563]/70 focus:border-[#1F6E65] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F6E65]/20"
+                />
+                <div className="mt-1 flex justify-end text-xs text-[#4B5563]">
+                  {message.length}/300 ký tự
+                </div>
+              </div>
+
+              {/* Gợi ý nhanh 1 chạm */}
+              <div>
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-[#4B5563]">
+                  <Sparkles className="h-3.5 w-3.5 text-[#1F6E65]" aria-hidden="true" />
+                  <span>Chọn nhanh câu phản hồi mẫu:</span>
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {QUICK_PARENT_REPLIES.map((reply) => (
+                    <button
+                      key={reply}
+                      type="button"
+                      onClick={() => setMessage(reply)}
+                      className="rounded-xl border border-[#E6E2D6] bg-[#F7F5EE] px-3 py-1.5 text-left text-xs font-medium text-[#1F2937] transition-colors hover:border-[#1F6E65]/50 hover:bg-[#EFECE2] cursor-pointer"
+                    >
+                      {reply}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#1F6E65] px-5 py-3 text-sm font-bold text-white shadow-xs transition-colors hover:bg-[#185850] cursor-pointer"
+              >
+                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                <span>Xác nhận đã xem phiếu</span>
+              </button>
+            </form>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}

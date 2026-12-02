@@ -1,0 +1,18 @@
+# Dependencies & build
+node_modules/
+dist/
+.vite/
+
+# Environment & secrets
+.env
+.env.*
+*.pem
+*.key
+
+# NDA restricted directory
+00_BTC_ORIGINAL_DO_NOT_SHARE/
+../00_BTC_ORIGINAL_DO_NOT_SHARE/
+
+# OS files
+.DS_Store
+Thumbs.db
