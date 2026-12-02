@@ -1,19 +1,27 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, CheckCircle2, Info, X } from 'lucide-react';
+import { CheckCircle2, X } from 'lucide-react';
+import { ClassComparisonBar, type WorkspaceTab } from './components/ClassComparisonBar';
+import { ClassOverviewTable } from './components/ClassOverviewTable';
 import { FilterBar } from './components/FilterBar';
 import { HeaderBar } from './components/HeaderBar';
 import { KpiSummaryCards } from './components/KpiSummaryCards';
 import { ParentSlipView } from './components/ParentSlipView';
+import { ReminderDrawer } from './components/ReminderDrawer';
 import { StudentTable } from './components/StudentTable';
-import { MOCK_CLASS_5A1 } from './data/mockData';
+import { MOCK_CLASSES } from './data/mockData';
 import { useTrackerStore } from './hooks/useTrackerStore';
-import type { StudentSlip } from './types/tracker';
+import type { FilterStatus, StudentSlip } from './types/tracker';
 
 type ActiveView = { mode: 'teacher' } | { mode: 'parent'; studentId: string };
 
 export default function App() {
   const {
+    activeClassId,
+    activeClass,
+    selectClass,
+    classSummaries,
     kpi,
+    overallKpi,
     filterStatus,
     setFilterStatus,
     searchQuery,
@@ -22,12 +30,15 @@ export default function App() {
     getSlipById,
     createMockSlip,
     confirmSlip,
+    logReminder,
     resetMockData,
   } = useTrackerStore();
 
   const [activeView, setActiveView] = useState<ActiveView>({ mode: 'teacher' });
+  const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>('class');
   const [highlightedStudentId, setHighlightedStudentId] = useState<string | null>(null);
   const [viewingMessageSlip, setViewingMessageSlip] = useState<StudentSlip | null>(null);
+  const [reminderDrawerSlipId, setReminderDrawerSlipId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -58,21 +69,29 @@ export default function App() {
   }, [viewingMessageSlip]);
 
   const handleOpenParentView = (studentId: string) => {
+    setReminderDrawerSlipId(null);
     setActiveView({ mode: 'parent', studentId });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleBackToTeacher = (highlightId?: string) => {
     setActiveView({ mode: 'teacher' });
+    setWorkspaceTab('class');
     if (highlightId) {
       setHighlightedStudentId(highlightId);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleJumpToClass = (classId: string, initialFilter: FilterStatus = 'ALL') => {
+    selectClass(classId, initialFilter);
+    setWorkspaceTab('class');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleCreateMockSlip = (studentId: string) => {
     createMockSlip(studentId);
-    setToastMessage('Đã tạo phiếu mẫu (chuyển sang Chờ xác nhận)');
+    setToastMessage('Đã tạo phiếu (mô phỏng) — chuyển sang Chờ xác nhận');
   };
 
   const handleConfirmSlip = (studentId: string, parentMessage: string) => {
@@ -83,13 +102,27 @@ export default function App() {
   const handleResetMockData = () => {
     resetMockData();
     setActiveView({ mode: 'teacher' });
+    setWorkspaceTab('class');
     setHighlightedStudentId(null);
     setViewingMessageSlip(null);
-    setToastMessage('Đã khôi phục dữ liệu mẫu ban đầu');
+    setReminderDrawerSlipId(null);
+    setToastMessage('Đã khôi phục dữ liệu mẫu ban đầu cho cả 2 lớp');
   };
 
   const activeParentSlip =
     activeView.mode === 'parent' ? getSlipById(activeView.studentId) : undefined;
+
+  const activeParentClassRoom = activeParentSlip
+    ? MOCK_CLASSES.find((cls) => cls.id === activeParentSlip.classId) ?? activeClass
+    : activeClass;
+
+  const activeDrawerSlip = reminderDrawerSlipId
+    ? getSlipById(reminderDrawerSlipId) ?? null
+    : null;
+
+  const activeDrawerClassRoom = activeDrawerSlip
+    ? MOCK_CLASSES.find((cls) => cls.id === activeDrawerSlip.classId) ?? activeClass
+    : activeClass;
 
   return (
     <div className="min-h-screen bg-[#F7F5EE] text-[#1F2937]">
@@ -98,74 +131,80 @@ export default function App() {
         onResetMockData={handleResetMockData}
       />
 
-      <main className="mx-auto max-w-6xl px-4 py-6">
+      <main className="mx-auto max-w-6xl px-3 py-4 sm:px-4 sm:py-6">
         {activeView.mode === 'parent' && activeParentSlip ? (
           <ParentSlipView
-            classRoom={MOCK_CLASS_5A1}
+            classRoom={activeParentClassRoom}
             slip={activeParentSlip}
             onConfirm={handleConfirmSlip}
             onBackToTeacher={handleBackToTeacher}
           />
         ) : (
-          <div className="space-y-5">
-            {/* Thông tin lớp & đợt chấm */}
-            <section className="flex flex-col gap-3 rounded-2xl border border-[#E6E2D6] bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:p-5">
-              <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1F6E65]/10 text-[#1F6E65]">
-                  <BookOpen className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-lg bg-[#1F6E65] px-2.5 py-0.5 text-xs font-bold text-white">
-                      {MOCK_CLASS_5A1.name}
-                    </span>
-                    <span className="text-xs font-medium text-[#4B5563]">
-                      Ngày chấm: {MOCK_CLASS_5A1.examDate}
-                    </span>
-                  </div>
-                  <h2 className="mt-1 text-base font-bold text-[#1F2937] sm:text-lg">
-                    {MOCK_CLASS_5A1.examTitle}
-                  </h2>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 rounded-xl border border-[#E6E2D6] bg-[#F7F5EE] px-3 py-2 text-xs text-[#4B5563]">
-                <Info className="h-4 w-4 shrink-0 text-[#1F6E65]" aria-hidden="true" />
-                <span>Đã tạo phiếu không đồng nghĩa với đã gửi hay đã đọc</span>
-              </div>
-            </section>
-
-            {/* 4 thẻ KPI */}
-            <KpiSummaryCards
-              kpi={kpi}
-              filterStatus={filterStatus}
-              onSelectFilter={setFilterStatus}
+          <div className="space-y-4 sm:space-y-5">
+            {/* Kiến trúc 6–20+ lớp: 2 tab cấp cao + Combobox tìm kiếm ưu tiên */}
+            <ClassComparisonBar
+              classSummaries={classSummaries}
+              activeClassId={activeClassId}
+              workspaceTab={workspaceTab}
+              onChangeWorkspaceTab={setWorkspaceTab}
+              onSelectClass={(classId) => selectClass(classId, 'ALL')}
             />
 
-            {/* Bộ lọc 1 chạm + Tìm nhanh */}
-            <FilterBar
-              kpi={kpi}
-              filterStatus={filterStatus}
-              onSelectFilter={setFilterStatus}
-              searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
-            />
+            {workspaceTab === 'overview' ? (
+              <ClassOverviewTable
+                classSummaries={classSummaries}
+                overallKpi={overallKpi}
+                activeClassId={activeClassId}
+                onJumpToClass={handleJumpToClass}
+              />
+            ) : (
+              <>
+                {/* 4 thẻ KPI */}
+                <KpiSummaryCards
+                  kpi={kpi}
+                  filterStatus={filterStatus}
+                  onSelectFilter={setFilterStatus}
+                />
 
-            {/* Danh sách học sinh */}
-            <StudentTable
-              slips={filteredSlips}
-              highlightedStudentId={highlightedStudentId}
-              onOpenParentView={handleOpenParentView}
-              onCreateMockSlip={handleCreateMockSlip}
-              onViewMessage={(slip) => setViewingMessageSlip(slip)}
-              onResetFilters={() => {
-                setFilterStatus('ALL');
-                setSearchQuery('');
-              }}
-            />
+                {/* Bộ lọc 1 chạm + Tìm nhanh */}
+                <FilterBar
+                  kpi={kpi}
+                  filterStatus={filterStatus}
+                  onSelectFilter={setFilterStatus}
+                  searchQuery={searchQuery}
+                  onSearchChange={setSearchQuery}
+                />
+
+                {/* Danh sách học sinh kèm Nhật ký sổ gọn & Phân trang > 20 HS */}
+                <StudentTable
+                  slips={filteredSlips}
+                  highlightedStudentId={highlightedStudentId}
+                  onOpenParentView={handleOpenParentView}
+                  onCreateMockSlip={handleCreateMockSlip}
+                  onOpenReminderDrawer={(slip) => setReminderDrawerSlipId(slip.id)}
+                  onViewMessage={(slip) => setViewingMessageSlip(slip)}
+                  onResetFilters={() => {
+                    setFilterStatus('ALL');
+                    setSearchQuery('');
+                  }}
+                />
+              </>
+            )}
           </div>
         )}
       </main>
+
+      {/* Điểm cộng 2 & 3: Drawer soạn mẫu lời nhắn + AI Guardrail + Mô phỏng nhắc lần 2 */}
+      <ReminderDrawer
+        isOpen={Boolean(activeDrawerSlip)}
+        slip={activeDrawerSlip}
+        examTitle={activeDrawerClassRoom.examTitle}
+        onClose={() => setReminderDrawerSlipId(null)}
+        onLogReminder={(studentId, payload) => {
+          logReminder(studentId, payload);
+        }}
+        onNotify={(msg) => setToastMessage(msg)}
+      />
 
       {/* Modal xem chi tiết lời nhắn phụ huynh */}
       {viewingMessageSlip ? (
@@ -230,7 +269,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-xl border border-[#1F6E65]/30 bg-[#1F6E65] px-4 py-2.5 text-sm font-medium text-white shadow-lg"
+          className="fixed inset-x-4 bottom-4 z-50 flex items-center gap-2 rounded-xl border border-[#1F6E65]/30 bg-[#1F6E65] px-4 py-2.5 text-sm font-medium text-white shadow-lg sm:left-auto sm:right-4 sm:max-w-md"
         >
           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-200" aria-hidden="true" />
           <span>{toastMessage}</span>

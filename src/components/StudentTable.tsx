@@ -1,9 +1,17 @@
+import { useEffect, useState } from 'react';
 import {
+  AlertCircle,
+  BellRing,
   CheckCircle2,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   ExternalLink,
   FilePlus2,
   FileQuestion,
+  HeartHandshake,
+  History,
   MessageSquareText,
 } from 'lucide-react';
 import type { SlipStatus, StudentSlip } from '../types/tracker';
@@ -13,6 +21,7 @@ interface StudentTableProps {
   highlightedStudentId: string | null;
   onOpenParentView: (studentId: string) => void;
   onCreateMockSlip: (studentId: string) => void;
+  onOpenReminderDrawer: (slip: StudentSlip) => void;
   onViewMessage: (slip: StudentSlip) => void;
   onResetFilters: () => void;
 }
@@ -55,6 +64,149 @@ function StatusBadge({ status }: { status: SlipStatus }) {
   );
 }
 
+function OverdueBadge({ slip }: { slip: StudentSlip }) {
+  if (slip.status !== 'CREATED_PENDING' || slip.daysSinceCreated === undefined) {
+    return null;
+  }
+  if (slip.daysSinceCreated >= 7) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full border border-[#FECACA] bg-[#FEF2F2] px-2 py-0.5 text-[11px] font-semibold text-[#B91C1C]">
+        <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
+        <span>Quá hạn &gt; 7 ngày</span>
+      </span>
+    );
+  }
+  if (slip.daysSinceCreated >= 3) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2 py-0.5 text-[11px] font-semibold text-[#B45309]">
+        <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+        <span>Quá hạn &gt; 72h</span>
+      </span>
+    );
+  }
+  return null;
+}
+
+interface LogEntry {
+  key: string;
+  label: string;
+  timestamp: string;
+  dotClass: string;
+  textClass: string;
+  preview?: string;
+}
+
+function buildLogEntries(slip: StudentSlip): LogEntry[] {
+  const entries: LogEntry[] = [];
+
+  if (slip.createdAt) {
+    entries.push({
+      key: 'created',
+      label: 'Đã tạo phiếu',
+      timestamp: slip.createdAt,
+      dotClass: 'bg-[#4B5563]',
+      textClass: 'text-[#4B5563]',
+    });
+  }
+
+  slip.reminderLogs.forEach((log, idx) => {
+    if (log.scenario === 'THANK_YOU') {
+      entries.push({
+        key: `thank-${idx}-${log.timestamp}`,
+        label: 'Cảm ơn (mẫu)',
+        timestamp: log.timestamp,
+        dotClass: 'bg-[#047857]',
+        textClass: 'text-[#047857]',
+        preview: log.preview || undefined,
+      });
+    } else {
+      entries.push({
+        key: `rem-${log.round}-${idx}-${log.timestamp}`,
+        label: `Mô phỏng nhắc lần ${log.round}`,
+        timestamp: log.timestamp,
+        dotClass: 'bg-[#B45309]',
+        textClass: 'text-[#B45309]',
+        preview: log.preview || undefined,
+      });
+    }
+  });
+
+  if (slip.confirmedAt) {
+    entries.push({
+      key: 'confirmed',
+      label: 'PH xác nhận',
+      timestamp: slip.confirmedAt,
+      dotClass: 'bg-[#047857]',
+      textClass: 'text-[#047857] font-semibold',
+    });
+  }
+
+  return entries;
+}
+
+function CollapsibleMiniLog({ slip }: { slip: StudentSlip }) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  if (slip.status === 'NOT_CREATED') {
+    return null;
+  }
+
+  const entries = buildLogEntries(slip);
+  if (entries.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="mt-1.5">
+      <button
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        aria-expanded={isOpen}
+        data-testid={`mini-log-toggle-${slip.id}`}
+        className="inline-flex min-h-[30px] items-center gap-1.5 rounded-lg border border-[#E6E2D6] bg-[#F7F5EE]/80 px-2.5 py-1 text-xs font-medium text-[#4B5563] transition-colors hover:border-[#1F6E65]/40 hover:text-[#1F2937] cursor-pointer"
+      >
+        <History className="h-3.5 w-3.5 shrink-0 text-[#1F6E65]" aria-hidden="true" />
+        <span>Nhật ký ({entries.length} mốc)</span>
+        <ChevronDown
+          className={`h-3.5 w-3.5 shrink-0 transition-transform duration-150 ${
+            isOpen ? 'rotate-180' : ''
+          }`}
+          aria-hidden="true"
+        />
+      </button>
+
+      {isOpen ? (
+        <div
+          data-testid={`mini-log-${slip.id}`}
+          className="mt-2 space-y-1.5 rounded-xl border border-[#E6E2D6] bg-[#F7F5EE]/70 p-2.5 text-xs"
+        >
+          {entries.map((entry) => (
+            <div key={entry.key} className="space-y-0.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className={`inline-flex items-center gap-1.5 ${entry.textClass}`}>
+                  <span
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${entry.dotClass}`}
+                    aria-hidden="true"
+                  />
+                  <span>{entry.label}</span>
+                </span>
+                <span className="shrink-0 font-mono text-[11px] text-[#4B5563]">
+                  {entry.timestamp}
+                </span>
+              </div>
+              {entry.preview ? (
+                <p className="line-clamp-1 pl-3 text-[11px] text-[#4B5563]/90">
+                  {entry.preview}
+                </p>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function MessagePreview({ slip }: { slip: StudentSlip }) {
   if (slip.status === 'CONFIRMED') {
     return (
@@ -64,9 +216,7 @@ function MessagePreview({ slip }: { slip: StudentSlip }) {
             ? `“${slip.parentMessage}”`
             : 'Phụ huynh đã xác nhận (không kèm lời nhắn).'}
         </p>
-        {slip.confirmedAt ? (
-          <p className="text-xs text-[#047857]">Xác nhận lúc {slip.confirmedAt}</p>
-        ) : null}
+        <CollapsibleMiniLog slip={slip} />
       </div>
     );
   }
@@ -75,9 +225,7 @@ function MessagePreview({ slip }: { slip: StudentSlip }) {
     return (
       <div className="space-y-1">
         <p className="text-sm text-[#4B5563]">Chưa có phản hồi từ phụ huynh</p>
-        {slip.createdAt ? (
-          <p className="text-xs text-[#B45309]">Đã tạo phiếu lúc {slip.createdAt}</p>
-        ) : null}
+        <CollapsibleMiniLog slip={slip} />
       </div>
     );
   }
@@ -85,31 +233,59 @@ function MessagePreview({ slip }: { slip: StudentSlip }) {
   return <p className="text-sm text-[#4B5563]">Chưa phát sinh phiếu kết quả</p>;
 }
 
+function getReminderButtonLabel(reminderCount: number): string {
+  if (reminderCount === 0) return 'Soạn nhắc';
+  if (reminderCount === 1) return 'Mô phỏng nhắc lần 2';
+  return `Mô phỏng nhắc lần ${reminderCount + 1}`;
+}
+
 function SlipActions({
   slip,
   onOpenParentView,
   onCreateMockSlip,
+  onOpenReminderDrawer,
   onViewMessage,
-  fullWidth = false,
+  isMobile = false,
 }: {
   slip: StudentSlip;
   onOpenParentView: (studentId: string) => void;
   onCreateMockSlip: (studentId: string) => void;
+  onOpenReminderDrawer: (slip: StudentSlip) => void;
   onViewMessage: (slip: StudentSlip) => void;
-  fullWidth?: boolean;
+  isMobile?: boolean;
 }) {
-  const widthClass = fullWidth ? 'w-full justify-center' : '';
-
   if (slip.status === 'CREATED_PENDING') {
     return (
-      <button
-        type="button"
-        onClick={() => onOpenParentView(slip.id)}
-        className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#1F6E65] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#185850] cursor-pointer ${widthClass}`}
+      <div
+        className={
+          isMobile
+            ? 'flex flex-col gap-2'
+            : 'flex flex-wrap items-center justify-end gap-2'
+        }
       >
-        <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span>Mở màn hình Phụ huynh</span>
-      </button>
+        <button
+          type="button"
+          onClick={() => onOpenParentView(slip.id)}
+          className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#1F6E65] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#185850] cursor-pointer ${
+            isMobile ? 'w-full' : ''
+          }`}
+        >
+          <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>Mở màn hình Phụ huynh</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onOpenReminderDrawer(slip)}
+          className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+            slip.reminderCount >= 1
+              ? 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309] hover:bg-amber-100/80'
+              : 'border-[#E6E2D6] bg-white text-[#1F2937] hover:border-[#1F6E65]/40 hover:bg-[#F7F5EE]'
+          } ${isMobile ? 'w-full' : ''}`}
+        >
+          <BellRing className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>{getReminderButtonLabel(slip.reminderCount)}</span>
+        </button>
+      </div>
     );
   }
 
@@ -118,45 +294,99 @@ function SlipActions({
       <button
         type="button"
         onClick={() => onCreateMockSlip(slip.id)}
-        className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#1F6E65] bg-white px-3.5 py-2 text-xs font-semibold text-[#1F6E65] transition-colors hover:bg-[#1F6E65]/5 cursor-pointer ${widthClass}`}
+        className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#1F6E65] bg-white px-3.5 py-2 text-xs font-semibold text-[#1F6E65] transition-colors hover:bg-[#1F6E65]/5 cursor-pointer ${
+          isMobile ? 'w-full' : ''
+        }`}
       >
         <FilePlus2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span>Tạo phiếu mẫu</span>
+        <span>Tạo phiếu (mô phỏng)</span>
       </button>
     );
   }
 
+  if (isMobile) {
+    return (
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={() => onViewMessage(slip)}
+          className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#E6E2D6] bg-[#F7F5EE] px-3 py-2 text-xs font-semibold text-[#1F2937] transition-colors hover:border-[#1F6E65]/40 hover:bg-[#EFECE2] cursor-pointer"
+        >
+          <MessageSquareText className="h-3.5 w-3.5 shrink-0 text-[#1F6E65]" aria-hidden="true" />
+          <span>Xem lời nhắn</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onOpenReminderDrawer(slip)}
+          className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-2 text-xs font-semibold text-[#047857] transition-colors hover:bg-emerald-100/70 cursor-pointer"
+        >
+          <HeartHandshake className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>Cảm ơn (mẫu)</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onOpenParentView(slip.id)}
+          className="col-span-2 inline-flex min-h-[40px] items-center justify-center gap-1 rounded-xl border border-[#E6E2D6] bg-white px-3 py-2 text-xs font-medium text-[#4B5563] transition-colors hover:bg-gray-50 cursor-pointer"
+        >
+          <span>Xem / sửa phiếu</span>
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div className={`flex flex-wrap items-center gap-2 ${fullWidth ? 'w-full' : ''}`}>
+    <div className="flex flex-wrap items-center justify-end gap-2">
       <button
         type="button"
         onClick={() => onViewMessage(slip)}
-        className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6E2D6] bg-[#F7F5EE] px-3 py-2 text-xs font-semibold text-[#1F2937] transition-colors hover:border-[#1F6E65]/40 hover:bg-[#EFECE2] cursor-pointer ${
-          fullWidth ? 'flex-1 justify-center' : ''
-        }`}
+        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6E2D6] bg-[#F7F5EE] px-3 py-2 text-xs font-semibold text-[#1F2937] transition-colors hover:border-[#1F6E65]/40 hover:bg-[#EFECE2] cursor-pointer"
       >
         <MessageSquareText className="h-3.5 w-3.5 shrink-0 text-[#1F6E65]" aria-hidden="true" />
         <span>Xem lời nhắn</span>
       </button>
       <button
         type="button"
+        onClick={() => onOpenReminderDrawer(slip)}
+        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-2 text-xs font-semibold text-[#047857] transition-colors hover:bg-emerald-100/70 cursor-pointer"
+      >
+        <HeartHandshake className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span>Cảm ơn (mẫu)</span>
+      </button>
+      <button
+        type="button"
         onClick={() => onOpenParentView(slip.id)}
         className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-[#E6E2D6] bg-white px-3 py-2 text-xs font-medium text-[#4B5563] transition-colors hover:bg-gray-50 cursor-pointer"
       >
-        <span>Xem phiếu</span>
+        <span>Xem / sửa phiếu</span>
       </button>
     </div>
   );
 }
+
+const PAGE_SIZE = 20;
 
 export function StudentTable({
   slips,
   highlightedStudentId,
   onOpenParentView,
   onCreateMockSlip,
+  onOpenReminderDrawer,
   onViewMessage,
   onResetFilters,
 }: StudentTableProps) {
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const totalPages = Math.max(1, Math.ceil(slips.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [slips.length]);
+
+  const startIdx = (safePage - 1) * PAGE_SIZE;
+  const visibleSlips =
+    slips.length > PAGE_SIZE ? slips.slice(startIdx, startIdx + PAGE_SIZE) : slips;
+
   if (slips.length === 0) {
     return (
       <div className="rounded-2xl border border-[#E6E2D6] bg-white px-6 py-10 text-center">
@@ -183,12 +413,12 @@ export function StudentTable({
             <tr className="border-b border-[#E6E2D6] bg-[#F7F5EE]/70 text-xs font-semibold uppercase tracking-wide text-[#4B5563]">
               <th className="px-5 py-3.5">Học sinh</th>
               <th className="px-4 py-3.5">Trạng thái</th>
-              <th className="px-4 py-3.5">Lời nhắn phụ huynh</th>
+              <th className="px-4 py-3.5">Lời nhắn &amp; Nhật ký</th>
               <th className="px-5 py-3.5 text-right">Hành động</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E6E2D6]">
-            {slips.map((slip) => {
+            {visibleSlips.map((slip) => {
               const isHighlighted = slip.id === highlightedStudentId;
               return (
                 <tr
@@ -205,7 +435,10 @@ export function StudentTable({
                     </div>
                   </td>
                   <td className="px-4 py-4 align-top">
-                    <StatusBadge status={slip.status} />
+                    <div className="flex flex-col items-start gap-1.5">
+                      <StatusBadge status={slip.status} />
+                      <OverdueBadge slip={slip} />
+                    </div>
                   </td>
                   <td className="max-w-md px-4 py-4 align-top">
                     <MessagePreview slip={slip} />
@@ -216,6 +449,7 @@ export function StudentTable({
                         slip={slip}
                         onOpenParentView={onOpenParentView}
                         onCreateMockSlip={onCreateMockSlip}
+                        onOpenReminderDrawer={onOpenReminderDrawer}
                         onViewMessage={onViewMessage}
                       />
                     </div>
@@ -229,27 +463,32 @@ export function StudentTable({
 
       {/* Dạng thẻ dọc mobile-first */}
       <div className="space-y-3 md:hidden">
-        {slips.map((slip) => {
+        {visibleSlips.map((slip) => {
           const isHighlighted = slip.id === highlightedStudentId;
           return (
             <article
               key={slip.id}
               data-testid={`student-card-${slip.id}`}
-              className={`rounded-2xl border border-[#E6E2D6] bg-white p-4 shadow-xs ${
+              className={`rounded-2xl border border-[#E6E2D6] bg-white p-3.5 shadow-xs ${
                 isHighlighted ? 'animate-tlcb-highlight' : ''
               }`}
             >
               <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h3 className="text-base font-semibold text-[#1F2937]">{slip.studentName}</h3>
-                  <p className="mt-0.5 text-xs text-[#4B5563]">
-                    Mã: {slip.studentCode} · {slip.parentName}
+                <div className="min-w-0">
+                  <h3 className="truncate text-sm font-semibold text-[#1F2937]">
+                    {slip.studentName}
+                  </h3>
+                  <p className="mt-0.5 truncate text-xs text-[#4B5563]">
+                    {slip.studentCode} · {slip.parentName}
                   </p>
                 </div>
-                <StatusBadge status={slip.status} />
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  <StatusBadge status={slip.status} />
+                  <OverdueBadge slip={slip} />
+                </div>
               </div>
 
-              <div className="mt-3 rounded-xl border border-[#E6E2D6]/70 bg-[#F7F5EE]/50 p-3">
+              <div className="mt-2.5 rounded-xl border border-[#E6E2D6]/70 bg-[#F7F5EE]/50 p-3">
                 <MessagePreview slip={slip} />
               </div>
 
@@ -258,14 +497,47 @@ export function StudentTable({
                   slip={slip}
                   onOpenParentView={onOpenParentView}
                   onCreateMockSlip={onCreateMockSlip}
+                  onOpenReminderDrawer={onOpenReminderDrawer}
                   onViewMessage={onViewMessage}
-                  fullWidth
+                  isMobile
                 />
               </div>
             </article>
           );
         })}
       </div>
+
+      {/* Phân trang tự động bật khi lớp có > 20 học sinh */}
+      {totalPages > 1 ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E6E2D6] bg-white px-4 py-2.5 text-xs text-[#4B5563]">
+          <span>
+            Hiển thị {startIdx + 1}–{Math.min(startIdx + PAGE_SIZE, slips.length)} / {slips.length} học sinh
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#E6E2D6] bg-[#F7F5EE] px-2.5 py-1 font-semibold text-[#1F2937] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Trước</span>
+            </button>
+            <span className="px-2 font-semibold text-[#1F2937]">
+              Trang {safePage}/{totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#E6E2D6] bg-[#F7F5EE] px-2.5 py-1 font-semibold text-[#1F2937] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+            >
+              <span>Sau</span>
+              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      ) : null}
     </>
   );
 }

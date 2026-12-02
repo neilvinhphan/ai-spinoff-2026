@@ -78,7 +78,14 @@ const NEGATIVE_TONE_PHRASES: readonly PhraseRule[] = [
   { normalized: 'qua cham tre', display: 'quá chậm trễ' },
   { normalized: 'tai sao chua', display: 'tại sao chưa' },
   { normalized: 'gap lam roi', display: 'gấp lắm rồi' },
+  { normalized: 'bat buoc', display: 'bắt buộc' },
 ];
+
+export const GUARDRAIL_DEMO_VIOLATION_TEXT =
+  'Phụ huynh lưu ý em đạt 4.5/10, kết quả yếu kém và gia đình bắt buộc phải ký ngay hôm nay, liên hệ 0900 000 000 hoặc https://example.com/phieu-mau.';
+
+// Kiểm tra từ đơn có dấu để tránh bắt nhầm "kèm" -> "kém" hay "yêu cầu" -> "yếu"
+const ACCENTED_NEGATIVE_REGEX = /(?<!\p{L})(?:kém|yếu|lười|bắt buộc)(?!\p{L})/giu;
 
 const VN_PHONE_REGEX =
   /(?<!\d)(?:\+?84[\s.-]?|0)(?:[35789](?:[\s.-]?\d){8}|2\d(?:[\s.-]?\d){8})(?!\d)/g;
@@ -181,7 +188,13 @@ export function runGuardrailCheck(text: string): GuardrailCheck {
     );
   }
 
-  const negativeHits = collectPhraseMatches(normalized, NEGATIVE_TONE_REGEX);
+  const negativeHitsSet = new Set<string>(
+    collectPhraseMatches(normalized, NEGATIVE_TONE_REGEX),
+  );
+  for (const hit of collectMatches(trimmed, ACCENTED_NEGATIVE_REGEX)) {
+    negativeHitsSet.add(hit.toLowerCase());
+  }
+  const negativeHits = Array.from(negativeHitsSet);
   const politeNeutralTone = negativeHits.length === 0;
   if (!politeNeutralTone) {
     warnings.push(

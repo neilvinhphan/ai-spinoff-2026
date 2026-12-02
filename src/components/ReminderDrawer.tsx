@@ -8,6 +8,7 @@ import {
   Copy,
   MessageSquareText,
   RotateCcw,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
   X,
@@ -27,7 +28,12 @@ import type {
   SlipStatus,
   StudentSlip,
 } from '../types/tracker';
-import { isGuardrailPassed, refineReminderMessage, runGuardrailCheck } from '../utils/aiGuardrail';
+import {
+  GUARDRAIL_DEMO_VIOLATION_TEXT,
+  isGuardrailPassed,
+  refineReminderMessage,
+  runGuardrailCheck,
+} from '../utils/aiGuardrail';
 
 export interface LogReminderPayload {
   message: string;
@@ -209,6 +215,14 @@ export function ReminderDrawer({
   const handleResetToTemplate = () => {
     setVariantIndex(0);
     applyTemplate(scenario, tone);
+  };
+
+  const handleInsertViolationDemo = () => {
+    abortControllerRef.current?.abort();
+    setIsRefining(false);
+    setDraftText(GUARDRAIL_DEMO_VIOLATION_TEXT);
+    setRefineMeta(null);
+    setLocalSuccessNotice(null);
   };
 
   const handleAiRefine = async () => {
@@ -446,23 +460,34 @@ export function ReminderDrawer({
                 </div>
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={handleAiRefine}
-                  disabled={isRefining}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#1F6E65] px-3.5 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#185850] disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  {isRefining ? 'Đang tinh chỉnh lời nhắn...' : 'AI tinh chỉnh lời nhắn'}
-                </button>
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                  <button
+                    type="button"
+                    onClick={handleAiRefine}
+                    disabled={isRefining}
+                    className="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl bg-[#1F6E65] px-3.5 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#185850] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto cursor-pointer"
+                  >
+                    <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {isRefining ? 'Đang tinh chỉnh lời nhắn...' : 'AI tinh chỉnh lời nhắn'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleInsertViolationDemo}
+                    className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs font-semibold text-[#B91C1C] transition-colors hover:bg-red-100/70 sm:w-auto cursor-pointer"
+                  >
+                    <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    Thử chèn lỗi để test Guardrail
+                  </button>
+                </div>
 
                 <button
                   type="button"
                   onClick={handleResetToTemplate}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#E6E2D6] bg-[#FFFFFF] px-3 py-2 text-xs font-medium text-[#4B5563] transition-colors hover:bg-[#F7F5EE] hover:text-[#1F2937]"
+                  className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#E6E2D6] bg-[#FFFFFF] px-3 py-2 text-xs font-medium text-[#4B5563] transition-colors hover:bg-[#F7F5EE] hover:text-[#1F2937] sm:w-auto cursor-pointer"
                 >
-                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   Khôi phục mẫu gốc
                 </button>
               </div>
@@ -536,9 +561,11 @@ export function ReminderDrawer({
               </div>
               <span
                 className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                  passedAllGates && hasContent
-                    ? 'bg-[#ECFDF5] text-[#047857]'
-                    : 'bg-[#FFFBEB] text-[#B45309]'
+                  !hasContent
+                    ? 'bg-[#F3F4F6] text-[#4B5563]'
+                    : passedAllGates
+                      ? 'bg-[#ECFDF5] text-[#047857]'
+                      : 'bg-[#FEF2F2] text-[#B91C1C]'
                 }`}
               >
                 {!hasContent
@@ -553,7 +580,11 @@ export function ReminderDrawer({
               {guardrailRows.map((row) => (
                 <li
                   key={row.key}
-                  className="flex items-center gap-2.5 rounded-xl border border-[#E6E2D6]/70 bg-[#F7F5EE]/50 px-3 py-2 text-xs"
+                  className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs ${
+                    row.passed
+                      ? 'border-[#A7F3D0] bg-[#ECFDF5]/60'
+                      : 'border-[#FECACA] bg-[#FEF2F2]'
+                  }`}
                 >
                   {row.passed ? (
                     <CheckCircle2
@@ -562,11 +593,11 @@ export function ReminderDrawer({
                     />
                   ) : (
                     <AlertTriangle
-                      className="h-4 w-4 shrink-0 text-[#B45309]"
+                      className="h-4 w-4 shrink-0 text-[#B91C1C]"
                       aria-hidden="true"
                     />
                   )}
-                  <span className={row.passed ? 'text-[#1F2937]' : 'font-medium text-[#B45309]'}>
+                  <span className={row.passed ? 'text-[#047857] font-medium' : 'font-semibold text-[#B91C1C]'}>
                     {row.label}
                   </span>
                 </li>
@@ -576,9 +607,9 @@ export function ReminderDrawer({
             {guardrail.warnings.length > 0 ? (
               <div
                 aria-live="polite"
-                className="mt-3 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-3 text-xs text-[#B45309]"
+                className="mt-3 rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-3 text-xs text-[#B91C1C]"
               >
-                <p className="font-semibold">Chi tiết cần điều chỉnh:</p>
+                <p className="font-semibold">Cảnh báo chặn duyệt mù — chi tiết cần điều chỉnh:</p>
                 <ul className="mt-1 list-disc space-y-1 pl-4">
                   {guardrail.warnings.map((warning) => (
                     <li key={warning}>{warning}</li>

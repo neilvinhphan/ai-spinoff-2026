@@ -6,11 +6,22 @@ export type SlipStatus = 'NOT_CREATED' | 'CREATED_PENDING' | 'CONFIRMED';
 
 export type FilterStatus = 'ALL' | SlipStatus;
 
+export type ReminderScenario = 'REMIND_1' | 'REMIND_2' | 'THANK_YOU';
+export type MessageTone = 'neutral' | 'warm' | 'concise';
+
 export interface ClassRoom {
   id: string;
   name: string;
   examTitle: string;
   examDate: string;
+}
+
+export interface ReminderLogItem {
+  round: number;
+  timestamp: string;
+  tone: MessageTone;
+  scenario?: ReminderScenario;
+  preview: string;
 }
 
 export interface StudentSlip {
@@ -27,6 +38,8 @@ export interface StudentSlip {
   parentMessage?: string;
   reminderCount: number;
   lastRemindedAt?: string;
+  reminderLogs: ReminderLogItem[];
+  daysSinceCreated?: number;
 }
 
 export interface KpiStats {
@@ -38,8 +51,16 @@ export interface KpiStats {
   confirmationRate: number;
 }
 
-export type ReminderScenario = 'REMIND_1' | 'REMIND_2' | 'THANK_YOU';
-export type MessageTone = 'neutral' | 'warm' | 'concise';
+export interface ClassKpiSummary {
+  classRoom: ClassRoom;
+  kpi: KpiStats;
+}
+
+export interface ZnsEstimate {
+  count: number;
+  unitCostVnd: number;
+  totalCostVnd: number;
+}
 
 export interface MessageTemplate {
   id: string;
