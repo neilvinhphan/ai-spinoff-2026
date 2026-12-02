@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   ArrowLeft,
+  BellRing,
   CheckCircle2,
   FileText,
   GraduationCap,
@@ -119,6 +120,61 @@ export function ParentSlipView({
               </p>
             ) : null}
           </div>
+
+          {slip.reminderLogs.length > 0 ? (
+            <div
+              data-testid="parent-teacher-messages"
+              className="rounded-xl border border-[#1F6E65]/25 bg-[#F7F5EE]/70 p-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[#1F6E65]">
+                  <BellRing className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Lời nhắn từ giáo viên (Mô phỏng · {slip.reminderLogs.length})</span>
+                </div>
+                <span className="text-[11px] text-[#4B5563]">
+                  Lưu cục bộ trên thiết bị, không gửi tin thật
+                </span>
+              </div>
+
+              <div className="mt-3 space-y-2.5">
+                {slip.reminderLogs.map((log, idx) => {
+                  const isThankYou = log.scenario === 'THANK_YOU';
+                  const isLatest = idx === slip.reminderLogs.length - 1;
+                  return (
+                    <div
+                      key={`${log.round}-${idx}-${log.timestamp}`}
+                      className="rounded-xl border border-[#E6E2D6] bg-white p-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                              isThankYou
+                                ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]'
+                                : 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]'
+                            }`}
+                          >
+                            {isThankYou ? 'Cảm ơn (mẫu)' : `Nhắc lần ${log.round}`}
+                          </span>
+                          {isLatest && slip.reminderLogs.length > 1 ? (
+                            <span className="rounded-full bg-[#1F6E65]/10 px-2 py-0.5 text-[11px] font-semibold text-[#1F6E65]">
+                              Mới nhất
+                            </span>
+                          ) : null}
+                        </div>
+                        <span className="font-mono text-[11px] text-[#4B5563]">
+                          {log.timestamp}
+                        </span>
+                      </div>
+                      <p className="mt-2 text-sm leading-relaxed text-[#1F2937]">
+                        {log.message || log.preview || 'Giáo viên đã ghi nhận lượt nhắc mẫu.'}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
         </div>
 
         {/* Khu vực phản hồi của phụ huynh */}

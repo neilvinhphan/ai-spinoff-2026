@@ -22,6 +22,7 @@ export interface ReminderLogItem {
   tone: MessageTone;
   scenario?: ReminderScenario;
   preview: string;
+  message?: string;
 }
 
 export interface StudentSlip {

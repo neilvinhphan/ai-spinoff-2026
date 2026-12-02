@@ -110,6 +110,7 @@ function buildLogEntries(slip: StudentSlip): LogEntry[] {
   }
 
   slip.reminderLogs.forEach((log, idx) => {
+    const fullOrPreview = log.message || log.preview || undefined;
     if (log.scenario === 'THANK_YOU') {
       entries.push({
         key: `thank-${idx}-${log.timestamp}`,
@@ -117,7 +118,7 @@ function buildLogEntries(slip: StudentSlip): LogEntry[] {
         timestamp: log.timestamp,
         dotClass: 'bg-[#047857]',
         textClass: 'text-[#047857]',
-        preview: log.preview || undefined,
+        preview: fullOrPreview,
       });
     } else {
       entries.push({
@@ -126,7 +127,7 @@ function buildLogEntries(slip: StudentSlip): LogEntry[] {
         timestamp: log.timestamp,
         dotClass: 'bg-[#B45309]',
         textClass: 'text-[#B45309]',
-        preview: log.preview || undefined,
+        preview: fullOrPreview,
       });
     }
   });
@@ -195,7 +196,7 @@ function CollapsibleMiniLog({ slip }: { slip: StudentSlip }) {
                 </span>
               </div>
               {entry.preview ? (
-                <p className="line-clamp-1 pl-3 text-[11px] text-[#4B5563]/90">
+                <p className="line-clamp-3 pl-3 text-[11px] leading-relaxed text-[#4B5563]/90">
                   {entry.preview}
                 </p>
               ) : null}

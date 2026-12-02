@@ -105,6 +105,8 @@ export const INITIAL_SLIPS: StudentSlip[] = [
         tone: 'neutral',
         scenario: 'REMIND_1',
         preview: 'Kính chào Phụ huynh em Khánh Linh (Mẫu), phiếu kết quả...',
+        message:
+          'Kính chào Phụ huynh em Khánh Linh (Mẫu), phiếu kết quả Kiểm tra Giữa kỳ I – Môn Toán của em Vũ Khánh Linh (Mẫu) đã được tạo trên hệ thống. Khi thu xếp được thời gian, mời phụ huynh xem nhận xét chi tiết và bấm xác nhận giúp cô/thầy nắm thông tin đồng hành cùng em. Trân trọng cảm ơn.',
       },
     ],
   },
@@ -171,6 +173,8 @@ export const INITIAL_SLIPS: StudentSlip[] = [
         tone: 'neutral',
         scenario: 'REMIND_1',
         preview: 'Kính chào Phụ huynh em Phương Anh (Mẫu), phiếu kết quả...',
+        message:
+          'Kính chào Phụ huynh em Phương Anh (Mẫu), phiếu kết quả Kiểm tra Giữa kỳ I – Môn Toán của em Đặng Phương Anh (Mẫu) đã được tạo trên hệ thống. Khi thu xếp được thời gian, mời phụ huynh xem nhận xét chi tiết và bấm xác nhận giúp cô/thầy nắm thông tin đồng hành cùng em. Trân trọng cảm ơn.',
       },
     ],
     daysSinceCreated: 4,
@@ -194,6 +198,8 @@ export const INITIAL_SLIPS: StudentSlip[] = [
         tone: 'warm',
         scenario: 'REMIND_1',
         preview: 'Cô/thầy mến chào Phụ huynh em Minh Châu (Mẫu), phiếu...',
+        message:
+          'Cô/thầy mến chào Phụ huynh em Minh Châu (Mẫu), phiếu nhận xét Kiểm tra Giữa kỳ I – Môn Toán của em Ngô Minh Châu (Mẫu) hiện đã sẵn sàng. Gia đình mình dành ít phút xem nội dung trao đổi và bấm xác nhận để cô/thầy yên tâm phối hợp hỗ trợ em nhé.',
       },
     ],
     daysSinceCreated: 8,

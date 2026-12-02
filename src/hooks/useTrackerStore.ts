@@ -205,6 +205,7 @@ export function useTrackerStore() {
             tone: payload.tone,
             scenario: 'THANK_YOU',
             preview,
+            message: rawMsg || undefined,
           };
           return {
             ...slip,
@@ -220,6 +221,7 @@ export function useTrackerStore() {
           tone: payload?.tone ?? 'neutral',
           scenario: payload?.scenario ?? (nextRound >= 2 ? 'REMIND_2' : 'REMIND_1'),
           preview,
+          message: rawMsg || undefined,
         };
 
         return {
