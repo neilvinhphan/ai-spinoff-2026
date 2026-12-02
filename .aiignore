@@ -1,0 +1,12 @@
+# Chặn tuyệt đối tài liệu mật BTC & biến môi trường
+../00_BTC_ORIGINAL_DO_NOT_SHARE/
+00_BTC_ORIGINAL_DO_NOT_SHARE/
+.env
+.env.*
+*.pem
+*.key
+
+# Chặn build artifacts để tiết kiệm context window
+dist/
+node_modules/
+package-lock.json

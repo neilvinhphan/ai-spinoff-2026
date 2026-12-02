@@ -1,0 +1,14 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "parent-feedback-tracker",
+  "displayName": "Parent Feedback Tracker (Đề 08)",
+  "version": "1.0.0",
+  "description": "Bộ 5 skills và luật bất biến cho module Spin-off Trợ lý chấm bài (AI Spin-off Hackathon 2026 - Team ComeForFood).",
+  "suggestedPrompts": [
+    "/domain-invariants-guard Kiểm tra toàn bộ codebase hiện tại xem có vi phạm 5 luật bất biến hay out-of-scope không",
+    "/tlcb-ui-design-system Dựng màn hình Dashboard Giáo viên với pill lọc Chưa xác nhận và KPI chuẩn",
+    "/localstorage-qa-verifier Chạy kiểm thử tự động 8 Test Cases (TC-01 đến TC-08) và xác minh bền vững sau F5",
+    "/ai-guardrail-messaging Xây dựng ReminderDrawer với 3 chốt kiểm duyệt đầu ra và fallback offline",
+    "/s5-compliance-tracker Quét package.json và xuất bảng khai báo Sheet S5 chuẩn"
+  ]
+}
