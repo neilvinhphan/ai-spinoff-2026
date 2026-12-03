@@ -8,7 +8,6 @@ import type {
 export interface ScenarioOption {
   value: ReminderScenario;
   label: string;
-  shortDescription: string;
 }
 
 export interface ToneOption {
@@ -26,17 +25,14 @@ export const SCENARIO_OPTIONS: readonly ScenarioOption[] = [
   {
     value: 'REMIND_1',
     label: 'Nhắc nhẹ lần 1',
-    shortDescription: 'Thông báo phiếu kết quả đã được tạo và mời phụ huynh xác nhận.',
   },
   {
     value: 'REMIND_2',
     label: 'Mô phỏng nhắc lần 2',
-    shortDescription: 'Nhắc lại nhẹ nhàng với phụ huynh có phiếu đang chờ xác nhận.',
   },
   {
     value: 'THANK_YOU',
     label: 'Cảm ơn phụ huynh',
-    shortDescription: 'Phản hồi lịch sự sau khi phụ huynh đã xác nhận phiếu kết quả.',
   },
 ] as const;
 
@@ -50,7 +46,6 @@ export const MESSAGE_TEMPLATES: readonly MessageTemplate[] = [
   {
     id: 'remind-1-neutral',
     targetStatus: 'REMIND_1',
-    label: 'Nhắc nhẹ lần 1 · Lịch sự',
     tone: 'neutral',
     content:
       'Kính chào {{parentName}}, phiếu kết quả {{examTitle}} của em {{studentName}} đã được tạo trên hệ thống. Khi thu xếp được thời gian, mời phụ huynh xem nhận xét chi tiết và bấm xác nhận giúp cô/thầy nắm thông tin đồng hành cùng em. Trân trọng cảm ơn.',
@@ -58,7 +53,6 @@ export const MESSAGE_TEMPLATES: readonly MessageTemplate[] = [
   {
     id: 'remind-1-concise',
     targetStatus: 'REMIND_1',
-    label: 'Nhắc nhẹ lần 1 · Ngắn gọn',
     tone: 'concise',
     content:
       'Chào {{parentName}}, phiếu {{examTitle}} của em {{studentName}} đã được tạo xong. Nhờ phụ huynh xem phần nhận xét và bấm xác nhận khi thuận tiện để lớp cập nhật theo dõi. Cảm ơn gia đình.',
@@ -66,7 +60,6 @@ export const MESSAGE_TEMPLATES: readonly MessageTemplate[] = [
   {
     id: 'remind-1-warm',
     targetStatus: 'REMIND_1',
-    label: 'Nhắc nhẹ lần 1 · Thân thiện',
     tone: 'warm',
     content:
       'Cô/thầy mến chào {{parentName}}, phiếu nhận xét {{examTitle}} của em {{studentName}} hiện đã sẵn sàng. Gia đình mình dành ít phút xem nội dung trao đổi và bấm xác nhận để cô/thầy yên tâm phối hợp hỗ trợ em nhé.',
@@ -74,7 +67,6 @@ export const MESSAGE_TEMPLATES: readonly MessageTemplate[] = [
   {
     id: 'remind-2-neutral',
     targetStatus: 'REMIND_2',
-    label: 'Mô phỏng nhắc lần 2 · Lịch sự',
     tone: 'neutral',
     content:
       'Kính chào {{parentName}}, cô/thầy xin phép nhắc lại nhẹ nhàng về phiếu {{examTitle}} của em {{studentName}} hiện vẫn đang ở trạng thái chờ xác nhận. Mong gia đình hỗ trợ xem nhận xét và bấm xác nhận khi thuận tiện để lớp tổng hợp kế hoạch ôn tập tiếp theo. Xin cảm ơn.',
@@ -82,7 +74,6 @@ export const MESSAGE_TEMPLATES: readonly MessageTemplate[] = [
   {
     id: 'remind-2-concise',
     targetStatus: 'REMIND_2',
-    label: 'Mô phỏng nhắc lần 2 · Ngắn gọn',
     tone: 'concise',
     content:
       'Chào {{parentName}}, phiếu {{examTitle}} của em {{studentName}} hiện vẫn đang chờ xác nhận. Nhờ phụ huynh xem nhận xét và bấm xác nhận khi rảnh để cô/thầy hoàn tất tổng hợp lớp nhé.',
@@ -90,7 +81,6 @@ export const MESSAGE_TEMPLATES: readonly MessageTemplate[] = [
   {
     id: 'remind-2-warm',
     targetStatus: 'REMIND_2',
-    label: 'Mô phỏng nhắc lần 2 · Thân thiện',
     tone: 'warm',
     content:
       'Cô/thầy chào {{parentName}}, có thể gia đình mình mấy hôm nay bận rộn nên chưa kịp thao tác xác nhận phiếu {{examTitle}} của em {{studentName}}. Khi nào thuận tiện, phụ huynh xem qua nhận xét và bấm xác nhận giúp cô/thầy để cùng hỗ trợ em tốt hơn nhé.',
@@ -98,7 +88,6 @@ export const MESSAGE_TEMPLATES: readonly MessageTemplate[] = [
   {
     id: 'thank-you-neutral',
     targetStatus: 'THANK_YOU',
-    label: 'Cảm ơn phụ huynh · Lịch sự',
     tone: 'neutral',
     content:
       'Kính chào {{parentName}}, cô/thầy đã nhận được xác nhận và phản hồi của gia đình đối với phiếu {{examTitle}} của em {{studentName}}. Trân trọng cảm ơn sự đồng hành sát sao của phụ huynh trong quá trình học tập của em.',
@@ -106,7 +95,6 @@ export const MESSAGE_TEMPLATES: readonly MessageTemplate[] = [
   {
     id: 'thank-you-concise',
     targetStatus: 'THANK_YOU',
-    label: 'Cảm ơn phụ huynh · Ngắn gọn',
     tone: 'concise',
     content:
       'Cảm ơn {{parentName}} đã xác nhận phiếu {{examTitle}} của em {{studentName}}. Cô/thầy ghi nhận trao đổi của gia đình và sẽ tiếp tục đồng hành cùng em trên lớp.',
@@ -114,7 +102,6 @@ export const MESSAGE_TEMPLATES: readonly MessageTemplate[] = [
   {
     id: 'thank-you-warm',
     targetStatus: 'THANK_YOU',
-    label: 'Cảm ơn phụ huynh · Thân thiện',
     tone: 'warm',
     content:
       'Cô/thầy rất vui khi nhận được xác nhận và lời nhắn từ {{parentName}} cho phiếu {{examTitle}} của em {{studentName}}. Cảm ơn gia đình luôn quan tâm, phối hợp nhẹ nhàng cùng lớp để em tiến bộ mỗi ngày.',

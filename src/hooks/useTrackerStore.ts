@@ -21,7 +21,9 @@ import type {
   ZnsEstimate,
 } from '../types/tracker';
 
-export const STORAGE_KEY = 'tlcb_feedback_tracker_v1';
+export const LEGACY_STORAGE_KEY = 'tlcb_feedback_tracker_v1';
+export const STORAGE_KEY = 'tlcb_feedback_tracker_v2';
+export const STORAGE_SCHEMA_VERSION = 2;
 export const SYNC_CHANNEL_NAME = 'tlcb_feedback_sync_v2';
 export const ZNS_UNIT_COST_VND = 250;
 
@@ -36,6 +38,27 @@ const VALID_STATUSES: ReadonlySet<SlipStatus> = new Set([
   'CREATED_PENDING',
   'CONFIRMED',
 ]);
+const VALID_TONES: ReadonlySet<MessageTone> = new Set([
+  'neutral',
+  'warm',
+  'concise',
+]);
+const VALID_SCENARIOS: ReadonlySet<ReminderScenario> = new Set([
+  'REMIND_1',
+  'REMIND_2',
+  'THANK_YOU',
+]);
+const VALID_CLASS_IDS: ReadonlySet<string> = new Set(
+  MOCK_CLASSES.map((cls) => cls.id),
+);
+const VALID_BATCH_CLASS_MAP = new Map<string, string>(
+  MOCK_BATCHES.map((batch) => [batch.id, batch.classId]),
+);
+
+interface PersistedTrackerStateV2 {
+  schemaVersion: 2;
+  slips: StudentSlip[];
+}
 
 type SyncMessage =
   | { type: 'SLIPS_UPDATED'; slips: StudentSlip[] }
@@ -118,29 +141,117 @@ function cloneInitialSlips(): StudentSlip[] {
   }));
 }
 
+function isOptionalString(value: unknown): boolean {
+  return value === undefined || typeof value === 'string';
+}
+
+function isValidReminderLogItem(item: unknown): item is ReminderLogItem {
+  if (typeof item !== 'object' || item === null) return false;
+  const candidate = item as Record<string, unknown>;
+  if (
+    typeof candidate.round !== 'number' ||
+    !Number.isInteger(candidate.round) ||
+    candidate.round < 0
+  ) {
+    return false;
+  }
+  if (typeof candidate.timestamp !== 'string' || candidate.timestamp.length === 0) {
+    return false;
+  }
+  if (
+    typeof candidate.tone !== 'string' ||
+    !VALID_TONES.has(candidate.tone as MessageTone)
+  ) {
+    return false;
+  }
+  if (typeof candidate.preview !== 'string') return false;
+  if (
+    candidate.scenario !== undefined &&
+    (typeof candidate.scenario !== 'string' ||
+      !VALID_SCENARIOS.has(candidate.scenario as ReminderScenario))
+  ) {
+    return false;
+  }
+  if (!isOptionalString(candidate.message)) return false;
+  return true;
+}
+
 function isValidSlip(item: unknown): item is StudentSlip {
   if (typeof item !== 'object' || item === null) return false;
   const candidate = item as Record<string, unknown>;
-  return (
-    typeof candidate.id === 'string' &&
-    candidate.id.length > 0 &&
-    typeof candidate.classId === 'string' &&
-    candidate.classId.length > 0 &&
-    typeof candidate.batchId === 'string' &&
-    candidate.batchId.length > 0 &&
-    typeof candidate.studentCode === 'string' &&
-    typeof candidate.studentName === 'string' &&
-    typeof candidate.parentName === 'string' &&
-    typeof candidate.status === 'string' &&
-    VALID_STATUSES.has(candidate.status as SlipStatus) &&
-    typeof candidate.reminderCount === 'number' &&
-    Array.isArray(candidate.reminderLogs)
-  );
+  if (typeof candidate.id !== 'string' || candidate.id.length === 0) return false;
+  if (
+    typeof candidate.classId !== 'string' ||
+    !VALID_CLASS_IDS.has(candidate.classId)
+  ) {
+    return false;
+  }
+  if (
+    typeof candidate.batchId !== 'string' ||
+    VALID_BATCH_CLASS_MAP.get(candidate.batchId) !== candidate.classId
+  ) {
+    return false;
+  }
+  if (
+    typeof candidate.studentCode !== 'string' ||
+    candidate.studentCode.length === 0 ||
+    typeof candidate.studentName !== 'string' ||
+    candidate.studentName.length === 0 ||
+    typeof candidate.parentName !== 'string' ||
+    candidate.parentName.length === 0
+  ) {
+    return false;
+  }
+  if (
+    typeof candidate.status !== 'string' ||
+    !VALID_STATUSES.has(candidate.status as SlipStatus)
+  ) {
+    return false;
+  }
+  if (
+    typeof candidate.reminderCount !== 'number' ||
+    !Number.isFinite(candidate.reminderCount) ||
+    candidate.reminderCount < 0
+  ) {
+    return false;
+  }
+  if (
+    !Array.isArray(candidate.reminderLogs) ||
+    !candidate.reminderLogs.every(isValidReminderLogItem)
+  ) {
+    return false;
+  }
+  if (
+    !isOptionalString(candidate.scoreSummary) ||
+    !isOptionalString(candidate.teacherNote) ||
+    !isOptionalString(candidate.createdAt) ||
+    !isOptionalString(candidate.confirmedAt) ||
+    !isOptionalString(candidate.parentMessage) ||
+    !isOptionalString(candidate.lastRemindedAt)
+  ) {
+    return false;
+  }
+  if (
+    candidate.daysSinceCreated !== undefined &&
+    (typeof candidate.daysSinceCreated !== 'number' ||
+      !Number.isFinite(candidate.daysSinceCreated) ||
+      candidate.daysSinceCreated < 0)
+  ) {
+    return false;
+  }
+  return true;
 }
 
 function hasExpectedClassesAndBatches(slips: readonly StudentSlip[]): boolean {
-  const classIds = new Set(slips.map((s) => s.classId));
-  const batchIds = new Set(slips.map((s) => s.batchId));
+  const seenIds = new Set<string>();
+  const classIds = new Set<string>();
+  const batchIds = new Set<string>();
+  for (const slip of slips) {
+    if (seenIds.has(slip.id)) return false;
+    seenIds.add(slip.id);
+    classIds.add(slip.classId);
+    batchIds.add(slip.batchId);
+  }
   return (
     MOCK_CLASSES.every((cls) => classIds.has(cls.id)) &&
     MOCK_BATCHES.every((batch) => batchIds.has(batch.id))
@@ -150,16 +261,33 @@ function hasExpectedClassesAndBatches(slips: readonly StudentSlip[]): boolean {
 function isValidSlipsCollection(value: unknown): value is StudentSlip[] {
   return (
     Array.isArray(value) &&
-    value.length === INITIAL_SLIPS.length &&
+    value.length > 0 &&
     value.every(isValidSlip) &&
     hasExpectedClassesAndBatches(value)
   );
 }
 
+function parsePersistedSlips(raw: string): StudentSlip[] | null {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null) return null;
+    const candidate = parsed as Partial<PersistedTrackerStateV2>;
+    if (candidate.schemaVersion !== STORAGE_SCHEMA_VERSION) return null;
+    if (!isValidSlipsCollection(candidate.slips)) return null;
+    return candidate.slips;
+  } catch {
+    return null;
+  }
+}
+
 function saveSlipsToStorage(slips: StudentSlip[]): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(slips));
+    const payload: PersistedTrackerStateV2 = {
+      schemaVersion: STORAGE_SCHEMA_VERSION,
+      slips,
+    };
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
   } catch {
     // Bỏ qua lỗi quota hoặc chế độ private storage bị khóa
   }
@@ -174,8 +302,8 @@ function loadSlipsFromStorage(): StudentSlip[] {
       saveSlipsToStorage(initial);
       return initial;
     }
-    const parsed: unknown = JSON.parse(raw);
-    if (!isValidSlipsCollection(parsed)) {
+    const parsed = parsePersistedSlips(raw);
+    if (!parsed) {
       const fallback = cloneInitialSlips();
       saveSlipsToStorage(fallback);
       return fallback;
@@ -259,13 +387,9 @@ export function useTrackerStore() {
         setSlips(cloneInitialSlips());
         return;
       }
-      try {
-        const parsed: unknown = JSON.parse(event.newValue);
-        if (isValidSlipsCollection(parsed)) {
-          setSlips(parsed);
-        }
-      } catch {
-        // Bỏ qua payload lỗi từ storage event
+      const parsed = parsePersistedSlips(event.newValue);
+      if (parsed) {
+        setSlips(parsed);
       }
     };
 
@@ -423,6 +547,7 @@ export function useTrackerStore() {
   const resetMockData = useCallback(() => {
     const fresh = cloneInitialSlips();
     try {
+      window.localStorage.removeItem(LEGACY_STORAGE_KEY);
       window.localStorage.removeItem(STORAGE_KEY);
     } catch {
       // Bỏ qua nếu không thể xóa storage

@@ -1,8 +1,4 @@
-import {
-  buildLocalRefinedMessage,
-  SCENARIO_OPTIONS,
-  TONE_OPTIONS,
-} from '../data/messageTemplates';
+import { buildLocalRefinedMessage } from '../data/messageTemplates';
 import type {
   GuardrailCheck,
   MessageTone,
@@ -12,28 +8,12 @@ import type {
 } from '../types/tracker';
 
 export const AI_REQUEST_TIMEOUT_MS = 4000;
+export const DEFAULT_AI_PROXY_ENDPOINT = '/api/refine-message';
 
-interface ScorePatternSpec {
-  regex: RegExp;
-  label: string;
-}
-
-const SCORE_PATTERN_SPECS: readonly ScorePatternSpec[] = [
-  {
-    regex:
-      /(?<![/\d.,])(?:10(?:[.,]0)?|[0-9](?:[.,][0-9]{1,2})?)\s*\/\s*10(?![/\d])/g,
-    label: 'thang điểm /10',
-  },
-  {
-    regex:
-      /(?<![\d.,])(?:10(?:[.,]0)?|[0-9](?:[.,][0-9]{1,2})?)\s*(?:điểm|đ)(?=\s|$|[.,;:!?()])/gi,
-    label: 'điểm số cụ thể',
-  },
-  {
-    regex:
-      /(?:điểm(?:\s+số)?|đạt|được)\s*[:\-]?\s*(?:10(?:[.,]0)?|[0-9](?:[.,][0-9]{1,2})?)(?:\s*(?:đ|điểm))?(?=\s|$|[.,;:!?()])/gi,
-    label: 'điểm số cụ thể',
-  },
+const SCORE_PATTERNS: readonly RegExp[] = [
+  /(?<![/\d.,])(?:10(?:[.,]0)?|[0-9](?:[.,][0-9]{1,2})?)\s*\/\s*10(?![/\d])/g,
+  /(?<![\d.,])(?:10(?:[.,]0)?|[0-9](?:[.,][0-9]{1,2})?)\s*(?:điểm|đ)(?=\s|$|[.,;:!?()])/gi,
+  /(?:điểm(?:\s+số)?|đạt|được)\s*[:\-]?\s*(?:10(?:[.,]0)?|[0-9](?:[.,][0-9]{1,2})?)(?:\s*(?:đ|điểm))?(?=\s|$|[.,;:!?()])/gi,
 ];
 
 interface PhraseRule {
@@ -172,8 +152,8 @@ export function runGuardrailCheck(text: string): GuardrailCheck {
   const warnings: string[] = [];
 
   const scoreHits = new Set<string>();
-  for (const spec of SCORE_PATTERN_SPECS) {
-    for (const hit of collectMatches(trimmed, spec.regex)) {
+  for (const regex of SCORE_PATTERNS) {
+    for (const hit of collectMatches(trimmed, regex)) {
       scoreHits.add(hit);
     }
   }
@@ -243,6 +223,8 @@ export interface RefineReminderParams {
   scenario: ReminderScenario;
   tone: MessageTone;
   currentDraft?: string;
+  teacherNote?: string;
+  parentMessage?: string;
   variantIndex?: number;
   apiConfig?: AiApiConfig;
   fetchImpl?: typeof fetch;
@@ -264,6 +246,27 @@ function isSafeRelativeProxyEndpoint(
   );
 }
 
+function appendSafeTeacherNote(
+  baseText: string,
+  teacherNote: string | undefined,
+  scenario: ReminderScenario,
+): string {
+  const cleanNote = teacherNote?.replace(/\s+/g, ' ').trim();
+  if (!cleanNote || !isGuardrailPassed(runGuardrailCheck(cleanNote))) {
+    return baseText;
+  }
+  const noteBody = cleanNote.replace(/[.!?]+$/, '').trim();
+  if (!noteBody) {
+    return baseText;
+  }
+  const prefix =
+    scenario === 'THANK_YOU'
+      ? 'Ghi chú thêm từ giáo viên:'
+      : 'Lưu ý thêm cho gia đình:';
+  const candidate = `${baseText} ${prefix} ${noteBody}.`;
+  return isGuardrailPassed(runGuardrailCheck(candidate)) ? candidate : baseText;
+}
+
 function buildLocalFallbackResult(
   params: RefineReminderParams,
   fallbackReason: RefineFallbackReason,
@@ -277,54 +280,68 @@ function buildLocalFallbackResult(
     variantIndex: params.variantIndex,
   });
 
+  const finalText = appendSafeTeacherNote(
+    local.text,
+    params.teacherNote,
+    params.scenario,
+  );
+
   return {
-    text: local.text,
-    guardrail: runGuardrailCheck(local.text),
+    text: finalText,
+    guardrail: runGuardrailCheck(finalText),
     source: 'local-fallback',
+    provider: 'local-template',
     usedFallback: true,
     fallbackReason,
     variantIndex: local.nextVariantIndex,
   };
 }
 
-function extractAiText(payload: unknown): string | null {
+interface ProxySuccessPayload {
+  text: string;
+  provider: 'gemini';
+  model?: string;
+  latencyMs?: number;
+}
+
+function extractProxyResponse(payload: unknown): ProxySuccessPayload | null {
   if (!payload || typeof payload !== 'object') {
     return null;
   }
-
   const record = payload as Record<string, unknown>;
-  const choices = record.choices;
-  if (Array.isArray(choices) && choices.length > 0) {
-    const first = choices[0] as Record<string, unknown> | undefined;
-    const message = first?.message as Record<string, unknown> | undefined;
-    if (typeof message?.content === 'string' && message.content.trim()) {
-      return message.content.trim();
-    }
-    if (typeof first?.text === 'string' && first.text.trim()) {
-      return first.text.trim();
-    }
+  if (record.ok !== true || typeof record.text !== 'string') {
+    return null;
   }
-
-  for (const key of ['content', 'text', 'message']) {
-    const candidate = record[key];
-    if (typeof candidate === 'string' && candidate.trim()) {
-      return candidate.trim();
-    }
+  const text = record.text.trim();
+  if (!text) {
+    return null;
   }
+  const model =
+    typeof record.model === 'string' && record.model.trim()
+      ? record.model.trim()
+      : undefined;
+  const latencyMs =
+    typeof record.latencyMs === 'number' && Number.isFinite(record.latencyMs)
+      ? Math.max(1, Math.round(record.latencyMs))
+      : undefined;
 
-  return null;
+  return {
+    text,
+    provider: 'gemini',
+    model,
+    latencyMs,
+  };
 }
 
 /**
- * Tinh chỉnh lời nhắn nhắc phụ huynh theo giọng văn & kịch bản.
- * Chỉ gọi fetch khi params.apiConfig?.endpoint là đường dẫn proxy tương đối an toàn (/api/...)
- * và không kèm secret phía trình duyệt; mặc định 100% trả về nhánh local-fallback offline-safe.
+ * Tinh chỉnh lời nhắn nhắc phụ huynh qua Vercel Serverless AI Proxy (/api/refine-message).
+ * Không gửi bất kỳ API key nào từ trình duyệt; khi offline, thiếu key server, timeout hoặc lỗi HTTP
+ * tự động fallback 100% về bộ mẫu cục bộ offline-safe.
  */
 export async function refineReminderMessage(
   params: RefineReminderParams,
 ): Promise<RefineMessageResult> {
-  const endpoint = params.apiConfig?.endpoint?.trim();
-  const model = params.apiConfig?.model?.trim() || 'gpt-4o-mini';
+  const endpoint = params.apiConfig?.endpoint?.trim() || DEFAULT_AI_PROXY_ENDPOINT;
   const timeoutMs = params.apiConfig?.timeoutMs ?? AI_REQUEST_TIMEOUT_MS;
 
   if (!isSafeRelativeProxyEndpoint(endpoint)) {
@@ -356,13 +373,9 @@ export async function refineReminderMessage(
     controller.abort();
   }, timeoutMs);
 
-  const scenarioLabel =
-    SCENARIO_OPTIONS.find((item) => item.value === params.scenario)?.label ??
-    params.scenario;
-  const toneLabel =
-    TONE_OPTIONS.find((item) => item.value === params.tone)?.label ?? params.tone;
   const safeParentName =
     params.parentName?.trim() || `Phụ huynh em ${params.studentName}`;
+  const startedAt = Date.now();
 
   try {
     const response = await fetchFn(endpoint, {
@@ -372,36 +385,39 @@ export async function refineReminderMessage(
       },
       signal: controller.signal,
       body: JSON.stringify({
-        model,
-        temperature: 0.4,
-        messages: [
-          {
-            role: 'system',
-            content:
-              'Bạn là trợ lý soạn lời nhắn giáo viên gửi phụ huynh bằng tiếng Việt. Quy tắc bắt buộc: (1) Không nêu điểm số cụ thể, (2) Giọng văn trung lập, lịch sự, không gây áp lực, (3) Không chèn số điện thoại, email hay URL, (4) Không dùng cụm từ "đã gửi" hoặc "đã đọc", chỉ nói phiếu kết quả đã được tạo và mời phụ huynh xác nhận.',
-          },
-          {
-            role: 'user',
-            content: `Hãy viết lại lời nhắn ngắn gọn (2-3 câu) cho kịch bản "${scenarioLabel}" với giọng văn "${toneLabel}". Học sinh: ${params.studentName}. Phụ huynh: ${safeParentName}. Đợt kiểm tra: ${params.examTitle}.${params.currentDraft?.trim() ? ` Bản nháp hiện tại: ${params.currentDraft.trim()}` : ''}`,
-          },
-        ],
+        studentName: params.studentName,
+        parentName: safeParentName,
+        examTitle: params.examTitle,
+        scenario: params.scenario,
+        tone: params.tone,
+        currentDraft: params.currentDraft?.trim() || undefined,
+        teacherNote: params.teacherNote?.trim() || undefined,
+        parentMessage: params.parentMessage?.trim() || undefined,
       }),
     });
 
     if (!response.ok) {
-      return buildLocalFallbackResult(params, 'network-error');
+      return buildLocalFallbackResult(
+        params,
+        response.status === 503 ? 'no-api-key' : 'network-error',
+      );
     }
 
     const data: unknown = await response.json();
-    const aiText = extractAiText(data);
-    if (!aiText) {
+    const proxyResult = extractProxyResponse(data);
+    if (!proxyResult) {
       return buildLocalFallbackResult(params, 'invalid-response');
     }
 
+    const latencyMs = proxyResult.latencyMs ?? Math.max(1, Date.now() - startedAt);
     return {
-      text: aiText,
-      guardrail: runGuardrailCheck(aiText),
+      text: proxyResult.text,
+      guardrail: runGuardrailCheck(proxyResult.text),
       source: 'ai-api',
+      provider: proxyResult.provider,
+      model:
+        proxyResult.model ?? params.apiConfig?.model?.trim() ?? 'gemini-2.5-flash',
+      latencyMs,
       usedFallback: false,
       variantIndex: params.variantIndex ?? 0,
     };

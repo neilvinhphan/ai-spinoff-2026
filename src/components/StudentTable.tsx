@@ -30,6 +30,7 @@ function buildParallelParentUrl(slip: StudentSlip): string {
 
 interface StudentTableProps {
   slips: StudentSlip[];
+  resetPageKey: string;
   highlightedStudentId: string | null;
   onOpenParentView: (studentId: string) => void;
   onCreateMockSlip: (studentId: string) => void;
@@ -422,6 +423,7 @@ const PAGE_SIZE = 20;
 
 export function StudentTable({
   slips,
+  resetPageKey,
   highlightedStudentId,
   onOpenParentView,
   onCreateMockSlip,
@@ -434,10 +436,9 @@ export function StudentTable({
   const totalPages = Math.max(1, Math.ceil(slips.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
 
-  const batchKey = slips[0]?.batchId ?? '';
   useEffect(() => {
     setCurrentPage(1);
-  }, [slips.length, batchKey]);
+  }, [resetPageKey]);
 
   const startIdx = (safePage - 1) * PAGE_SIZE;
   const visibleSlips =

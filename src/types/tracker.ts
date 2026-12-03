@@ -89,7 +89,6 @@ export interface ZnsEstimate {
 export interface MessageTemplate {
   id: string;
   targetStatus: ReminderScenario;
-  label: string;
   tone: MessageTone;
   content: string;
 }
@@ -112,6 +111,9 @@ export interface RefineMessageResult {
   text: string;
   guardrail: GuardrailCheck;
   source: 'ai-api' | 'local-fallback';
+  provider: 'gemini' | 'local-template';
+  model?: string;
+  latencyMs?: number;
   usedFallback: boolean;
   fallbackReason?: RefineFallbackReason;
   variantIndex: number;

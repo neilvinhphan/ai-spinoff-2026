@@ -266,6 +266,7 @@ export default function App() {
                 {/* Danh sách học sinh kèm Nhật ký sổ gọn & Phân trang > 20 HS */}
                 <StudentTable
                   slips={filteredSlips}
+                  resetPageKey={`${activeClassId}:${activeBatchId}:${filterStatus}:${searchQuery}`}
                   highlightedStudentId={highlightedStudentId}
                   onOpenParentView={handleOpenParentView}
                   onCreateMockSlip={handleCreateMockSlip}
