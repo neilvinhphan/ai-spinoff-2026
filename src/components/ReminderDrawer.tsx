@@ -22,6 +22,7 @@ import {
   TONE_OPTIONS,
 } from '../data/messageTemplates';
 import type {
+  GradingBatch,
   GuardrailCheck,
   MessageTone,
   RefineFallbackReason,
@@ -46,7 +47,7 @@ export interface LogReminderPayload {
 export interface ReminderDrawerProps {
   isOpen: boolean;
   slip: StudentSlip | null;
-  examTitle: string;
+  batch: GradingBatch;
   onClose: () => void;
   onLogReminder: (studentId: string, payload?: LogReminderPayload) => void;
   onNotify?: (message: string) => void;
@@ -97,11 +98,12 @@ interface GuardrailRowItem {
 export function ReminderDrawer({
   isOpen,
   slip,
-  examTitle,
+  batch,
   onClose,
   onLogReminder,
   onNotify,
 }: ReminderDrawerProps) {
+  const examTitle = batch.title;
   const titleId = useId();
   const textareaId = useId();
 
@@ -406,7 +408,7 @@ export function ReminderDrawer({
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-[#4B5563]">
-                  {slip.parentName} · {examTitle}
+                  {slip.parentName} · {batch.title} ({batch.gradedAt})
                 </p>
               </div>
               <span

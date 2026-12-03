@@ -1,16 +1,19 @@
-import { useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   DEFAULT_MOCK_SCORE_SUMMARY,
   DEFAULT_MOCK_TEACHER_NOTE,
   INITIAL_SLIPS,
+  MOCK_BATCHES,
   MOCK_CLASSES,
 } from '../data/mockData';
 import type {
   ClassKpiSummary,
   ClassRoom,
   FilterStatus,
+  GradingBatch,
   KpiStats,
   MessageTone,
+  OperationalImpact,
   ReminderLogItem,
   ReminderScenario,
   SlipStatus,
@@ -19,13 +22,24 @@ import type {
 } from '../types/tracker';
 
 export const STORAGE_KEY = 'tlcb_feedback_tracker_v1';
+export const SYNC_CHANNEL_NAME = 'tlcb_feedback_sync_v2';
 export const ZNS_UNIT_COST_VND = 250;
+
+export const MANUAL_REVIEW_MINUTES_PER_BATCH_REF = 120;
+export const MANUAL_REVIEW_REF_CLASS_SIZE = 36;
+export const MANUAL_MINUTES_PER_STUDENT =
+  MANUAL_REVIEW_MINUTES_PER_BATCH_REF / MANUAL_REVIEW_REF_CLASS_SIZE;
+export const TRACKED_MINUTES_PER_STUDENT = 0.25;
 
 const VALID_STATUSES: ReadonlySet<SlipStatus> = new Set([
   'NOT_CREATED',
   'CREATED_PENDING',
   'CONFIRMED',
 ]);
+
+type SyncMessage =
+  | { type: 'SLIPS_UPDATED'; slips: StudentSlip[] }
+  | { type: 'SLIPS_RESET'; slips: StudentSlip[] };
 
 /**
  * Công thức KPI cố định:
@@ -60,6 +74,35 @@ export function computeKpiForSlips(slips: readonly StudentSlip[]): KpiStats {
   };
 }
 
+export function isOverduePendingSlip(slip: StudentSlip): boolean {
+  return slip.status === 'CREATED_PENDING' && (slip.daysSinceCreated ?? 0) >= 3;
+}
+
+export function getBatchesForClass(classId: string): GradingBatch[] {
+  const matched = MOCK_BATCHES.filter((batch) => batch.classId === classId);
+  return matched.length > 0 ? matched : [MOCK_BATCHES[0]];
+}
+
+export function getBatchById(batchId: string): GradingBatch {
+  return MOCK_BATCHES.find((batch) => batch.id === batchId) ?? MOCK_BATCHES[0];
+}
+
+export function resolveValidClassId(classId?: string | null): string {
+  if (classId && MOCK_CLASSES.some((cls) => cls.id === classId)) {
+    return classId;
+  }
+  return MOCK_CLASSES[0].id;
+}
+
+export function resolveValidBatchId(classId: string, batchId?: string | null): string {
+  const validClassId = resolveValidClassId(classId);
+  const classBatches = getBatchesForClass(validClassId);
+  if (batchId && classBatches.some((batch) => batch.id === batchId)) {
+    return batchId;
+  }
+  return classBatches[0].id;
+}
+
 function formatTimestamp(date: Date = new Date()): string {
   const day = String(date.getDate()).padStart(2, '0');
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -82,6 +125,9 @@ function isValidSlip(item: unknown): item is StudentSlip {
     typeof candidate.id === 'string' &&
     candidate.id.length > 0 &&
     typeof candidate.classId === 'string' &&
+    candidate.classId.length > 0 &&
+    typeof candidate.batchId === 'string' &&
+    candidate.batchId.length > 0 &&
     typeof candidate.studentCode === 'string' &&
     typeof candidate.studentName === 'string' &&
     typeof candidate.parentName === 'string' &&
@@ -92,9 +138,31 @@ function isValidSlip(item: unknown): item is StudentSlip {
   );
 }
 
-function hasExpectedClasses(slips: readonly StudentSlip[]): boolean {
+function hasExpectedClassesAndBatches(slips: readonly StudentSlip[]): boolean {
   const classIds = new Set(slips.map((s) => s.classId));
-  return MOCK_CLASSES.every((cls) => classIds.has(cls.id));
+  const batchIds = new Set(slips.map((s) => s.batchId));
+  return (
+    MOCK_CLASSES.every((cls) => classIds.has(cls.id)) &&
+    MOCK_BATCHES.every((batch) => batchIds.has(batch.id))
+  );
+}
+
+function isValidSlipsCollection(value: unknown): value is StudentSlip[] {
+  return (
+    Array.isArray(value) &&
+    value.length === INITIAL_SLIPS.length &&
+    value.every(isValidSlip) &&
+    hasExpectedClassesAndBatches(value)
+  );
+}
+
+function saveSlipsToStorage(slips: StudentSlip[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(slips));
+  } catch {
+    // Bỏ qua lỗi quota hoặc chế độ private storage bị khóa
+  }
 }
 
 function loadSlipsFromStorage(): StudentSlip[] {
@@ -107,12 +175,7 @@ function loadSlipsFromStorage(): StudentSlip[] {
       return initial;
     }
     const parsed: unknown = JSON.parse(raw);
-    if (
-      !Array.isArray(parsed) ||
-      parsed.length !== INITIAL_SLIPS.length ||
-      !parsed.every(isValidSlip) ||
-      !hasExpectedClasses(parsed)
-    ) {
+    if (!isValidSlipsCollection(parsed)) {
       const fallback = cloneInitialSlips();
       saveSlipsToStorage(fallback);
       return fallback;
@@ -123,31 +186,21 @@ function loadSlipsFromStorage(): StudentSlip[] {
   }
 }
 
-function saveSlipsToStorage(slips: StudentSlip[]): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(slips));
-  } catch {
-    // Bỏ qua lỗi quota hoặc chế độ private storage bị khóa
-  }
-}
-
 export interface LogReminderInput {
   message: string;
   scenario: ReminderScenario;
   tone: MessageTone;
 }
 
-export function resolveValidClassId(classId?: string | null): string {
-  if (classId && MOCK_CLASSES.some((cls) => cls.id === classId)) {
-    return classId;
-  }
-  return MOCK_CLASSES[0].id;
-}
-
-function getInitialClassIdFromUrl(slips: readonly StudentSlip[]): string {
+function getInitialSelectionFromUrl(slips: readonly StudentSlip[]): {
+  classId: string;
+  batchId: string;
+} {
   if (typeof window === 'undefined') {
-    return MOCK_CLASSES[0].id;
+    return {
+      classId: MOCK_CLASSES[0].id,
+      batchId: MOCK_BATCHES[0].id,
+    };
   }
   const params = new URLSearchParams(window.location.search);
   if (params.get('view') === 'parent') {
@@ -157,112 +210,215 @@ function getInitialClassIdFromUrl(slips: readonly StudentSlip[]): string {
         (slip) => slip.id === studentId && slip.status !== 'NOT_CREATED',
       );
       if (matchedSlip) {
-        return resolveValidClassId(matchedSlip.classId);
+        const classId = resolveValidClassId(matchedSlip.classId);
+        return {
+          classId,
+          batchId: resolveValidBatchId(classId, matchedSlip.batchId),
+        };
       }
     }
   }
-  return resolveValidClassId(params.get('class'));
+
+  const classId = resolveValidClassId(params.get('class'));
+  const batchParam = params.get('batch');
+  const batchId = resolveValidBatchId(classId, batchParam);
+  return { classId, batchId };
 }
 
 export function useTrackerStore() {
   const [slips, setSlips] = useState<StudentSlip[]>(() => loadSlipsFromStorage());
-  const [activeClassId, setActiveClassId] = useState<string>(() =>
-    getInitialClassIdFromUrl(slips),
-  );
+  const [initialSelection] = useState(() => getInitialSelectionFromUrl(slips));
+  const [activeClassId, setActiveClassId] = useState<string>(initialSelection.classId);
+  const [activeBatchId, setActiveBatchId] = useState<string>(initialSelection.batchId);
   const [filterStatus, setFilterStatus] = useState<FilterStatus>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
-  const selectClass = useCallback((classId: string, initialFilter: FilterStatus = 'ALL') => {
-    setActiveClassId(classId);
-    setFilterStatus(initialFilter);
-    setSearchQuery('');
-  }, []);
+  const channelRef = useRef<BroadcastChannel | null>(null);
 
-  const createMockSlip = useCallback((studentId: string) => {
-    const now = formatTimestamp();
-    setSlips((prev) => {
-      const next = prev.map((slip) => {
-        if (slip.id !== studentId || slip.status !== 'NOT_CREATED') return slip;
-        return {
-          ...slip,
-          status: 'CREATED_PENDING' as const,
-          createdAt: slip.createdAt ?? now,
-          daysSinceCreated: 0,
-          scoreSummary: slip.scoreSummary ?? DEFAULT_MOCK_SCORE_SUMMARY,
-          teacherNote: slip.teacherNote ?? DEFAULT_MOCK_TEACHER_NOTE,
-        };
-      });
+  const persistAndBroadcast = useCallback(
+    (next: StudentSlip[], type: SyncMessage['type'] = 'SLIPS_UPDATED') => {
       saveSlipsToStorage(next);
-      return next;
-    });
-  }, []);
+      if (channelRef.current) {
+        try {
+          channelRef.current.postMessage({ type, slips: next } satisfies SyncMessage);
+        } catch {
+          // Bỏ qua nếu BroadcastChannel đã đóng
+        }
+      }
+    },
+    [],
+  );
 
-  const confirmSlip = useCallback((studentId: string, parentMessage: string) => {
-    const trimmedMessage = parentMessage.trim();
-    const now = formatTimestamp();
-    setSlips((prev) => {
-      const next = prev.map((slip) => {
-        if (slip.id !== studentId) return slip;
-        return {
-          ...slip,
-          status: 'CONFIRMED' as const,
-          createdAt: slip.createdAt ?? now,
-          confirmedAt: now,
-          daysSinceCreated: undefined,
-          parentMessage: trimmedMessage.length > 0 ? trimmedMessage : undefined,
+  // Đồng bộ hai chiều thời gian thực giữa các tab cùng trình duyệt (0% Cloud DB)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key !== STORAGE_KEY) return;
+      if (event.newValue === null) {
+        setSlips(cloneInitialSlips());
+        return;
+      }
+      try {
+        const parsed: unknown = JSON.parse(event.newValue);
+        if (isValidSlipsCollection(parsed)) {
+          setSlips(parsed);
+        }
+      } catch {
+        // Bỏ qua payload lỗi từ storage event
+      }
+    };
+
+    window.addEventListener('storage', handleStorage);
+
+    let channel: BroadcastChannel | null = null;
+    if (typeof BroadcastChannel !== 'undefined') {
+      try {
+        channel = new BroadcastChannel(SYNC_CHANNEL_NAME);
+        channelRef.current = channel;
+        channel.onmessage = (event: MessageEvent<unknown>) => {
+          const data = event.data as Partial<SyncMessage> | null;
+          if (
+            data &&
+            (data.type === 'SLIPS_UPDATED' || data.type === 'SLIPS_RESET') &&
+            isValidSlipsCollection(data.slips)
+          ) {
+            setSlips(data.slips);
+          }
         };
-      });
-      saveSlipsToStorage(next);
-      return next;
-    });
+      } catch {
+        channelRef.current = null;
+      }
+    }
+
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      if (channel) {
+        channel.close();
+      }
+      if (channelRef.current === channel) {
+        channelRef.current = null;
+      }
+    };
   }, []);
 
-  const logReminder = useCallback((studentId: string, payload?: LogReminderInput) => {
-    const now = formatTimestamp();
-    const rawMsg = payload?.message.trim() ?? '';
-    const preview = rawMsg.length > 60 ? `${rawMsg.slice(0, 60)}…` : rawMsg;
+  const selectClass = useCallback(
+    (classId: string, initialFilter: FilterStatus = 'ALL', targetBatchId?: string) => {
+      const nextClassId = resolveValidClassId(classId);
+      const nextBatchId = resolveValidBatchId(nextClassId, targetBatchId);
+      setActiveClassId(nextClassId);
+      setActiveBatchId(nextBatchId);
+      setFilterStatus(initialFilter);
+      setSearchQuery('');
+    },
+    [],
+  );
 
-    setSlips((prev) => {
-      const next = prev.map((slip) => {
-        if (slip.id !== studentId) return slip;
+  const selectBatch = useCallback(
+    (batchId: string, initialFilter: FilterStatus = 'ALL') => {
+      const matched = getBatchById(batchId);
+      setActiveClassId(matched.classId);
+      setActiveBatchId(matched.id);
+      setFilterStatus(initialFilter);
+      setSearchQuery('');
+    },
+    [],
+  );
 
-        if (payload?.scenario === 'THANK_YOU' && slip.status === 'CONFIRMED') {
-          const thankLog: ReminderLogItem = {
-            round: 0,
+  const createMockSlip = useCallback(
+    (studentId: string) => {
+      const now = formatTimestamp();
+      setSlips((prev) => {
+        const next = prev.map((slip) => {
+          if (slip.id !== studentId || slip.status !== 'NOT_CREATED') return slip;
+          return {
+            ...slip,
+            status: 'CREATED_PENDING' as const,
+            createdAt: slip.createdAt ?? now,
+            daysSinceCreated: 0,
+            scoreSummary: slip.scoreSummary ?? DEFAULT_MOCK_SCORE_SUMMARY,
+            teacherNote: slip.teacherNote ?? DEFAULT_MOCK_TEACHER_NOTE,
+          };
+        });
+        persistAndBroadcast(next, 'SLIPS_UPDATED');
+        return next;
+      });
+    },
+    [persistAndBroadcast],
+  );
+
+  const confirmSlip = useCallback(
+    (studentId: string, parentMessage: string) => {
+      const trimmedMessage = parentMessage.trim();
+      const now = formatTimestamp();
+      setSlips((prev) => {
+        const next = prev.map((slip) => {
+          if (slip.id !== studentId) return slip;
+          return {
+            ...slip,
+            status: 'CONFIRMED' as const,
+            createdAt: slip.createdAt ?? now,
+            confirmedAt: now,
+            daysSinceCreated: undefined,
+            parentMessage: trimmedMessage.length > 0 ? trimmedMessage : undefined,
+          };
+        });
+        persistAndBroadcast(next, 'SLIPS_UPDATED');
+        return next;
+      });
+    },
+    [persistAndBroadcast],
+  );
+
+  const logReminder = useCallback(
+    (studentId: string, payload?: LogReminderInput) => {
+      const now = formatTimestamp();
+      const rawMsg = payload?.message.trim() ?? '';
+      const preview = rawMsg.length > 60 ? `${rawMsg.slice(0, 60)}…` : rawMsg;
+
+      setSlips((prev) => {
+        const next = prev.map((slip) => {
+          if (slip.id !== studentId) return slip;
+
+          if (payload?.scenario === 'THANK_YOU' && slip.status === 'CONFIRMED') {
+            const thankLog: ReminderLogItem = {
+              round: 0,
+              timestamp: now,
+              tone: payload.tone,
+              scenario: 'THANK_YOU',
+              preview,
+              message: rawMsg || undefined,
+            };
+            return {
+              ...slip,
+              lastRemindedAt: now,
+              reminderLogs: [...slip.reminderLogs, thankLog],
+            };
+          }
+
+          const nextRound = slip.reminderCount + 1;
+          const reminderLog: ReminderLogItem = {
+            round: nextRound,
             timestamp: now,
-            tone: payload.tone,
-            scenario: 'THANK_YOU',
+            tone: payload?.tone ?? 'neutral',
+            scenario: payload?.scenario ?? (nextRound >= 2 ? 'REMIND_2' : 'REMIND_1'),
             preview,
             message: rawMsg || undefined,
           };
+
           return {
             ...slip,
+            reminderCount: nextRound,
             lastRemindedAt: now,
-            reminderLogs: [...slip.reminderLogs, thankLog],
+            reminderLogs: [...slip.reminderLogs, reminderLog],
           };
-        }
-
-        const nextRound = slip.reminderCount + 1;
-        const reminderLog: ReminderLogItem = {
-          round: nextRound,
-          timestamp: now,
-          tone: payload?.tone ?? 'neutral',
-          scenario: payload?.scenario ?? (nextRound >= 2 ? 'REMIND_2' : 'REMIND_1'),
-          preview,
-          message: rawMsg || undefined,
-        };
-
-        return {
-          ...slip,
-          reminderCount: nextRound,
-          lastRemindedAt: now,
-          reminderLogs: [...slip.reminderLogs, reminderLog],
-        };
+        });
+        persistAndBroadcast(next, 'SLIPS_UPDATED');
+        return next;
       });
-      saveSlipsToStorage(next);
-      return next;
-    });
-  }, []);
+    },
+    [persistAndBroadcast],
+  );
 
   const resetMockData = useCallback(() => {
     const fresh = cloneInitialSlips();
@@ -271,42 +427,93 @@ export function useTrackerStore() {
     } catch {
       // Bỏ qua nếu không thể xóa storage
     }
-    saveSlipsToStorage(fresh);
+    persistAndBroadcast(fresh, 'SLIPS_RESET');
     setSlips(fresh);
     setActiveClassId(MOCK_CLASSES[0].id);
+    setActiveBatchId(MOCK_BATCHES[0].id);
     setFilterStatus('ALL');
     setSearchQuery('');
-  }, []);
+  }, [persistAndBroadcast]);
 
   const activeClass: ClassRoom = useMemo(
     () => MOCK_CLASSES.find((cls) => cls.id === activeClassId) ?? MOCK_CLASSES[0],
-    [activeClassId]
+    [activeClassId],
   );
+
+  const classBatches: GradingBatch[] = useMemo(
+    () => getBatchesForClass(activeClass.id),
+    [activeClass.id],
+  );
+
+  const activeBatch: GradingBatch = useMemo(() => {
+    const found = classBatches.find((batch) => batch.id === activeBatchId);
+    return found ?? classBatches[0];
+  }, [classBatches, activeBatchId]);
 
   const classSummaries: ClassKpiSummary[] = useMemo(() => {
     return MOCK_CLASSES.map((classRoom) => {
+      const batches = getBatchesForClass(classRoom.id);
       const classSlips = slips.filter((s) => s.classId === classRoom.id);
+      const pendingBatch = batches.find((batch) =>
+        classSlips.some(
+          (slip) => slip.batchId === batch.id && slip.status === 'CREATED_PENDING',
+        ),
+      );
       return {
         classRoom,
         kpi: computeKpiForSlips(classSlips),
+        batchCount: batches.length,
+        batches,
+        latestBatch: batches[0],
+        pendingBatchId: pendingBatch?.id ?? batches[0].id,
       };
     });
   }, [slips]);
 
-  const activeClassSlips = useMemo(
-    () => slips.filter((slip) => slip.classId === activeClass.id),
-    [slips, activeClass.id]
+  const activeBatchSlips = useMemo(
+    () => slips.filter((slip) => slip.batchId === activeBatch.id),
+    [slips, activeBatch.id],
   );
 
   const kpi: KpiStats = useMemo(
-    () => computeKpiForSlips(activeClassSlips),
-    [activeClassSlips]
+    () => computeKpiForSlips(activeBatchSlips),
+    [activeBatchSlips],
   );
 
   const overallKpi: KpiStats = useMemo(
     () => computeKpiForSlips(slips),
-    [slips]
+    [slips],
   );
+
+  const operationalImpact: OperationalImpact = useMemo(() => {
+    const pendingCount = kpi.createdPending;
+    const overduePendingCount = activeBatchSlips.filter(isOverduePendingSlip).length;
+    const znsAllPendingCostVnd = pendingCount * ZNS_UNIT_COST_VND;
+    const znsOverdueOnlyCostVnd = overduePendingCount * ZNS_UNIT_COST_VND;
+    const znsSavingPercent =
+      pendingCount === 0
+        ? 0
+        : Math.round(((pendingCount - overduePendingCount) / pendingCount) * 100);
+    const estimatedSavedMinutes = Math.max(
+      0,
+      Math.round(
+        activeBatchSlips.length *
+          (MANUAL_MINUTES_PER_STUDENT - TRACKED_MINUTES_PER_STUDENT),
+      ),
+    );
+
+    return {
+      pendingCount,
+      overduePendingCount,
+      znsUnitCostVnd: ZNS_UNIT_COST_VND,
+      znsAllPendingCostVnd,
+      znsOverdueOnlyCostVnd,
+      znsSavingPercent,
+      estimatedSavedMinutes,
+      manualMinutesPerStudent: MANUAL_MINUTES_PER_STUDENT,
+      trackedMinutesPerStudent: TRACKED_MINUTES_PER_STUDENT,
+    };
+  }, [activeBatchSlips, kpi.createdPending]);
 
   const znsEstimate: ZnsEstimate = useMemo(
     () => ({
@@ -314,15 +521,17 @@ export function useTrackerStore() {
       unitCostVnd: ZNS_UNIT_COST_VND,
       totalCostVnd: kpi.createdPending * ZNS_UNIT_COST_VND,
     }),
-    [kpi.createdPending]
+    [kpi.createdPending],
   );
 
   const deferredSearchQuery = useDeferredValue(searchQuery);
 
   const filteredSlips = useMemo(() => {
     const normalizedQuery = deferredSearchQuery.trim().toLowerCase();
-    return activeClassSlips.filter((slip) => {
-      if (filterStatus !== 'ALL' && slip.status !== filterStatus) {
+    return activeBatchSlips.filter((slip) => {
+      if (filterStatus === 'OVERDUE_72H') {
+        if (!isOverduePendingSlip(slip)) return false;
+      } else if (filterStatus !== 'ALL' && slip.status !== filterStatus) {
         return false;
       }
       if (!normalizedQuery) return true;
@@ -332,21 +541,26 @@ export function useTrackerStore() {
         slip.parentName.toLowerCase().includes(normalizedQuery)
       );
     });
-  }, [activeClassSlips, filterStatus, deferredSearchQuery]);
+  }, [activeBatchSlips, filterStatus, deferredSearchQuery]);
 
   const getSlipById = useCallback(
     (id: string) => slips.find((slip) => slip.id === id),
-    [slips]
+    [slips],
   );
 
   return {
     slips,
     activeClassId,
     activeClass,
+    activeBatchId: activeBatch.id,
+    activeBatch,
+    classBatches,
     selectClass,
+    selectBatch,
     classSummaries,
     kpi,
     overallKpi,
+    operationalImpact,
     znsEstimate,
     filterStatus,
     setFilterStatus,

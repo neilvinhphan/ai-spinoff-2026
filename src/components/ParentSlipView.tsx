@@ -13,10 +13,11 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { QUICK_PARENT_REPLIES } from '../data/mockData';
-import type { ClassRoom, StudentSlip } from '../types/tracker';
+import type { ClassRoom, GradingBatch, StudentSlip } from '../types/tracker';
 
 interface ParentSlipViewProps {
   classRoom: ClassRoom;
+  batch: GradingBatch;
   slip: StudentSlip;
   onConfirm: (studentId: string, parentMessage: string) => void;
   onBackToTeacher: (highlightStudentId?: string) => void;
@@ -24,6 +25,7 @@ interface ParentSlipViewProps {
 
 export function ParentSlipView({
   classRoom,
+  batch,
   slip,
   onConfirm,
   onBackToTeacher,
@@ -85,10 +87,10 @@ export function ParentSlipView({
             </div>
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-[#1F6E65]">
-                {classRoom.name} · Ngày {classRoom.examDate}
+                {classRoom.name} · Môn {batch.subject} · Ngày {batch.gradedAt}
               </p>
               <h2 className="mt-0.5 text-lg font-bold text-[#1F2937]">
-                {classRoom.examTitle}
+                {batch.title}
               </h2>
               <p className="mt-1 text-sm text-[#4B5563]">
                 Học sinh: <span className="font-semibold text-[#1F2937]">{slip.studentName}</span> ({slip.studentCode})

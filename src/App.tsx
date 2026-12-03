@@ -8,8 +8,8 @@ import { KpiSummaryCards } from './components/KpiSummaryCards';
 import { ParentSlipView } from './components/ParentSlipView';
 import { ReminderDrawer } from './components/ReminderDrawer';
 import { StudentTable } from './components/StudentTable';
-import { MOCK_CLASSES } from './data/mockData';
-import { useTrackerStore } from './hooks/useTrackerStore';
+import { MOCK_BATCHES, MOCK_CLASSES } from './data/mockData';
+import { getBatchById, useTrackerStore } from './hooks/useTrackerStore';
 import type { FilterStatus, StudentSlip } from './types/tracker';
 
 type ActiveView = { mode: 'teacher' } | { mode: 'parent'; studentId: string };
@@ -42,10 +42,15 @@ export default function App() {
     slips,
     activeClassId,
     activeClass,
+    activeBatchId,
+    activeBatch,
+    classBatches,
     selectClass,
+    selectBatch,
     classSummaries,
     kpi,
     overallKpi,
+    operationalImpact,
     filterStatus,
     setFilterStatus,
     searchQuery,
@@ -103,7 +108,7 @@ export default function App() {
   };
 
   const handleBackToTeacher = (highlightId?: string) => {
-    if (highlightId && filterStatus === 'CREATED_PENDING') {
+    if (highlightId && (filterStatus === 'CREATED_PENDING' || filterStatus === 'OVERDUE_72H')) {
       setFilterStatus('ALL');
     }
     setActiveView({ mode: 'teacher' });
@@ -114,8 +119,12 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleJumpToClass = (classId: string, initialFilter: FilterStatus = 'ALL') => {
-    selectClass(classId, initialFilter);
+  const handleJumpToClass = (
+    classId: string,
+    initialFilter: FilterStatus = 'ALL',
+    batchId?: string,
+  ) => {
+    selectClass(classId, initialFilter, batchId);
     setWorkspaceTab('class');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -155,9 +164,14 @@ export default function App() {
       effectiveView === 'parent' && activeParentSlip
         ? activeParentSlip.classId
         : activeClassId;
+    const effectiveBatch =
+      effectiveView === 'parent' && activeParentSlip
+        ? activeParentSlip.batchId
+        : activeBatchId;
 
     const isDefaultState =
       effectiveClass === MOCK_CLASSES[0].id &&
+      effectiveBatch === MOCK_BATCHES[0].id &&
       workspaceTab === 'class' &&
       effectiveView === 'teacher';
 
@@ -165,6 +179,7 @@ export default function App() {
     if (!isDefaultState) {
       const params = new URLSearchParams();
       params.set('class', effectiveClass);
+      params.set('batch', effectiveBatch);
       params.set('tab', workspaceTab);
       params.set('view', effectiveView);
       if (effectiveView === 'parent' && activeParentSlip) {
@@ -177,19 +192,23 @@ export default function App() {
     if (nextUrl !== currentUrl) {
       window.history.replaceState(null, '', nextUrl);
     }
-  }, [activeClassId, workspaceTab, activeView, activeParentSlip]);
+  }, [activeClassId, activeBatchId, workspaceTab, activeView, activeParentSlip]);
 
   const activeParentClassRoom = activeParentSlip
     ? MOCK_CLASSES.find((cls) => cls.id === activeParentSlip.classId) ?? activeClass
     : activeClass;
 
+  const activeParentBatch = activeParentSlip
+    ? getBatchById(activeParentSlip.batchId)
+    : activeBatch;
+
   const activeDrawerSlip = reminderDrawerSlipId
     ? getSlipById(reminderDrawerSlipId) ?? null
     : null;
 
-  const activeDrawerClassRoom = activeDrawerSlip
-    ? MOCK_CLASSES.find((cls) => cls.id === activeDrawerSlip.classId) ?? activeClass
-    : activeClass;
+  const activeDrawerBatch = activeDrawerSlip
+    ? getBatchById(activeDrawerSlip.batchId)
+    : activeBatch;
 
   return (
     <div className="min-h-screen bg-[#F7F5EE] text-[#1F2937]">
@@ -202,19 +221,24 @@ export default function App() {
         {activeView.mode === 'parent' && activeParentSlip ? (
           <ParentSlipView
             classRoom={activeParentClassRoom}
+            batch={activeParentBatch}
             slip={activeParentSlip}
             onConfirm={handleConfirmSlip}
             onBackToTeacher={handleBackToTeacher}
           />
         ) : (
           <div className="space-y-4 sm:space-y-5">
-            {/* Kiến trúc 6–20+ lớp: 2 tab cấp cao + Combobox tìm kiếm ưu tiên */}
+            {/* Kiến trúc 3 tầng & Thanh tiến trình 4 bước v1.15.9 */}
             <ClassComparisonBar
               classSummaries={classSummaries}
               activeClassId={activeClassId}
+              activeBatch={activeBatch}
+              classBatches={classBatches}
+              activeBatchKpi={kpi}
               workspaceTab={workspaceTab}
               onChangeWorkspaceTab={setWorkspaceTab}
               onSelectClass={(classId) => selectClass(classId, 'ALL')}
+              onSelectBatch={(batchId) => selectBatch(batchId, 'ALL')}
             />
 
             {workspaceTab === 'overview' ? (
@@ -229,9 +253,10 @@ export default function App() {
                 {/* 4 thẻ KPI */}
                 <KpiSummaryCards kpi={kpi} />
 
-                {/* Bộ lọc 1 chạm + Tìm nhanh */}
+                {/* Bộ lọc 1 chạm + Quá hạn >72h + Dải nối Business */}
                 <FilterBar
                   kpi={kpi}
+                  operationalImpact={operationalImpact}
                   filterStatus={filterStatus}
                   onSelectFilter={setFilterStatus}
                   searchQuery={searchQuery}
@@ -261,7 +286,7 @@ export default function App() {
       <ReminderDrawer
         isOpen={Boolean(activeDrawerSlip)}
         slip={activeDrawerSlip}
-        examTitle={activeDrawerClassRoom.examTitle}
+        batch={activeDrawerBatch}
         onClose={() => setReminderDrawerSlipId(null)}
         onLogReminder={(studentId, payload) => {
           logReminder(studentId, payload);

@@ -7,7 +7,7 @@ interface ClassOverviewTableProps {
   classSummaries: ClassKpiSummary[];
   overallKpi: KpiStats;
   activeClassId: string;
-  onJumpToClass: (classId: string, initialFilter?: FilterStatus) => void;
+  onJumpToClass: (classId: string, initialFilter?: FilterStatus, batchId?: string) => void;
 }
 
 export function ClassOverviewTable({
@@ -18,15 +18,20 @@ export function ClassOverviewTable({
 }: ClassOverviewTableProps) {
   const [query, setQuery] = useState('');
 
+  const totalBatchCount = useMemo(
+    () => classSummaries.reduce((sum, item) => sum + item.batchCount, 0),
+    [classSummaries],
+  );
+
   const filteredSummaries = useMemo(() => {
     const sorted = sortClassSummariesByPriority(classSummaries);
     const q = query.trim().toLowerCase();
     if (!q) return sorted;
     return sorted.filter(
-      ({ classRoom }) =>
+      ({ classRoom, batches }) =>
         classRoom.name.toLowerCase().includes(q) ||
         classRoom.id.toLowerCase().includes(q) ||
-        classRoom.examTitle.toLowerCase().includes(q)
+        batches.some((batch) => batch.title.toLowerCase().includes(q)),
     );
   }, [classSummaries, query]);
 
@@ -45,7 +50,7 @@ export function ClassOverviewTable({
             {classSummaries.length}
           </p>
           <p className="mt-1 text-[11px] text-[#4B5563]">
-            {overallKpi.total} học sinh (mẫu)
+            {totalBatchCount} đợt chấm · {overallKpi.total} lượt phiếu (mẫu)
           </p>
         </div>
 
@@ -134,7 +139,7 @@ export function ClassOverviewTable({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E6E2D6]">
-                {filteredSummaries.map(({ classRoom, kpi }) => {
+                {filteredSummaries.map(({ classRoom, kpi, batchCount, latestBatch, pendingBatchId }) => {
                   const isCurrent = classRoom.id === activeClassId;
                   return (
                     <tr
@@ -145,6 +150,9 @@ export function ClassOverviewTable({
                       <td className="px-5 py-4 align-middle">
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-[#1F2937]">{classRoom.name}</span>
+                          <span className="rounded-md bg-[#F7F5EE] px-2 py-0.5 text-[11px] font-medium text-[#4B5563]">
+                            {batchCount} đợt chấm
+                          </span>
                           {isCurrent ? (
                             <span className="rounded-full bg-[#1F6E65]/15 px-2 py-0.5 text-[11px] font-semibold text-[#1F6E65]">
                               Đang chọn
@@ -152,7 +160,7 @@ export function ClassOverviewTable({
                           ) : null}
                         </div>
                         <p className="mt-0.5 text-xs text-[#4B5563]">
-                          {classRoom.examTitle} · {classRoom.examDate}
+                          Mới nhất: {latestBatch.title} · {latestBatch.gradedAt}
                         </p>
                       </td>
                       <td className="px-4 py-4 align-middle text-sm text-[#1F2937]">
@@ -185,7 +193,9 @@ export function ClassOverviewTable({
                           {kpi.createdPending > 0 ? (
                             <button
                               type="button"
-                              onClick={() => onJumpToClass(classRoom.id, 'CREATED_PENDING')}
+                              onClick={() =>
+                                onJumpToClass(classRoom.id, 'CREATED_PENDING', pendingBatchId)
+                              }
                               className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#1F6E65] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#185850] cursor-pointer"
                             >
                               <span>Lọc chờ ({kpi.createdPending})</span>
@@ -194,7 +204,7 @@ export function ClassOverviewTable({
                           ) : null}
                           <button
                             type="button"
-                            onClick={() => onJumpToClass(classRoom.id, 'ALL')}
+                            onClick={() => onJumpToClass(classRoom.id, 'ALL', latestBatch.id)}
                             className="inline-flex min-h-[38px] items-center rounded-xl border border-[#E6E2D6] bg-white px-3 py-1.5 text-xs font-semibold text-[#1F2937] transition-colors hover:bg-[#F7F5EE] cursor-pointer"
                           >
                             Mở lớp
@@ -210,7 +220,7 @@ export function ClassOverviewTable({
 
           {/* Danh sách thẻ compact trên mobile */}
           <div className="space-y-2.5 md:hidden">
-            {filteredSummaries.map(({ classRoom, kpi }) => {
+            {filteredSummaries.map(({ classRoom, kpi, batchCount, latestBatch, pendingBatchId }) => {
               const isCurrent = classRoom.id === activeClassId;
               return (
                 <article
@@ -226,6 +236,9 @@ export function ClassOverviewTable({
                         {classRoom.name}
                       </h3>
                       <p className="mt-0.5 truncate text-xs text-[#4B5563]">
+                        {batchCount} đợt chấm · {latestBatch.title}
+                      </p>
+                      <p className="mt-0.5 truncate text-[11px] text-[#4B5563]">
                         {kpi.total} HS · Chưa tạo: {kpi.notCreated}
                       </p>
                     </div>
@@ -255,7 +268,9 @@ export function ClassOverviewTable({
                     {kpi.createdPending > 0 ? (
                       <button
                         type="button"
-                        onClick={() => onJumpToClass(classRoom.id, 'CREATED_PENDING')}
+                        onClick={() =>
+                          onJumpToClass(classRoom.id, 'CREATED_PENDING', pendingBatchId)
+                        }
                         className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-xl bg-[#1F6E65] px-3 py-2 text-xs font-semibold text-white cursor-pointer"
                       >
                         <span>Lọc chờ ({kpi.createdPending})</span>
@@ -264,7 +279,7 @@ export function ClassOverviewTable({
                     ) : null}
                     <button
                       type="button"
-                      onClick={() => onJumpToClass(classRoom.id, 'ALL')}
+                      onClick={() => onJumpToClass(classRoom.id, 'ALL', latestBatch.id)}
                       className={`inline-flex min-h-[40px] items-center justify-center rounded-xl border border-[#E6E2D6] bg-[#F7F5EE] px-3 py-2 text-xs font-semibold text-[#1F2937] cursor-pointer ${
                         kpi.createdPending === 0 ? 'col-span-2' : ''
                       }`}

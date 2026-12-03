@@ -1,17 +1,13 @@
-import type { ClassRoom, StudentSlip } from '../types/tracker';
+import type { ClassRoom, GradingBatch, StudentSlip } from '../types/tracker';
 
 export const MOCK_CLASS_5A1: ClassRoom = {
   id: '5A1',
   name: 'Lớp 5A1 (Mẫu Checklist)',
-  examTitle: 'Kiểm tra Giữa kỳ I – Môn Toán',
-  examDate: '02/12/2026',
 };
 
 export const MOCK_CLASS_5A2: ClassRoom = {
   id: '5A2',
   name: 'Lớp 5A2 (Sĩ số thực tế)',
-  examTitle: 'Kiểm tra Giữa kỳ I – Môn Toán',
-  examDate: '02/12/2026',
 };
 
 export const MOCK_CLASSES: readonly ClassRoom[] = [
@@ -19,16 +15,42 @@ export const MOCK_CLASSES: readonly ClassRoom[] = [
   MOCK_CLASS_5A2,
 ];
 
+export const MOCK_BATCHES: readonly GradingBatch[] = [
+  {
+    id: 'batch-5a1-gk1-toan',
+    classId: '5A1',
+    title: 'Kiểm tra Giữa kỳ I – Môn Toán',
+    subject: 'Toán',
+    gradedAt: '02/12/2026',
+  },
+  {
+    id: 'batch-5a1-15p-tuan10',
+    classId: '5A1',
+    title: 'Kiểm tra 15 phút – Tuần 10',
+    subject: 'Toán',
+    gradedAt: '25/11/2026',
+  },
+  {
+    id: 'batch-5a2-gk1-toan',
+    classId: '5A2',
+    title: 'Kiểm tra Giữa kỳ I – Môn Toán',
+    subject: 'Toán',
+    gradedAt: '02/12/2026',
+  },
+];
+
 /**
- * Dữ liệu mẫu v2.0 (100% giả lập có hậu tố (Mẫu), không chứa PII thật — tổng cộng 60 học sinh):
- * - Lớp 5A1: đúng 3 học sinh chuẩn Checklist MVP (1 CREATED_PENDING, 1 CONFIRMED, 1 NOT_CREATED) -> KPI 50% (1/2)
- * - Lớp 5A2: 57 học sinh giả lập (22 CONFIRMED, 25 CREATED_PENDING gồm nhóm nhắc lần 2 quá hạn, 10 NOT_CREATED) -> KPI 47% (22/47), phục vụ test phân trang & độ trễ
+ * Dữ liệu mẫu 3 tầng (100% giả lập có hậu tố (Mẫu), không chứa PII thật):
+ * - Lớp 5A1 · Đợt 1 (batch-5a1-gk1-toan): 3 HS chuẩn Checklist MVP (1 CREATED_PENDING, 1 CONFIRMED, 1 NOT_CREATED) -> KPI 50% (1/2)
+ * - Lớp 5A1 · Đợt 2 (batch-5a1-15p-tuan10): 3 HS cùng lớp đều CONFIRMED -> KPI 100% (3/3)
+ * - Lớp 5A2 · Đợt 1 (batch-5a2-gk1-toan): 36 HS giả lập (15 CONFIRMED, 16 CREATED_PENDING gồm 7 phiếu quá hạn >= 3 ngày, 5 NOT_CREATED) -> KPI 48% (15/31)
  */
 const BASE_SLIPS: StudentSlip[] = [
-  // ==================== LỚP 5A1 (3 HS CHUẨN CHECKLIST) ====================
+  // ==================== LỚP 5A1 · ĐỢT 1: KT GIỮA KỲ I – MÔN TOÁN (3 HS CHUẨN CHECKLIST) ====================
   {
     id: '5a1-01',
     classId: '5A1',
+    batchId: 'batch-5a1-gk1-toan',
     studentCode: 'HS001',
     studentName: 'Nguyễn Minh An (Mẫu)',
     parentName: 'Phụ huynh em Minh An (Mẫu)',
@@ -44,6 +66,7 @@ const BASE_SLIPS: StudentSlip[] = [
   {
     id: '5a1-02',
     classId: '5A1',
+    batchId: 'batch-5a1-gk1-toan',
     studentCode: 'HS002',
     studentName: 'Trần Gia Bảo (Mẫu)',
     parentName: 'Phụ huynh em Gia Bảo (Mẫu)',
@@ -60,6 +83,7 @@ const BASE_SLIPS: StudentSlip[] = [
   {
     id: '5a1-03',
     classId: '5A1',
+    batchId: 'batch-5a1-gk1-toan',
     studentCode: 'HS003',
     studentName: 'Lê Thảo Chi (Mẫu)',
     parentName: 'Phụ huynh em Thảo Chi (Mẫu)',
@@ -68,10 +92,75 @@ const BASE_SLIPS: StudentSlip[] = [
     reminderLogs: [],
   },
 
-  // ==================== LỚP 5A2 (12 HS: 5 CONFIRMED, 5 CREATED_PENDING, 2 NOT_CREATED) ====================
+  // ==================== LỚP 5A1 · ĐỢT 2: KT 15 PHÚT – TUẦN 10 (100% CONFIRMED) ====================
+  {
+    id: '5a1-t10-01',
+    classId: '5A1',
+    batchId: 'batch-5a1-15p-tuan10',
+    studentCode: 'HS001',
+    studentName: 'Nguyễn Minh An (Mẫu)',
+    parentName: 'Phụ huynh em Minh An (Mẫu)',
+    status: 'CONFIRMED',
+    scoreSummary: '9.0/10 – Cộng trừ số thập phân chính xác',
+    teacherNote:
+      'Con làm bài nhanh và đặt tính thẳng hàng. Tiếp tục giữ nhịp luyện tập đều đặn.',
+    createdAt: '25/11 08:30',
+    confirmedAt: '25/11 19:40',
+    parentMessage: 'Gia đình đã xem phiếu tuần 10 của Minh An, cảm ơn cô ạ.',
+    reminderCount: 0,
+    reminderLogs: [],
+  },
+  {
+    id: '5a1-t10-02',
+    classId: '5A1',
+    batchId: 'batch-5a1-15p-tuan10',
+    studentCode: 'HS002',
+    studentName: 'Trần Gia Bảo (Mẫu)',
+    parentName: 'Phụ huynh em Gia Bảo (Mẫu)',
+    status: 'CONFIRMED',
+    scoreSummary: '9.5/10 – Đổi đơn vị đo độ dài thành thạo',
+    teacherNote:
+      'Con hoàn thành sớm và kiểm tra lại bài rất cẩn thận.',
+    createdAt: '25/11 08:30',
+    confirmedAt: '25/11 20:10',
+    parentMessage: 'Cảm ơn cô đã cập nhật nhận xét tuần 10 cho gia đình nắm thông tin.',
+    reminderCount: 0,
+    reminderLogs: [],
+  },
+  {
+    id: '5a1-t10-03',
+    classId: '5A1',
+    batchId: 'batch-5a1-15p-tuan10',
+    studentCode: 'HS003',
+    studentName: 'Lê Thảo Chi (Mẫu)',
+    parentName: 'Phụ huynh em Thảo Chi (Mẫu)',
+    status: 'CONFIRMED',
+    scoreSummary: '8.5/10 – Tiến bộ rõ ở bài tìm thành phần chưa biết',
+    teacherNote:
+      'Con trình bày sạch sẽ hơn tuần trước, cần chú ý ghi rõ đơn vị ở bước đáp số.',
+    createdAt: '25/11 08:35',
+    confirmedAt: '26/11 18:15',
+    parentMessage: 'Gia đình đã xem kết quả tuần 10, cuối tuần sẽ cho con rà thêm phần đơn vị.',
+    reminderCount: 1,
+    lastRemindedAt: '26/11 17:00',
+    reminderLogs: [
+      {
+        round: 1,
+        timestamp: '26/11 17:00',
+        tone: 'warm',
+        scenario: 'REMIND_1',
+        preview: 'Cô/thầy mến chào Phụ huynh em Thảo Chi (Mẫu), phiếu nhận xét...',
+        message:
+          'Cô/thầy mến chào Phụ huynh em Thảo Chi (Mẫu), phiếu nhận xét Kiểm tra 15 phút – Tuần 10 của em Lê Thảo Chi (Mẫu) hiện đã sẵn sàng. Gia đình mình dành ít phút xem nội dung trao đổi và bấm xác nhận để cô/thầy yên tâm phối hợp hỗ trợ em nhé.',
+      },
+    ],
+  },
+
+  // ==================== LỚP 5A2 · ĐỢT 1: KT GIỮA KỲ I – MÔN TOÁN (12 HS GỐC TRONG TỔNG 36 HS) ====================
   {
     id: '5a2-01',
     classId: '5A2',
+    batchId: 'batch-5a2-gk1-toan',
     studentCode: 'HS101',
     studentName: 'Phạm Đức Khang (Mẫu)',
     parentName: 'Phụ huynh em Đức Khang (Mẫu)',
@@ -87,6 +176,7 @@ const BASE_SLIPS: StudentSlip[] = [
   {
     id: '5a2-02',
     classId: '5A2',
+    batchId: 'batch-5a2-gk1-toan',
     studentCode: 'HS102',
     studentName: 'Vũ Khánh Linh (Mẫu)',
     parentName: 'Phụ huynh em Khánh Linh (Mẫu)',
@@ -95,7 +185,7 @@ const BASE_SLIPS: StudentSlip[] = [
     teacherNote: 'Con làm tốt phần đổi đơn vị, cần chú ý kiểm tra lại bước đáp số.',
     createdAt: '29/11 08:30',
     confirmedAt: '30/11 19:20',
-    parentMessage: 'Cảm ơn cô đã nhắc, gia đình đã cùng con rà lại phần đáp số.',
+    parentMessage: 'Cảm ơn cô đã nhắc! Nhờ cô gợi ý thêm 1–2 dạng bài đổi đơn vị diện tích để cuối tuần gia đình cho con luyện thêm được không ạ?',
     reminderCount: 1,
     lastRemindedAt: '30/11 17:10',
     reminderLogs: [
@@ -113,6 +203,7 @@ const BASE_SLIPS: StudentSlip[] = [
   {
     id: '5a2-03',
     classId: '5A2',
+    batchId: 'batch-5a2-gk1-toan',
     studentCode: 'HS103',
     studentName: 'Đỗ Hoàng Nam (Mẫu)',
     parentName: 'Phụ huynh em Hoàng Nam (Mẫu)',
@@ -121,13 +212,14 @@ const BASE_SLIPS: StudentSlip[] = [
     teacherNote: 'Con có tiến bộ ở các phép tính hỗn số, tiếp tục phát huy.',
     createdAt: '02/12 08:35',
     confirmedAt: '02/12 14:40',
-    parentMessage: 'Gia đình đã nắm thông tin học tập của con ạ.',
+    parentMessage: 'Gia đình đã xem phiếu ạ. Cô cho hỏi ở phần hỗn số con thường nhầm bước quy đồng hay bước rút gọn để bố mẹ kèm đúng chỗ ạ?',
     reminderCount: 0,
     reminderLogs: [],
   },
   {
     id: '5a2-04',
     classId: '5A2',
+    batchId: 'batch-5a2-gk1-toan',
     studentCode: 'HS104',
     studentName: 'Bùi Ngọc Ánh (Mẫu)',
     parentName: 'Phụ huynh em Ngọc Ánh (Mẫu)',
@@ -143,6 +235,7 @@ const BASE_SLIPS: StudentSlip[] = [
   {
     id: '5a2-05',
     classId: '5A2',
+    batchId: 'batch-5a2-gk1-toan',
     studentCode: 'HS105',
     studentName: 'Hoàng Tuấn Anh (Mẫu)',
     parentName: 'Phụ huynh em Tuấn Anh (Mẫu)',
@@ -151,12 +244,14 @@ const BASE_SLIPS: StudentSlip[] = [
     teacherNote: 'Con nắm được cách làm, cần luyện thêm tốc độ tính nhẩm.',
     createdAt: '02/12 08:45',
     confirmedAt: '02/12 20:05',
+    parentMessage: 'Gia đình đã nắm nhận xét. Mỗi tối nên cho con luyện tính nhẩm khoảng bao nhiêu phút để không bị quá tải ạ cô?',
     reminderCount: 0,
     reminderLogs: [],
   },
   {
     id: '5a2-06',
     classId: '5A2',
+    batchId: 'batch-5a2-gk1-toan',
     studentCode: 'HS106',
     studentName: 'Đặng Phương Anh (Mẫu)',
     parentName: 'Phụ huynh em Phương Anh (Mẫu)',
@@ -182,6 +277,7 @@ const BASE_SLIPS: StudentSlip[] = [
   {
     id: '5a2-07',
     classId: '5A2',
+    batchId: 'batch-5a2-gk1-toan',
     studentCode: 'HS107',
     studentName: 'Ngô Minh Châu (Mẫu)',
     parentName: 'Phụ huynh em Minh Châu (Mẫu)',
@@ -207,6 +303,7 @@ const BASE_SLIPS: StudentSlip[] = [
   {
     id: '5a2-08',
     classId: '5A2',
+    batchId: 'batch-5a2-gk1-toan',
     studentCode: 'HS108',
     studentName: 'Dương Quang Dũng (Mẫu)',
     parentName: 'Phụ huynh em Quang Dũng (Mẫu)',
@@ -221,6 +318,7 @@ const BASE_SLIPS: StudentSlip[] = [
   {
     id: '5a2-09',
     classId: '5A2',
+    batchId: 'batch-5a2-gk1-toan',
     studentCode: 'HS109',
     studentName: 'Lý Thùy Dương (Mẫu)',
     parentName: 'Phụ huynh em Thùy Dương (Mẫu)',
@@ -235,6 +333,7 @@ const BASE_SLIPS: StudentSlip[] = [
   {
     id: '5a2-10',
     classId: '5A2',
+    batchId: 'batch-5a2-gk1-toan',
     studentCode: 'HS110',
     studentName: 'Trương Hải Đăng (Mẫu)',
     parentName: 'Phụ huynh em Hải Đăng (Mẫu)',
@@ -249,6 +348,7 @@ const BASE_SLIPS: StudentSlip[] = [
   {
     id: '5a2-11',
     classId: '5A2',
+    batchId: 'batch-5a2-gk1-toan',
     studentCode: 'HS111',
     studentName: 'Võ Hương Giang (Mẫu)',
     parentName: 'Phụ huynh em Hương Giang (Mẫu)',
@@ -259,6 +359,7 @@ const BASE_SLIPS: StudentSlip[] = [
   {
     id: '5a2-12',
     classId: '5A2',
+    batchId: 'batch-5a2-gk1-toan',
     studentCode: 'HS112',
     studentName: 'Phan Gia Hân (Mẫu)',
     parentName: 'Phụ huynh em Gia Hân (Mẫu)',
@@ -273,7 +374,7 @@ interface ExtraStudentSeed {
   callName: string;
 }
 
-// 45 học sinh bổ sung cho lớp 5A2 (5a2-13..5a2-57) để tổng toàn bộ dữ liệu mẫu đạt đúng 60 học sinh
+// 24 học sinh bổ sung cho lớp 5A2 (5a2-13..5a2-36) để tổng sĩ số lớp 5A2 đạt đúng 36 HS
 const EXTRA_5A2_SEEDS: readonly ExtraStudentSeed[] = [
   { fullName: 'Đinh Trung Hiếu', callName: 'Trung Hiếu' },
   { fullName: 'Nguyễn Minh Hiếu', callName: 'Minh Hiếu' },
@@ -299,27 +400,6 @@ const EXTRA_5A2_SEEDS: readonly ExtraStudentSeed[] = [
   { fullName: 'Vũ Thảo Ngân', callName: 'Thảo Ngân' },
   { fullName: 'Đỗ Khôi Nguyên', callName: 'Khôi Nguyên' },
   { fullName: 'Bùi Yến Nhi', callName: 'Yến Nhi' },
-  { fullName: 'Hoàng Minh Nhật', callName: 'Minh Nhật' },
-  { fullName: 'Đặng Tâm Như', callName: 'Tâm Như' },
-  { fullName: 'Ngô Tấn Phát', callName: 'Tấn Phát' },
-  { fullName: 'Dương Gia Phúc', callName: 'Gia Phúc' },
-  { fullName: 'Lý Minh Quân', callName: 'Minh Quân' },
-  { fullName: 'Trương Anh Quốc', callName: 'Anh Quốc' },
-  { fullName: 'Võ Như Quỳnh', callName: 'Như Quỳnh' },
-  { fullName: 'Phan Thanh Sơn', callName: 'Thanh Sơn' },
-  { fullName: 'Đinh Minh Tâm', callName: 'Minh Tâm' },
-  { fullName: 'Nguyễn Thanh Thảo', callName: 'Thanh Thảo' },
-  { fullName: 'Trần Anh Thư', callName: 'Anh Thư' },
-  { fullName: 'Lê Minh Thư', callName: 'Minh Thư' },
-  { fullName: 'Phạm Thủy Tiên', callName: 'Thủy Tiên' },
-  { fullName: 'Vũ Bảo Trâm', callName: 'Bảo Trâm' },
-  { fullName: 'Đỗ Minh Trí', callName: 'Minh Trí' },
-  { fullName: 'Bùi Quốc Trung', callName: 'Quốc Trung' },
-  { fullName: 'Hoàng Thanh Tú', callName: 'Thanh Tú' },
-  { fullName: 'Đặng Cẩm Vân', callName: 'Cẩm Vân' },
-  { fullName: 'Ngô Khánh Vy', callName: 'Khánh Vy' },
-  { fullName: 'Dương Thảo Vy', callName: 'Thảo Vy' },
-  { fullName: 'Lý Hải Yến', callName: 'Hải Yến' },
 ];
 
 const EXTRA_SCORE_SUMMARIES: readonly string[] = [
@@ -354,15 +434,19 @@ function formatDemoTime(baseHour: number, offsetMinutes: number): string {
 }
 
 function buildExtra5A2Slips(): StudentSlip[] {
-  // Phân bổ 45 HS thêm: 20 CREATED_PENDING (0..19), 17 CONFIRMED (20..36), 8 NOT_CREATED (37..44)
-  // Tổng lớp 5A2 = 57 HS (25 CREATED_PENDING, 22 CONFIRMED, 10 NOT_CREATED); tổng 2 lớp = 60 HS.
+  // Phân bổ 24 HS bổ sung:
+  // - idx 0..10 (11 HS): CREATED_PENDING (idx 0..4 quá hạn >= 3 ngày & reminderCount: 1; idx 5..10 mới tạo)
+  // - idx 11..20 (10 HS): CONFIRMED
+  // - idx 21..23 (3 HS): NOT_CREATED
+  // Tổng lớp 5A2 = 36 HS: 15 CONFIRMED, 16 CREATED_PENDING (gồm 7 quá hạn >= 3 ngày), 5 NOT_CREATED -> KPI 15/31 = 48%.
   return EXTRA_5A2_SEEDS.map((seed, idx) => {
-    const num = idx + 13; // 5a2-13..5a2-57, HS113..HS157
+    const num = idx + 13; // 5a2-13..5a2-36, HS113..HS136
     const studentName = `${seed.fullName} (Mẫu)`;
     const parentName = `Phụ huynh em ${seed.callName} (Mẫu)`;
     const base: StudentSlip = {
       id: `5a2-${String(num).padStart(2, '0')}`,
       classId: '5A2',
+      batchId: 'batch-5a2-gk1-toan',
       studentCode: `HS${100 + num}`,
       studentName,
       parentName,
@@ -371,7 +455,7 @@ function buildExtra5A2Slips(): StudentSlip[] {
       reminderLogs: [],
     };
 
-    if (idx >= 37) {
+    if (idx >= 21) {
       return base;
     }
 
@@ -379,9 +463,9 @@ function buildExtra5A2Slips(): StudentSlip[] {
     const teacherNote = EXTRA_TEACHER_NOTES[idx % EXTRA_TEACHER_NOTES.length];
     const createdAt = formatDemoTime(8, 30 + (idx % 40));
 
-    if (idx < 20) {
-      const hasFirstReminder = idx % 3 === 0; // 7 phiếu đã nhắc lần 1
-      const daysSinceCreated = hasFirstReminder ? (idx % 2 === 0 ? 4 : 8) : 1 + (idx % 2);
+    if (idx < 11) {
+      const isOverdue = idx < 5;
+      const daysSinceCreated = isOverdue ? (idx % 2 === 0 ? 4 : 8) : 1 + (idx % 2);
       const reminderMessage = `Kính chào ${parentName}, phiếu kết quả Kiểm tra Giữa kỳ I – Môn Toán của em ${studentName} đã được tạo trên hệ thống. Khi thu xếp được thời gian, mời phụ huynh xem nhận xét chi tiết và bấm xác nhận giúp cô/thầy nắm thông tin đồng hành cùng em. Trân trọng cảm ơn.`;
 
       return {
@@ -389,11 +473,11 @@ function buildExtra5A2Slips(): StudentSlip[] {
         status: 'CREATED_PENDING',
         scoreSummary,
         teacherNote,
-        createdAt: hasFirstReminder ? '28/11 08:30' : createdAt,
+        createdAt: isOverdue ? '28/11 08:30' : createdAt,
         daysSinceCreated,
-        reminderCount: hasFirstReminder ? 1 : 0,
-        lastRemindedAt: hasFirstReminder ? '30/11 18:15' : undefined,
-        reminderLogs: hasFirstReminder
+        reminderCount: isOverdue ? 1 : 0,
+        lastRemindedAt: isOverdue ? '30/11 18:15' : undefined,
+        reminderLogs: isOverdue
           ? [
               {
                 round: 1,
@@ -408,9 +492,9 @@ function buildExtra5A2Slips(): StudentSlip[] {
       };
     }
 
-    // idx 20..36 -> 17 CONFIRMED
-    const confirmedAt = formatDemoTime(10, 10 + ((idx - 20) * 11) % 120);
-    const parentMessage = EXTRA_CONFIRMED_MESSAGES[(idx - 20) % EXTRA_CONFIRMED_MESSAGES.length];
+    // idx 11..20 -> 10 CONFIRMED
+    const confirmedAt = formatDemoTime(10, 10 + ((idx - 11) * 13) % 120);
+    const parentMessage = EXTRA_CONFIRMED_MESSAGES[(idx - 11) % EXTRA_CONFIRMED_MESSAGES.length];
     return {
       ...base,
       status: 'CONFIRMED',

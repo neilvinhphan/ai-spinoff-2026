@@ -4,7 +4,7 @@
  */
 export type SlipStatus = 'NOT_CREATED' | 'CREATED_PENDING' | 'CONFIRMED';
 
-export type FilterStatus = 'ALL' | SlipStatus;
+export type FilterStatus = 'ALL' | SlipStatus | 'OVERDUE_72H';
 
 export type ReminderScenario = 'REMIND_1' | 'REMIND_2' | 'THANK_YOU';
 export type MessageTone = 'neutral' | 'warm' | 'concise';
@@ -12,8 +12,14 @@ export type MessageTone = 'neutral' | 'warm' | 'concise';
 export interface ClassRoom {
   id: string;
   name: string;
-  examTitle: string;
-  examDate: string;
+}
+
+export interface GradingBatch {
+  id: string;
+  classId: string;
+  title: string;
+  subject: string;
+  gradedAt: string;
 }
 
 export interface ReminderLogItem {
@@ -28,6 +34,7 @@ export interface ReminderLogItem {
 export interface StudentSlip {
   id: string;
   classId: string;
+  batchId: string;
   studentCode: string;
   studentName: string;
   parentName: string;
@@ -55,6 +62,22 @@ export interface KpiStats {
 export interface ClassKpiSummary {
   classRoom: ClassRoom;
   kpi: KpiStats;
+  batchCount: number;
+  batches: GradingBatch[];
+  latestBatch: GradingBatch;
+  pendingBatchId: string;
+}
+
+export interface OperationalImpact {
+  pendingCount: number;
+  overduePendingCount: number;
+  znsUnitCostVnd: number;
+  znsAllPendingCostVnd: number;
+  znsOverdueOnlyCostVnd: number;
+  znsSavingPercent: number;
+  estimatedSavedMinutes: number;
+  manualMinutesPerStudent: number;
+  trackedMinutesPerStudent: number;
 }
 
 export interface ZnsEstimate {

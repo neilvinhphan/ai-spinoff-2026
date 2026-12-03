@@ -13,8 +13,20 @@ import {
   HeartHandshake,
   History,
   MessageSquareText,
+  SquareArrowOutUpRight,
 } from 'lucide-react';
 import type { SlipStatus, StudentSlip } from '../types/tracker';
+
+function buildParallelParentUrl(slip: StudentSlip): string {
+  const params = new URLSearchParams({
+    class: slip.classId,
+    batch: slip.batchId,
+    tab: 'class',
+    view: 'parent',
+    student: slip.id,
+  });
+  return `?${params.toString()}`;
+}
 
 interface StudentTableProps {
   slips: StudentSlip[];
@@ -256,6 +268,7 @@ function SlipActions({
   isMobile?: boolean;
 }) {
   if (slip.status === 'CREATED_PENDING') {
+    const parallelHref = buildParallelParentUrl(slip);
     return (
       <div
         className={
@@ -264,16 +277,29 @@ function SlipActions({
             : 'flex flex-wrap items-center justify-end gap-2'
         }
       >
-        <button
-          type="button"
-          onClick={() => onOpenParentView(slip.id)}
-          className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#1F6E65] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#185850] cursor-pointer ${
-            isMobile ? 'w-full' : ''
-          }`}
-        >
-          <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>Mở màn hình Phụ huynh</span>
-        </button>
+        <div className={isMobile ? 'flex items-center gap-2' : 'inline-flex items-center gap-1.5'}>
+          <button
+            type="button"
+            onClick={() => onOpenParentView(slip.id)}
+            className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#1F6E65] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#185850] cursor-pointer ${
+              isMobile ? 'flex-1' : ''
+            }`}
+          >
+            <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Mở màn hình Phụ huynh</span>
+          </button>
+          <a
+            href={parallelHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid={`open-parallel-tab-${slip.id}`}
+            aria-label={`Mở tab PH song song cho ${slip.studentName}`}
+            title="Mở tab PH song song"
+            className="inline-flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-xl border border-[#E6E2D6] bg-white px-2.5 py-2 text-[#1F6E65] transition-colors hover:border-[#1F6E65]/50 hover:bg-[#F7F5EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/30"
+          >
+            <SquareArrowOutUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </a>
+        </div>
         <button
           type="button"
           onClick={() => onOpenReminderDrawer(slip)}
@@ -305,6 +331,8 @@ function SlipActions({
     );
   }
 
+  const parallelHref = buildParallelParentUrl(slip);
+
   if (isMobile) {
     return (
       <div className="grid grid-cols-2 gap-2">
@@ -324,13 +352,26 @@ function SlipActions({
           <HeartHandshake className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>Cảm ơn (mẫu)</span>
         </button>
-        <button
-          type="button"
-          onClick={() => onOpenParentView(slip.id)}
-          className="col-span-2 inline-flex min-h-[40px] items-center justify-center gap-1 rounded-xl border border-[#E6E2D6] bg-white px-3 py-2 text-xs font-medium text-[#4B5563] transition-colors hover:bg-gray-50 cursor-pointer"
-        >
-          <span>Xem / sửa phiếu</span>
-        </button>
+        <div className="col-span-2 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onOpenParentView(slip.id)}
+            className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1 rounded-xl border border-[#E6E2D6] bg-white px-3 py-2 text-xs font-medium text-[#4B5563] transition-colors hover:bg-gray-50 cursor-pointer"
+          >
+            <span>Xem / sửa phiếu</span>
+          </button>
+          <a
+            href={parallelHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid={`open-parallel-tab-${slip.id}`}
+            aria-label={`Mở tab PH song song cho ${slip.studentName}`}
+            title="Mở tab PH song song"
+            className="inline-flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-xl border border-[#E6E2D6] bg-white px-2.5 py-2 text-[#1F6E65] transition-colors hover:border-[#1F6E65]/50 hover:bg-[#F7F5EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/30"
+          >
+            <SquareArrowOutUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </a>
+        </div>
       </div>
     );
   }
@@ -353,13 +394,26 @@ function SlipActions({
         <HeartHandshake className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>Cảm ơn (mẫu)</span>
       </button>
-      <button
-        type="button"
-        onClick={() => onOpenParentView(slip.id)}
-        className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-[#E6E2D6] bg-white px-3 py-2 text-xs font-medium text-[#4B5563] transition-colors hover:bg-gray-50 cursor-pointer"
-      >
-        <span>Xem / sửa phiếu</span>
-      </button>
+      <div className="inline-flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => onOpenParentView(slip.id)}
+          className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-[#E6E2D6] bg-white px-3 py-2 text-xs font-medium text-[#4B5563] transition-colors hover:bg-gray-50 cursor-pointer"
+        >
+          <span>Xem / sửa phiếu</span>
+        </button>
+        <a
+          href={parallelHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid={`open-parallel-tab-${slip.id}`}
+          aria-label={`Mở tab PH song song cho ${slip.studentName}`}
+          title="Mở tab PH song song"
+          className="inline-flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-xl border border-[#E6E2D6] bg-white px-2.5 py-2 text-[#1F6E65] transition-colors hover:border-[#1F6E65]/50 hover:bg-[#F7F5EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/30"
+        >
+          <SquareArrowOutUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+        </a>
+      </div>
     </div>
   );
 }
@@ -380,9 +434,10 @@ export function StudentTable({
   const totalPages = Math.max(1, Math.ceil(slips.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
 
+  const batchKey = slips[0]?.batchId ?? '';
   useEffect(() => {
     setCurrentPage(1);
-  }, [slips.length]);
+  }, [slips.length, batchKey]);
 
   const startIdx = (safePage - 1) * PAGE_SIZE;
   const visibleSlips =
