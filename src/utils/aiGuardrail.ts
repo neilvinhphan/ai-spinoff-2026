@@ -232,7 +232,6 @@ export function isGuardrailPassed(check: GuardrailCheck): boolean {
 
 export interface AiApiConfig {
   endpoint?: string;
-  apiKey?: string;
   model?: string;
   timeoutMs?: number;
 }
@@ -250,18 +249,19 @@ export interface RefineReminderParams {
   signal?: AbortSignal;
 }
 
-function readViteEnvConfig(): AiApiConfig {
-  const metaEnv = (
-    import.meta as { env?: Record<string, string | undefined> }
-  ).env;
-  if (!metaEnv) {
-    return {};
+function isSafeRelativeProxyEndpoint(
+  endpoint: string | undefined,
+): endpoint is string {
+  if (!endpoint) {
+    return false;
   }
-  return {
-    endpoint: metaEnv.VITE_AI_API_ENDPOINT,
-    apiKey: metaEnv.VITE_AI_API_KEY,
-    model: metaEnv.VITE_AI_API_MODEL ?? metaEnv.VITE_AI_MODEL,
-  };
+  const trimmed = endpoint.trim();
+  return (
+    trimmed.startsWith('/api/') &&
+    trimmed.length > '/api/'.length &&
+    !trimmed.includes('://') &&
+    !trimmed.includes('..')
+  );
 }
 
 function buildLocalFallbackResult(
@@ -317,18 +317,17 @@ function extractAiText(payload: unknown): string | null {
 
 /**
  * Tinh chỉnh lời nhắn nhắc phụ huynh theo giọng văn & kịch bản.
- * Tự động fallback 100% về bộ mẫu cục bộ nếu thiếu API key, mất mạng, lỗi API hoặc quá 4000ms.
+ * Chỉ gọi fetch khi params.apiConfig?.endpoint là đường dẫn proxy tương đối an toàn (/api/...)
+ * và không kèm secret phía trình duyệt; mặc định 100% trả về nhánh local-fallback offline-safe.
  */
 export async function refineReminderMessage(
   params: RefineReminderParams,
 ): Promise<RefineMessageResult> {
-  const envConfig = readViteEnvConfig();
-  const endpoint = (params.apiConfig?.endpoint ?? envConfig.endpoint)?.trim();
-  const apiKey = (params.apiConfig?.apiKey ?? envConfig.apiKey)?.trim();
-  const model = (params.apiConfig?.model ?? envConfig.model)?.trim() || 'gpt-4o-mini';
+  const endpoint = params.apiConfig?.endpoint?.trim();
+  const model = params.apiConfig?.model?.trim() || 'gpt-4o-mini';
   const timeoutMs = params.apiConfig?.timeoutMs ?? AI_REQUEST_TIMEOUT_MS;
 
-  if (!endpoint || !apiKey) {
+  if (!isSafeRelativeProxyEndpoint(endpoint)) {
     return buildLocalFallbackResult(params, 'no-api-key');
   }
 
@@ -370,7 +369,6 @@ export async function refineReminderMessage(
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
       },
       signal: controller.signal,
       body: JSON.stringify({

@@ -14,8 +14,32 @@ import type { FilterStatus, StudentSlip } from './types/tracker';
 
 type ActiveView = { mode: 'teacher' } | { mode: 'parent'; studentId: string };
 
+function getInitialActiveView(slips: readonly StudentSlip[]): ActiveView {
+  if (typeof window === 'undefined') return { mode: 'teacher' };
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('view') === 'parent') {
+    const studentId = params.get('student');
+    if (studentId) {
+      const found = slips.find(
+        (slip) => slip.id === studentId && slip.status !== 'NOT_CREATED',
+      );
+      if (found) {
+        return { mode: 'parent', studentId: found.id };
+      }
+    }
+  }
+  return { mode: 'teacher' };
+}
+
+function getInitialWorkspaceTab(): WorkspaceTab {
+  if (typeof window === 'undefined') return 'class';
+  const params = new URLSearchParams(window.location.search);
+  return params.get('tab') === 'overview' ? 'overview' : 'class';
+}
+
 export default function App() {
   const {
+    slips,
     activeClassId,
     activeClass,
     selectClass,
@@ -34,8 +58,12 @@ export default function App() {
     resetMockData,
   } = useTrackerStore();
 
-  const [activeView, setActiveView] = useState<ActiveView>({ mode: 'teacher' });
-  const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>('class');
+  const [activeView, setActiveView] = useState<ActiveView>(() =>
+    getInitialActiveView(slips),
+  );
+  const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>(() =>
+    getInitialWorkspaceTab(),
+  );
   const [highlightedStudentId, setHighlightedStudentId] = useState<string | null>(null);
   const [viewingMessageSlip, setViewingMessageSlip] = useState<StudentSlip | null>(null);
   const [reminderDrawerSlipId, setReminderDrawerSlipId] = useState<string | null>(null);
@@ -75,6 +103,9 @@ export default function App() {
   };
 
   const handleBackToTeacher = (highlightId?: string) => {
+    if (highlightId && filterStatus === 'CREATED_PENDING') {
+      setFilterStatus('ALL');
+    }
     setActiveView({ mode: 'teacher' });
     setWorkspaceTab('class');
     if (highlightId) {
@@ -106,11 +137,47 @@ export default function App() {
     setHighlightedStudentId(null);
     setViewingMessageSlip(null);
     setReminderDrawerSlipId(null);
+    if (typeof window !== 'undefined' && window.location.search) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
     setToastMessage('Đã khôi phục dữ liệu mẫu ban đầu cho cả 2 lớp');
   };
 
   const activeParentSlip =
     activeView.mode === 'parent' ? getSlipById(activeView.studentId) : undefined;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const effectiveView =
+      activeView.mode === 'parent' && activeParentSlip ? 'parent' : 'teacher';
+    const effectiveClass =
+      effectiveView === 'parent' && activeParentSlip
+        ? activeParentSlip.classId
+        : activeClassId;
+
+    const isDefaultState =
+      effectiveClass === MOCK_CLASSES[0].id &&
+      workspaceTab === 'class' &&
+      effectiveView === 'teacher';
+
+    let nextUrl = window.location.pathname;
+    if (!isDefaultState) {
+      const params = new URLSearchParams();
+      params.set('class', effectiveClass);
+      params.set('tab', workspaceTab);
+      params.set('view', effectiveView);
+      if (effectiveView === 'parent' && activeParentSlip) {
+        params.set('student', activeParentSlip.id);
+      }
+      nextUrl = `${window.location.pathname}?${params.toString()}`;
+    }
+
+    const currentUrl = `${window.location.pathname}${window.location.search}`;
+    if (nextUrl !== currentUrl) {
+      window.history.replaceState(null, '', nextUrl);
+    }
+  }, [activeClassId, workspaceTab, activeView, activeParentSlip]);
 
   const activeParentClassRoom = activeParentSlip
     ? MOCK_CLASSES.find((cls) => cls.id === activeParentSlip.classId) ?? activeClass
@@ -160,11 +227,7 @@ export default function App() {
             ) : (
               <>
                 {/* 4 thẻ KPI */}
-                <KpiSummaryCards
-                  kpi={kpi}
-                  filterStatus={filterStatus}
-                  onSelectFilter={setFilterStatus}
-                />
+                <KpiSummaryCards kpi={kpi} />
 
                 {/* Bộ lọc 1 chạm + Tìm nhanh */}
                 <FilterBar

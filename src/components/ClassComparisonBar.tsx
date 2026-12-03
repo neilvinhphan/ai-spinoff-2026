@@ -148,7 +148,7 @@ export function ClassComparisonBar({
           </button>
         </div>
 
-        <div className="hidden items-center gap-1.5 rounded-xl border border-[#E6E2D6] bg-white px-3 py-1.5 text-xs text-[#4B5563] md:flex">
+        <div className="flex items-center gap-1.5 rounded-xl border border-[#E6E2D6] bg-white px-3 py-1.5 text-[11px] text-[#4B5563] sm:text-xs">
           <Info className="h-3.5 w-3.5 shrink-0 text-[#1F6E65]" aria-hidden="true" />
           <span>Đã tạo phiếu không đồng nghĩa với đã gửi hay đã đọc</span>
         </div>

@@ -1,21 +1,11 @@
 import { CheckCircle2, Clock, FileQuestion, Percent } from 'lucide-react';
-import type { FilterStatus, KpiStats } from '../types/tracker';
+import type { KpiStats } from '../types/tracker';
 
 interface KpiSummaryCardsProps {
   kpi: KpiStats;
-  filterStatus: FilterStatus;
-  onSelectFilter: (status: FilterStatus) => void;
 }
 
-export function KpiSummaryCards({
-  kpi,
-  filterStatus,
-  onSelectFilter,
-}: KpiSummaryCardsProps) {
-  const handleToggleFilter = (target: Exclude<FilterStatus, 'ALL'>) => {
-    onSelectFilter(filterStatus === target ? 'ALL' : target);
-  };
-
+export function KpiSummaryCards({ kpi }: KpiSummaryCardsProps) {
   return (
     <section
       aria-label="Thống kê tổng quan"
@@ -48,16 +38,7 @@ export function KpiSummaryCards({
       </div>
 
       {/* Thẻ 2: Chờ xác nhận */}
-      <button
-        type="button"
-        onClick={() => handleToggleFilter('CREATED_PENDING')}
-        aria-pressed={filterStatus === 'CREATED_PENDING'}
-        className={`rounded-2xl border bg-white p-3 text-left transition-all sm:p-4 cursor-pointer ${
-          filterStatus === 'CREATED_PENDING'
-            ? 'border-[#B45309] ring-2 ring-[#B45309]/20'
-            : 'border-[#E6E2D6] hover:border-[#B45309]/50'
-        }`}
-      >
+      <div className="rounded-2xl border border-[#E6E2D6] bg-white p-3 shadow-xs sm:p-4">
         <div className="flex items-center justify-between gap-1.5">
           <span className="text-[11px] font-semibold uppercase tracking-wide text-[#B45309] sm:text-xs">
             Chờ xác nhận
@@ -76,21 +57,12 @@ export function KpiSummaryCards({
           <span className="text-[11px] text-[#4B5563] sm:text-xs">học sinh</span>
         </div>
         <p className="mt-1.5 text-[11px] leading-snug text-[#B45309] sm:mt-2 sm:text-xs">
-          Nhấn để lọc cần nhắc
+          Đã tạo phiếu, chờ phản hồi
         </p>
-      </button>
+      </div>
 
       {/* Thẻ 3: Đã xác nhận */}
-      <button
-        type="button"
-        onClick={() => handleToggleFilter('CONFIRMED')}
-        aria-pressed={filterStatus === 'CONFIRMED'}
-        className={`rounded-2xl border bg-white p-3 text-left transition-all sm:p-4 cursor-pointer ${
-          filterStatus === 'CONFIRMED'
-            ? 'border-[#047857] ring-2 ring-[#047857]/20'
-            : 'border-[#E6E2D6] hover:border-[#047857]/50'
-        }`}
-      >
+      <div className="rounded-2xl border border-[#E6E2D6] bg-white p-3 shadow-xs sm:p-4">
         <div className="flex items-center justify-between gap-1.5">
           <span className="text-[11px] font-semibold uppercase tracking-wide text-[#047857] sm:text-xs">
             Đã xác nhận
@@ -111,19 +83,10 @@ export function KpiSummaryCards({
         <p className="mt-1.5 text-[11px] leading-snug text-[#047857] sm:mt-2 sm:text-xs">
           Đã xác nhận trên phiếu
         </p>
-      </button>
+      </div>
 
       {/* Thẻ 4: Chưa tạo phiếu */}
-      <button
-        type="button"
-        onClick={() => handleToggleFilter('NOT_CREATED')}
-        aria-pressed={filterStatus === 'NOT_CREATED'}
-        className={`rounded-2xl border bg-white p-3 text-left transition-all sm:p-4 cursor-pointer ${
-          filterStatus === 'NOT_CREATED'
-            ? 'border-[#4B5563] ring-2 ring-[#4B5563]/20'
-            : 'border-[#E6E2D6] hover:border-[#4B5563]/50'
-        }`}
-      >
+      <div className="rounded-2xl border border-[#E6E2D6] bg-white p-3 shadow-xs sm:p-4">
         <div className="flex items-center justify-between gap-1.5">
           <span className="text-[11px] font-semibold uppercase tracking-wide text-[#4B5563] sm:text-xs">
             Chưa tạo phiếu
@@ -144,7 +107,7 @@ export function KpiSummaryCards({
         <p className="mt-1.5 text-[11px] leading-snug text-[#4B5563] sm:mt-2 sm:text-xs">
           Không tính vào mẫu số KPI
         </p>
-      </button>
+      </div>
     </section>
   );
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   BellRing,
   CheckCircle2,
@@ -7,6 +8,7 @@ import {
   GraduationCap,
   MessageSquarePlus,
   PencilLine,
+  RotateCcw,
   ShieldAlert,
   Sparkles,
 } from 'lucide-react';
@@ -29,14 +31,26 @@ export function ParentSlipView({
   const [message, setMessage] = useState(slip.parentMessage ?? '');
   const [justConfirmed, setJustConfirmed] = useState(false);
   const [isEditingConfirmedMessage, setIsEditingConfirmedMessage] = useState(false);
+  const [confirmClearPreviousMessage, setConfirmClearPreviousMessage] = useState(false);
 
   const isConfirmed = slip.status === 'CONFIRMED';
+  const previousMessage = slip.parentMessage?.trim() ?? '';
+  const isClearingPreviousMessage =
+    isConfirmed &&
+    isEditingConfirmedMessage &&
+    previousMessage.length > 0 &&
+    message.trim() === '';
+  const canSubmitEdit = !isClearingPreviousMessage || confirmClearPreviousMessage;
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isClearingPreviousMessage && !confirmClearPreviousMessage) {
+      return;
+    }
     onConfirm(slip.id, message);
     setJustConfirmed(true);
     setIsEditingConfirmedMessage(false);
+    setConfirmClearPreviousMessage(false);
   };
 
   return (
@@ -192,6 +206,7 @@ export function ParentSlipView({
                       type="button"
                       onClick={() => {
                         setMessage(slip.parentMessage ?? '');
+                        setConfirmClearPreviousMessage(false);
                         setIsEditingConfirmedMessage(true);
                       }}
                       className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#A7F3D0] bg-white px-3 py-1 text-xs font-semibold text-[#047857] transition-colors hover:bg-emerald-50 cursor-pointer"
@@ -233,16 +248,59 @@ export function ParentSlipView({
                     rows={3}
                     maxLength={300}
                     value={message}
-                    onChange={(e) => setMessage(e.target.value)}
+                    onChange={(e) => {
+                      setMessage(e.target.value);
+                      if (e.target.value.trim().length > 0) {
+                        setConfirmClearPreviousMessage(false);
+                      }
+                    }}
                     placeholder="Nhập lời nhắn cập nhật của phụ huynh..."
                     className="w-full rounded-xl border border-[#E6E2D6] bg-white px-3.5 py-2.5 text-sm text-[#1F2937] placeholder:text-[#4B5563]/70 focus:border-[#1F6E65] focus:outline-none focus:ring-2 focus:ring-[#1F6E65]/20"
                   />
+                  {isClearingPreviousMessage ? (
+                    <div
+                      role="alert"
+                      className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-3 text-xs text-[#B45309]"
+                    >
+                      <div className="flex items-start gap-2">
+                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                        <p className="font-medium leading-relaxed">
+                          Bạn đang xóa trắng lời nhắn cũ đã lưu. Vui lòng tick xác nhận để xóa hoặc khôi phục lại lời nhắn trước đó.
+                        </p>
+                      </div>
+                      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 pl-6">
+                        <label className="inline-flex cursor-pointer select-none items-center gap-2 font-semibold text-[#92400E]">
+                          <input
+                            type="checkbox"
+                            checked={confirmClearPreviousMessage}
+                            onChange={(e) => setConfirmClearPreviousMessage(e.target.checked)}
+                            className="h-4 w-4 cursor-pointer rounded border-amber-400 accent-[#1F6E65]"
+                          />
+                          <span>Xác nhận xóa lời nhắn cũ</span>
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMessage(slip.parentMessage ?? '');
+                            setConfirmClearPreviousMessage(false);
+                          }}
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#FDE68A] bg-white px-2.5 py-1 text-xs font-semibold text-[#B45309] transition-colors hover:bg-amber-50"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Khôi phục lời nhắn trước đó</span>
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
                   <div className="flex flex-wrap gap-2">
                     {QUICK_PARENT_REPLIES.map((reply) => (
                       <button
                         key={reply}
                         type="button"
-                        onClick={() => setMessage(reply)}
+                        onClick={() => {
+                          setMessage(reply);
+                          setConfirmClearPreviousMessage(false);
+                        }}
                         className="rounded-xl border border-[#E6E2D6] bg-white px-3 py-1.5 text-left text-xs font-medium text-[#1F2937] transition-colors hover:border-[#1F6E65]/50 cursor-pointer"
                       >
                         {reply}
@@ -252,14 +310,23 @@ export function ParentSlipView({
                   <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center sm:justify-end">
                     <button
                       type="button"
-                      onClick={() => setIsEditingConfirmedMessage(false)}
+                      onClick={() => {
+                        setConfirmClearPreviousMessage(false);
+                        setIsEditingConfirmedMessage(false);
+                      }}
                       className="min-h-[40px] w-full rounded-xl border border-[#E6E2D6] bg-white px-4 py-2 text-xs font-semibold text-[#4B5563] hover:bg-gray-50 sm:w-auto cursor-pointer"
                     >
                       Hủy
                     </button>
                     <button
                       type="submit"
-                      className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#1F6E65] px-4 py-2 text-xs font-semibold text-white hover:bg-[#185850] sm:w-auto cursor-pointer"
+                      disabled={!canSubmitEdit}
+                      title={
+                        !canSubmitEdit
+                          ? 'Vui lòng tick "Xác nhận xóa lời nhắn cũ" hoặc khôi phục lời nhắn trước đó'
+                          : undefined
+                      }
+                      className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#1F6E65] px-4 py-2 text-xs font-semibold text-white hover:bg-[#185850] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto cursor-pointer"
                     >
                       <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                       <span>Lưu cập nhật lời nhắn</span>

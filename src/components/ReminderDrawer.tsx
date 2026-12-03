@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   Check,
   CheckCircle2,
+  Circle,
   ClipboardCheck,
   Clock,
   Copy,
@@ -122,6 +123,12 @@ export function ReminderDrawer({
   const guardrail = useMemo(() => runGuardrailCheck(draftText), [draftText]);
   const passedAllGates = isGuardrailPassed(guardrail);
   const hasContent = draftText.trim().length > 0;
+  const canCopyText = hasContent && passedAllGates;
+  const copyDisabledTitle = !hasContent
+    ? 'Chưa có nội dung để sao chép'
+    : !passedAllGates
+      ? 'Không thể sao chép khi nội dung đang vi phạm chốt an toàn Guardrail'
+      : undefined;
   const canLogReminder = hasContent && passedAllGates && Boolean(slip);
 
   // Khởi tạo mẫu mặc định mỗi khi mở Drawer hoặc đổi học sinh
@@ -187,6 +194,16 @@ export function ReminderDrawer({
   const statusBadge = STATUS_BADGE_MAP[slip.status];
   const nextReminderCount = slip.reminderCount + 1;
 
+  const isScenarioDisabled = (optionValue: ReminderScenario): boolean => {
+    if (slip.status === 'CREATED_PENDING') {
+      return optionValue === 'THANK_YOU';
+    }
+    if (slip.status === 'CONFIRMED') {
+      return optionValue !== 'THANK_YOU';
+    }
+    return optionValue === 'THANK_YOU';
+  };
+
   const applyTemplate = (nextScenario: ReminderScenario, nextTone: MessageTone) => {
     const template = getTemplateByScenarioAndTone(nextScenario, nextTone);
     setDraftText(
@@ -201,6 +218,9 @@ export function ReminderDrawer({
   };
 
   const handleSelectScenario = (nextScenario: ReminderScenario) => {
+    if (isScenarioDisabled(nextScenario)) {
+      return;
+    }
     setScenario(nextScenario);
     setVariantIndex(0);
     applyTemplate(nextScenario, tone);
@@ -262,7 +282,7 @@ export function ReminderDrawer({
   };
 
   const handleCopyText = async () => {
-    if (!hasContent) {
+    if (!canCopyText) {
       return;
     }
     try {
@@ -416,15 +436,25 @@ export function ReminderDrawer({
               <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
                 {SCENARIO_OPTIONS.map((option) => {
                   const active = scenario === option.value;
+                  const disabled = isScenarioDisabled(option.value);
+                  const disabledTitle = disabled
+                    ? slip.status === 'CONFIRMED'
+                      ? 'Phiếu đã xác nhận, chỉ sử dụng kịch bản cảm ơn'
+                      : 'Chỉ dùng kịch bản cảm ơn khi phụ huynh đã xác nhận phiếu'
+                    : undefined;
                   return (
                     <button
                       key={option.value}
                       type="button"
+                      disabled={disabled}
+                      title={disabledTitle}
                       onClick={() => handleSelectScenario(option.value)}
                       className={`rounded-xl border px-3 py-2 text-left text-xs font-medium transition-colors ${
-                        active
-                          ? 'border-[#1F6E65] bg-[#1F6E65] text-[#FFFFFF]'
-                          : 'border-[#E6E2D6] bg-[#F7F5EE]/60 text-[#1F2937] hover:border-[#1F6E65]/50 hover:bg-[#FFFFFF]'
+                        disabled
+                          ? 'cursor-not-allowed border-[#E5E7EB] bg-[#F3F4F6] text-[#9CA3AF] opacity-70'
+                          : active
+                            ? 'border-[#1F6E65] bg-[#1F6E65] text-[#FFFFFF] cursor-pointer'
+                            : 'border-[#E6E2D6] bg-[#F7F5EE]/60 text-[#1F2937] hover:border-[#1F6E65]/50 hover:bg-[#FFFFFF] cursor-pointer'
                       }`}
                     >
                       {option.label}
@@ -515,8 +545,9 @@ export function ReminderDrawer({
               <button
                 type="button"
                 onClick={handleCopyText}
-                disabled={!hasContent}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#E6E2D6] bg-[#FFFFFF] px-2.5 py-1 text-xs font-medium text-[#4B5563] transition-colors hover:bg-[#F7F5EE] hover:text-[#1F2937] disabled:opacity-50"
+                disabled={!canCopyText}
+                title={copyDisabledTitle}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#E6E2D6] bg-[#FFFFFF] px-2.5 py-1 text-xs font-medium text-[#4B5563] transition-colors hover:bg-[#F7F5EE] hover:text-[#1F2937] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {copied ? (
                   <>
@@ -577,31 +608,54 @@ export function ReminderDrawer({
             </div>
 
             <ul className="mt-3 space-y-2">
-              {guardrailRows.map((row) => (
-                <li
-                  key={row.key}
-                  className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs ${
-                    row.passed
-                      ? 'border-[#A7F3D0] bg-[#ECFDF5]/60'
-                      : 'border-[#FECACA] bg-[#FEF2F2]'
-                  }`}
-                >
-                  {row.passed ? (
-                    <CheckCircle2
-                      className="h-4 w-4 shrink-0 text-[#047857]"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <AlertTriangle
-                      className="h-4 w-4 shrink-0 text-[#B91C1C]"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span className={row.passed ? 'text-[#047857] font-medium' : 'font-semibold text-[#B91C1C]'}>
-                    {row.label}
-                  </span>
-                </li>
-              ))}
+              {guardrailRows.map((row) => {
+                if (!hasContent) {
+                  return (
+                    <li
+                      key={row.key}
+                      className="flex items-center gap-2.5 rounded-xl border border-[#E5E7EB] bg-[#F3F4F6] px-3 py-2 text-xs text-[#4B5563]"
+                    >
+                      <Circle
+                        className="h-4 w-4 shrink-0 text-[#4B5563]"
+                        aria-hidden="true"
+                      />
+                      <span className="font-medium text-[#4B5563]">{row.label}</span>
+                    </li>
+                  );
+                }
+
+                return (
+                  <li
+                    key={row.key}
+                    className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs ${
+                      row.passed
+                        ? 'border-[#A7F3D0] bg-[#ECFDF5]/60'
+                        : 'border-[#FECACA] bg-[#FEF2F2]'
+                    }`}
+                  >
+                    {row.passed ? (
+                      <CheckCircle2
+                        className="h-4 w-4 shrink-0 text-[#047857]"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <AlertTriangle
+                        className="h-4 w-4 shrink-0 text-[#B91C1C]"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span
+                      className={
+                        row.passed
+                          ? 'font-medium text-[#047857]'
+                          : 'font-semibold text-[#B91C1C]'
+                      }
+                    >
+                      {row.label}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
 
             {guardrail.warnings.length > 0 ? (

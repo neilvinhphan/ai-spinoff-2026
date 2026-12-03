@@ -138,9 +138,37 @@ export interface LogReminderInput {
   tone: MessageTone;
 }
 
+export function resolveValidClassId(classId?: string | null): string {
+  if (classId && MOCK_CLASSES.some((cls) => cls.id === classId)) {
+    return classId;
+  }
+  return MOCK_CLASSES[0].id;
+}
+
+function getInitialClassIdFromUrl(slips: readonly StudentSlip[]): string {
+  if (typeof window === 'undefined') {
+    return MOCK_CLASSES[0].id;
+  }
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('view') === 'parent') {
+    const studentId = params.get('student');
+    if (studentId) {
+      const matchedSlip = slips.find(
+        (slip) => slip.id === studentId && slip.status !== 'NOT_CREATED',
+      );
+      if (matchedSlip) {
+        return resolveValidClassId(matchedSlip.classId);
+      }
+    }
+  }
+  return resolveValidClassId(params.get('class'));
+}
+
 export function useTrackerStore() {
   const [slips, setSlips] = useState<StudentSlip[]>(() => loadSlipsFromStorage());
-  const [activeClassId, setActiveClassId] = useState<string>(MOCK_CLASSES[0].id);
+  const [activeClassId, setActiveClassId] = useState<string>(() =>
+    getInitialClassIdFromUrl(slips),
+  );
   const [filterStatus, setFilterStatus] = useState<FilterStatus>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
