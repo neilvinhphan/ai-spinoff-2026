@@ -133,7 +133,7 @@ npm run preview -- --host 127.0.0.1 --port 4173
 
 1. Import repository lên Vercel (Framework Preset: **Vite**, Build Command: `npm run build`, Output Directory: `dist`).
 2. Trong **Project Settings → Environment Variables**, thêm biến server-side:
-   - `GEMINI_API_KEY`: API key Gemini của bạn *(tùy chọn: `GEMINI_MODEL`, mặc định `gemini-2.5-flash`)*.
+   - `GEMINI_API_KEY`: API key Gemini của bạn *(tùy chọn: `GEMINI_MODEL`, triển khai dùng **Gemini Flash 3.8**; mặc định fallback trong code là `gemini-2.5-flash`)*.
    - **Lưu ý bảo mật:** Tuyệt đối **không** đặt tên biến bắt đầu bằng `VITE_`. Nếu không cấu hình `GEMINI_API_KEY`, ứng dụng vẫn chạy mượt với cơ chế fallback mẫu cục bộ.
 3. Khi chạy thử serverless `/api/refine-message` ở local, dùng `vercel dev` thay cho `vite preview`.
 

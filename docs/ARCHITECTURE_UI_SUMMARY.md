@@ -85,7 +85,7 @@ src/
   - Đồng bộ URL 2 chiều bằng `window.history.replaceState` (`class`, `batch`, `tab`, `view`, `student`, `step`).
   - Đồng bộ realtime giữa nhiều tab cùng trình duyệt qua `BroadcastChannel('tlcb_feedback_sync_v2')` kết hợp listener sự kiện `storage`.
 - **Cơ chế AI / Guardrail / Fallback (`api/refine-message.ts` & `src/utils/aiGuardrail.ts`):**
-  - `POST /api/refine-message` đọc `process.env.GEMINI_API_KEY` phía server (không dùng biến `VITE_*`), gọi Gemini REST API (`gemini-2.5-flash` hoặc `GEMINI_MODEL`) với timeout server `3500ms` và system prompt khóa 4 luật nghiệp vụ.
+  - `POST /api/refine-message` đọc `process.env.GEMINI_API_KEY` phía server (không dùng biến `VITE_*`), gọi Gemini REST API (triển khai dùng **Gemini Flash 3.8** qua `GEMINI_MODEL`, mặc định fallback trong code `gemini-2.5-flash`) với timeout server `3500ms` và system prompt khóa 4 luật nghiệp vụ.
   - Phía client (`refineReminderMessage`) chỉ cho phép endpoint tương đối `/api/*`, đặt timeout `4000ms` (`AbortController`). Nếu offline, thiếu server key (`503`), lỗi HTTP/mạng, timeout hoặc payload không hợp lệ → tự động fallback sang `buildLocalRefinedMessage()` (xoay vòng biến thể cục bộ + nối `teacherNote` nếu qua Guardrail) và hiển thị AI Trace Badge 1 dòng (`AI Gemini · {ms}ms · An toàn n/3` hoặc `Mẫu cục bộ · An toàn n/3`).
   - `runGuardrailCheck(text)` kiểm tra real-time 3 chốt: (1) không lộ điểm số/xếp loại nhạy cảm, (2) không từ ngữ tiêu cực/gây áp lực, (3) không SĐT VN, email, URL. Nếu vi phạm bất kỳ chốt nào, `ReminderDrawer` khóa cả nút `Sao chép` và nút lưu (`Lưu lời nhắc lần X` / `Lưu phản hồi`).
 

@@ -54,7 +54,7 @@ Nguồn: `vercel-labs/agent-skills` (GitHub, commit `5a37a6329fbad3666c3207392a6
 
 | Tên công cụ / thư viện | Phiên bản / Nguồn | Mục đích sử dụng | Phần đội tự làm / kiểm duyệt |
 | :--- | :--- | :--- | :--- |
-| **Google Gemini REST API** (`gemini-2.5-flash`) | `generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent` | Tinh chỉnh câu chữ lời nhắn nhắc phụ huynh theo kịch bản, giọng văn và ghi chú giáo viên | Đội viết serverless proxy không trạng thái `api/refine-message.ts` đọc `process.env.GEMINI_API_KEY` phía server (cấm `VITE_*`), kèm prompt ràng buộc 4 luật và cơ chế Fallback cục bộ 100% offline (`src/data/messageTemplates.ts`) + Guardrail 3 chốt (`src/utils/aiGuardrail.ts`) |
+| **Google Gemini REST API** (`Gemini Flash 3.8`) | `generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent` (triển khai dùng **Gemini Flash 3.8**, fallback code `gemini-2.5-flash`) | Tinh chỉnh câu chữ lời nhắn nhắc phụ huynh theo kịch bản, giọng văn và ghi chú giáo viên | Đội viết serverless proxy không trạng thái `api/refine-message.ts` đọc `process.env.GEMINI_API_KEY` phía server (cấm `VITE_*`), kèm prompt ràng buộc 4 luật và cơ chế Fallback cục bộ 100% offline (`src/data/messageTemplates.ts`) + Guardrail 3 chốt (`src/utils/aiGuardrail.ts`) |
 | **Vercel Hosting & Serverless Functions** | Vercel Platform | Lưu trữ tĩnh frontend SPA và chạy hàm proxy `/api/refine-message` | Đội tự thiết kế `vercel.json`, `Cache-Control: no-store` và kiểm tra hoạt động cả online lẫn offline |
 
 ---
