@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Circle, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Circle, ShieldAlert, ShieldCheck } from 'lucide-react';
 import type { GuardrailCheck } from '../types/tracker';
 import { isGuardrailPassed } from '../utils/aiGuardrail';
 
@@ -14,9 +14,14 @@ interface GuardrailRowItem {
 export interface GuardrailPanelProps {
   guardrail: GuardrailCheck;
   hasContent: boolean;
+  onInsertViolationDemo?: () => void;
 }
 
-export function GuardrailPanel({ guardrail, hasContent }: GuardrailPanelProps) {
+export function GuardrailPanel({
+  guardrail,
+  hasContent,
+  onInsertViolationDemo,
+}: GuardrailPanelProps) {
   const passedAllGates = isGuardrailPassed(guardrail);
 
   const guardrailRows: readonly GuardrailRowItem[] = [
@@ -38,44 +43,58 @@ export function GuardrailPanel({ guardrail, hasContent }: GuardrailPanelProps) {
   ];
 
   return (
-    <section className="rounded-2xl border border-[#E6E2D6] bg-[#FFFFFF] p-3">
+    <section className="rounded-2xl bg-white p-3 ring-1 ring-stone-200/80">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <ShieldCheck className="h-4 w-4 text-[#1F6E65]" aria-hidden="true" />
-          <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[#4B5563]">
-            Kiểm duyệt đầu ra (3 chốt an toàn)
+          <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            Kiểm tra an toàn lời nhắn
           </h3>
         </div>
-        <span
-          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${
-            !hasContent
-              ? 'bg-[#F3F4F6] text-[#4B5563]'
+
+        <div className="flex items-center gap-2">
+          {onInsertViolationDemo ? (
+            <button
+              type="button"
+              onClick={onInsertViolationDemo}
+              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-[#B91C1C]/85 transition-colors hover:bg-red-50 hover:text-[#B91C1C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B91C1C]/30 cursor-pointer"
+            >
+              <ShieldAlert className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>Thử mẫu vi phạm</span>
+            </button>
+          ) : null}
+
+          <span
+            className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${
+              !hasContent
+                ? 'bg-stone-100 text-slate-500'
+                : passedAllGates
+                  ? 'bg-[#ECFDF5] text-[#047857]'
+                  : 'bg-[#FEF2F2] text-[#B91C1C]'
+            }`}
+          >
+            {!hasContent
+              ? 'Chưa có nội dung'
               : passedAllGates
-                ? 'bg-[#ECFDF5] text-[#047857]'
-                : 'bg-[#FEF2F2] text-[#B91C1C]'
-          }`}
-        >
-          {!hasContent
-            ? 'Chưa có nội dung'
-            : passedAllGates
-              ? 'Đạt 3/3 tiêu chí'
-              : 'Cần chỉnh sửa trước khi ghi nhận'}
-        </span>
+                ? 'Đạt 3/3 tiêu chí'
+                : 'Cần chỉnh sửa'}
+          </span>
+        </div>
       </div>
 
-      <ul className="mt-1.5 space-y-1">
+      <ul className="mt-2 space-y-1">
         {guardrailRows.map((row) => {
           if (!hasContent) {
             return (
               <li
                 key={row.key}
-                className="flex items-center gap-2 rounded-lg border border-[#E5E7EB] bg-[#F3F4F6] px-2.5 py-1 text-[11px] text-[#4B5563]"
+                className="flex items-center gap-2 rounded-lg bg-stone-50 px-2.5 py-1 text-[11px] text-slate-500"
               >
                 <Circle
-                  className="h-3.5 w-3.5 shrink-0 text-[#4B5563]"
+                  className="h-3.5 w-3.5 shrink-0 text-slate-400"
                   aria-hidden="true"
                 />
-                <span className="font-medium text-[#4B5563]">{row.label}</span>
+                <span className="font-medium">{row.label}</span>
               </li>
             );
           }
@@ -83,10 +102,10 @@ export function GuardrailPanel({ guardrail, hasContent }: GuardrailPanelProps) {
           return (
             <li
               key={row.key}
-              className={`flex items-center gap-2 rounded-lg border px-2.5 py-1 text-[11px] ${
+              className={`flex items-center gap-2 rounded-lg px-2.5 py-1 text-[11px] ${
                 row.passed
-                  ? 'border-[#A7F3D0] bg-[#ECFDF5]/60'
-                  : 'border-[#FECACA] bg-[#FEF2F2]'
+                  ? 'bg-[#ECFDF5]/70 text-[#047857]'
+                  : 'bg-[#FEF2F2] text-[#B91C1C] ring-1 ring-[#FECACA]/80'
               }`}
             >
               {row.passed ? (
@@ -100,13 +119,7 @@ export function GuardrailPanel({ guardrail, hasContent }: GuardrailPanelProps) {
                   aria-hidden="true"
                 />
               )}
-              <span
-                className={
-                  row.passed
-                    ? 'font-medium text-[#047857]'
-                    : 'font-semibold text-[#B91C1C]'
-                }
-              >
+              <span className={row.passed ? 'font-medium' : 'font-semibold'}>
                 {row.label}
               </span>
             </li>
@@ -117,9 +130,9 @@ export function GuardrailPanel({ guardrail, hasContent }: GuardrailPanelProps) {
       {guardrail.warnings.length > 0 ? (
         <div
           aria-live="polite"
-          className="mt-2 rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-2.5 text-xs text-[#B91C1C]"
+          className="mt-2 rounded-xl bg-[#FEF2F2] p-2.5 text-xs text-[#B91C1C] ring-1 ring-[#FECACA]/80"
         >
-          <p className="font-semibold">Cảnh báo chặn duyệt mù — chi tiết cần điều chỉnh:</p>
+          <p className="font-semibold">Cần chỉnh sửa trước khi sao chép hoặc lưu:</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-4">
             {guardrail.warnings.map((warning) => (
               <li key={warning}>{warning}</li>

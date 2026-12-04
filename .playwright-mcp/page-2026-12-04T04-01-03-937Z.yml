@@ -1,0 +1,88 @@
+- generic [ref=e3]:
+  - generic [ref=e5]:
+    - generic [ref=e6]: Bản mô phỏng dữ liệu giả lập · Không gửi tin thật
+    - button "Khôi phục mẫu" [ref=e7] [cursor=pointer]
+  - banner [ref=e8]:
+    - generic [ref=e9]:
+      - generic [ref=e10]: Trợ lý chấm bài
+      - generic [ref=e18]:
+        - button "Chia đôi 2 vai" [ref=e19] [cursor=pointer]
+        - generic "Số dư ví mẫu (mô phỏng)" [ref=e23]: 17.928đ
+        - generic [ref=e28]: Giáo viên
+        - button "Reset dữ liệu mẫu" [ref=e35] [cursor=pointer]
+  - generic [ref=e40]:
+    - complementary "Thanh điều hướng lớp học" [ref=e41]:
+      - generic [ref=e1347]:
+        - navigation "Điều hướng Trợ lý chấm bài" [ref=e1348]:
+          - button "Lớp học" [ref=e1349] [cursor=pointer]
+          - generic "Thuộc sản phẩm gốc" [ref=e1354]:
+            - button "Kho đề & Đáp án" [disabled]
+          - generic "Thuộc sản phẩm gốc" [ref=e1355]:
+            - button "KHGD / KHBD" [disabled]
+          - generic "Thuộc sản phẩm gốc" [ref=e1356]:
+            - button "Kho sách & Tài liệu" [disabled]
+          - generic "Thuộc sản phẩm gốc" [ref=e1357]:
+            - button "Giải đề nhanh" [disabled]
+          - generic "Thuộc sản phẩm gốc" [ref=e1358]:
+            - button "Ví & Chi phí" [disabled]
+          - generic "Thuộc sản phẩm gốc" [ref=e1359]:
+            - button "Cài đặt" [disabled]
+        - generic [ref=e1361]:
+          - paragraph [ref=e1362]: Danh sách lớp
+          - generic [ref=e1363]:
+            - generic [ref=e1364]:
+              - button "Lớp 5A1 (Mẫu Checklist) 1 chờ" [ref=e1365] [cursor=pointer]:
+                - generic [ref=e1366]: Lớp 5A1 (Mẫu Checklist)
+                - generic [ref=e1367]: 1 chờ
+              - generic [ref=e1368]:
+                - button "Kiểm tra Giữa kỳ I – Môn Toán 02/12/2026 1 chờ" [ref=e1369] [cursor=pointer]:
+                  - generic [ref=e1370]:
+                    - paragraph [ref=e1371]: Kiểm tra Giữa kỳ I – Môn Toán
+                    - paragraph [ref=e1372]: 02/12/2026
+                  - generic [ref=e1373]: 1 chờ
+                - button "Kiểm tra 15 phút – Tuần 10 25/11/2026 100%" [ref=e1374] [cursor=pointer]:
+                  - generic [ref=e1375]:
+                    - paragraph [ref=e1376]: Kiểm tra 15 phút – Tuần 10
+                    - paragraph [ref=e1377]: 25/11/2026
+                  - generic [ref=e1378]: 100%
+            - generic [ref=e1379]:
+              - button "Lớp 5A2 (Sĩ số thực tế) 16 chờ" [ref=e1380] [cursor=pointer]:
+                - generic [ref=e1381]: Lớp 5A2 (Sĩ số thực tế)
+                - generic [ref=e1382]: 16 chờ
+              - button "Kiểm tra Giữa kỳ I – Môn Toán 02/12/2026 16 chờ" [ref=e1384] [cursor=pointer]:
+                - generic [ref=e1385]:
+                  - paragraph [ref=e1386]: Kiểm tra Giữa kỳ I – Môn Toán
+                  - paragraph [ref=e1387]: 02/12/2026
+                - generic [ref=e1388]: 16 chờ
+    - main [ref=e97]:
+      - generic [ref=e98]:
+        - region "Thông tin đợt chấm và tiến trình 4 bước" [ref=e99]:
+          - generic [ref=e100]:
+            - generic [ref=e101]:
+              - button "Lớp 5A1 (Mẫu Checklist)" [ref=e1185] [cursor=pointer]
+              - generic [aria-hidden] [ref=e106]: ·
+              - generic [ref=e107]: Môn Toán · 02/12/2026
+              - combobox "Chọn đợt chấm" [ref=e109] [cursor=pointer]:
+                - option "Kiểm tra Giữa kỳ I – Môn Toán (02/12/2026)" [selected]
+                - option "Kiểm tra 15 phút – Tuần 10 (25/11/2026)"
+            - button "Nhận xét (Nhánh 3B)" [ref=e110] [cursor=pointer]
+          - generic [ref=e116]:
+            - heading "Kiểm tra Giữa kỳ I – Môn Toán" [level=1] [ref=e117]
+            - navigation "Tiến trình quy trình Trợ lý chấm bài" [ref=e118]:
+              - generic [ref=e119]: Đề bài
+              - generic [ref=e123]: Chấm bài
+              - button "Kết quả (Bước 3)" [ref=e127] [cursor=pointer]
+              - button "Phản hồi PH (Bước 4)" [ref=e128] [cursor=pointer]
+        - generic [ref=e1390]:
+          - generic [ref=e1391]:
+            - generic [ref=e1392]: Bước 3 · Bảng kết quả chấm bài (v1.15.12)
+            - heading "Lớp 5A1 (Mẫu Checklist) · Kiểm tra Giữa kỳ I – Môn Toán" [level=2] [ref=e1393]
+            - paragraph [ref=e1394]:
+              - text: "Tổng sĩ số giả lập:"
+              - strong [ref=e1395]: "3"
+              - text: học sinh · Đã tạo
+              - strong [ref=e1396]: "2"
+              - text: phiếu kết quả (1 đã xác nhận, 1 chờ xác nhận). Bảng điểm chi tiết Bước 3 sẽ được hoàn thiện ở Đợt UI-2.
+          - generic [ref=e1397]:
+            - button "Nhận xét (Nhánh 3B)" [ref=e1398] [cursor=pointer]
+            - button "Sang Bước 4 · Phản hồi PH" [ref=e1404] [cursor=pointer]

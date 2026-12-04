@@ -1,15 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ArrowRight,
-  BarChart3,
-  BookOpen,
-  Check,
-  CheckCircle2,
-  ChevronDown,
-  Info,
-  LayoutGrid,
-  Search,
-} from 'lucide-react';
+import { BookOpen, Check, ChevronDown, LayoutGrid, Search } from 'lucide-react';
 import type { ClassKpiSummary, GradingBatch, KpiStats } from '../types/tracker';
 
 export type WorkspaceTab = 'class' | 'overview';
@@ -39,8 +29,6 @@ export function sortClassSummariesByPriority(
     return 0;
   });
 }
-
-const WORKFLOW_COMPLETED_STEPS = ['Đề bài', 'Chấm bài', 'Kết quả'] as const;
 
 export function ClassComparisonBar({
   classSummaries,
@@ -113,265 +101,193 @@ export function ClassComparisonBar({
   };
 
   return (
-    <section aria-label="Điều hướng lớp học" className="space-y-3">
-      {/* Thanh chuyển 2 góc nhìn cấp cao (chuẩn scale 6-20+ lớp) */}
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-        <div
-          role="tablist"
-          aria-label="Chế độ xem lớp học"
-          className="grid w-full grid-cols-2 gap-1 rounded-2xl border border-[#E6E2D6] bg-white p-1 sm:inline-flex sm:w-auto"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={workspaceTab === 'class'}
-            data-testid="tab-active-class"
-            onClick={() => onChangeWorkspaceTab('class')}
-            className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors sm:px-4 sm:text-sm cursor-pointer ${
-              workspaceTab === 'class'
-                ? 'bg-[#1F6E65] text-white shadow-xs'
-                : 'text-[#4B5563] hover:bg-[#F7F5EE] hover:text-[#1F2937]'
-            }`}
-          >
-            <BookOpen className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
-            <span className="truncate">Điều phối lớp đang chọn</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={workspaceTab === 'overview'}
-            data-testid="tab-class-overview"
-            onClick={() => {
-              setDropdownOpen(false);
-              onChangeWorkspaceTab('overview');
-            }}
-            className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors sm:px-4 sm:text-sm cursor-pointer ${
-              workspaceTab === 'overview'
-                ? 'bg-[#1F6E65] text-white shadow-xs'
-                : 'text-[#4B5563] hover:bg-[#F7F5EE] hover:text-[#1F2937]'
-            }`}
-          >
-            <LayoutGrid className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
-            <span className="truncate">Tổng quan các lớp ({classSummaries.length})</span>
-          </button>
-        </div>
-
-        <div className="flex items-center gap-1.5 rounded-xl border border-[#E6E2D6] bg-white px-3 py-1.5 text-[11px] text-[#4B5563] sm:text-xs">
-          <Info className="h-3.5 w-3.5 shrink-0 text-[#1F6E65]" aria-hidden="true" />
-          <span>Đã tạo phiếu không đồng nghĩa với đã gửi hay đã đọc</span>
-        </div>
-      </div>
-
-      {/* Thẻ lớp đang chọn + Thanh tiến trình 4 bước nối sản phẩm gốc v1.15.9 + Combobox lớp & Đợt chấm */}
+    <section aria-label="Điều hướng lớp học" className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
       {workspaceTab === 'class' && activeSummary ? (
-        <div className="space-y-3 rounded-2xl border border-[#E6E2D6] bg-white p-3.5 shadow-xs sm:p-4">
-          {/* Thanh ngữ cảnh 4 bước nối khớp Trợ lý chấm bài v1.15.9 */}
-          <nav
-            aria-label="Tiến trình quy trình Trợ lý chấm bài"
-            data-testid="workflow-context-bar"
-            className="flex flex-wrap items-center gap-1.5 border-b border-[#E6E2D6]/70 pb-3 text-xs"
-          >
-            <span className="mr-1 text-[11px] font-semibold uppercase tracking-wide text-[#4B5563]">
-              Luồng gốc v1.15.9:
-            </span>
-            {WORKFLOW_COMPLETED_STEPS.map((stepLabel) => (
-              <span key={stepLabel} className="inline-flex items-center gap-1.5">
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#A7F3D0] bg-[#ECFDF5]/70 px-2.5 py-0.5 font-medium text-[#047857]">
-                  <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  <span>{stepLabel}</span>
-                </span>
-                <ArrowRight className="h-3 w-3 shrink-0 text-[#4B5563]/60" aria-hidden="true" />
-              </span>
-            ))}
-            <span
-              aria-current="step"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#1F6E65] px-3 py-0.5 font-semibold text-white"
+        <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
+          {/* Combobox chọn lớp phẳng sạch trên nền canvas */}
+          <div ref={containerRef} className="relative sm:w-72 lg:w-[290px]">
+            <button
+              type="button"
+              data-testid="class-selector-trigger"
+              aria-haspopup="listbox"
+              aria-expanded={dropdownOpen}
+              aria-label={`Chọn lớp học, hiện tại ${activeSummary.classRoom.name}`}
+              onClick={() => setDropdownOpen((prev) => !prev)}
+              className="flex min-h-[38px] w-full items-center justify-between gap-2 rounded-xl bg-white px-3 py-1.5 text-left ring-1 ring-stone-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all hover:ring-stone-300 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
             >
-              <span className="h-2 w-2 rounded-full bg-emerald-200" aria-hidden="true" />
-              <span>Bước 4 · Phản hồi PH (Đang xem)</span>
-            </span>
-          </nav>
-
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-            {/* Combobox chọn lớp + Bộ chọn Đợt chấm ngay cạnh */}
-            <div className="grid flex-1 grid-cols-1 gap-3 md:grid-cols-2">
-              <div ref={containerRef} className="relative">
-                <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#4B5563]">
-                  Lớp đang điều phối ({classSummaries.length} lớp · ưu tiên tỷ lệ thấp)
+              <div className="flex min-w-0 items-center gap-1.5 text-xs sm:text-[13px]">
+                <span className="truncate font-semibold text-[#1E293B]">
+                  {activeSummary.classRoom.name}
                 </span>
-                <button
-                  type="button"
-                  data-testid="class-selector-trigger"
-                  aria-haspopup="listbox"
-                  aria-expanded={dropdownOpen}
-                  onClick={() => setDropdownOpen((prev) => !prev)}
-                  className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-[#E6E2D6] bg-[#F7F5EE]/70 px-3 py-2 text-left transition-colors hover:border-[#1F6E65]/50 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/30 cursor-pointer"
-                >
-                  <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
-                    <span className="rounded-lg bg-[#1F6E65] px-2.5 py-0.5 text-xs font-bold text-white">
-                      {activeSummary.classRoom.name}
-                    </span>
-                    <span className="text-xs font-medium text-[#4B5563]">
-                      {activeBatchKpi.total} HS
-                    </span>
-                    <span className="rounded-full bg-[#ECFDF5] px-2 py-0.5 text-xs font-semibold text-[#047857]">
-                      {activeBatchKpi.confirmationRate}% xác nhận
-                    </span>
-                    <span className="rounded-full bg-[#FFFBEB] px-2 py-0.5 text-xs font-semibold text-[#B45309]">
-                      còn {activeBatchKpi.createdPending} chờ
-                    </span>
-                  </div>
-                  <ChevronDown
-                    className={`h-4 w-4 shrink-0 text-[#4B5563] transition-transform ${
-                      dropdownOpen ? 'rotate-180' : ''
-                    }`}
-                    aria-hidden="true"
-                  />
-                </button>
-
-                {dropdownOpen ? (
-                  <div
-                    role="listbox"
-                    aria-label="Danh sách lớp học"
-                    className="absolute left-0 right-0 z-40 mt-1.5 overflow-hidden rounded-2xl border border-[#E6E2D6] bg-white shadow-lg"
-                  >
-                    <div className="border-b border-[#E6E2D6] bg-[#F7F5EE]/60 p-2.5">
-                      <div className="relative">
-                        <Search
-                          className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#4B5563]"
-                          aria-hidden="true"
-                        />
-                        <input
-                          ref={searchInputRef}
-                          type="search"
-                          value={classSearch}
-                          onChange={(e) => setClassSearch(e.target.value)}
-                          placeholder="Tìm nhanh theo tên lớp hoặc đợt chấm…"
-                          aria-label="Tìm nhanh lớp học"
-                          className="min-h-[36px] w-full rounded-xl border border-[#E6E2D6] bg-white py-1.5 pl-8 pr-3 text-xs text-[#1F2937] placeholder:text-[#4B5563]/70 focus:border-[#1F6E65] focus:outline-none"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="max-h-64 divide-y divide-[#E6E2D6]/60 overflow-y-auto">
-                      {prioritizedClasses.length === 0 ? (
-                        <p className="px-4 py-4 text-center text-xs text-[#4B5563]">
-                          Không tìm thấy lớp phù hợp.
-                        </p>
-                      ) : (
-                        prioritizedClasses.map(
-                          ({ classRoom, kpi, batchCount, latestBatch }) => {
-                            const isSelected = classRoom.id === activeClassId;
-                            return (
-                              <button
-                                key={classRoom.id}
-                                type="button"
-                                role="option"
-                                aria-selected={isSelected}
-                                data-testid={`class-tab-${classRoom.id}`}
-                                onClick={() => handleChooseClass(classRoom.id)}
-                                className={`flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
-                                  isSelected
-                                    ? 'bg-[#1F6E65]/10'
-                                    : 'hover:bg-[#F7F5EE]/80'
-                                }`}
-                              >
-                                <div className="min-w-0">
-                                  <div className="flex items-center gap-2">
-                                    <span className="truncate text-xs font-bold text-[#1F2937] sm:text-sm">
-                                      {classRoom.name}
-                                    </span>
-                                    <span className="shrink-0 rounded-md bg-[#F7F5EE] px-1.5 py-0.5 text-[11px] font-medium text-[#4B5563]">
-                                      {batchCount} đợt chấm
-                                    </span>
-                                  </div>
-                                  <p className="mt-0.5 truncate text-[11px] text-[#4B5563]">
-                                    {latestBatch.title} · {latestBatch.gradedAt}
-                                  </p>
-                                </div>
-
-                                <div className="flex shrink-0 items-center gap-2">
-                                  <div className="text-right">
-                                    <span className="block text-xs font-bold text-[#1F6E65]">
-                                      {kpi.confirmationRate}%
-                                    </span>
-                                    <span className="block text-[11px] font-medium text-[#B45309]">
-                                      còn {kpi.createdPending} chờ
-                                    </span>
-                                  </div>
-                                  {isSelected ? (
-                                    <Check
-                                      className="h-4 w-4 text-[#1F6E65]"
-                                      aria-hidden="true"
-                                    />
-                                  ) : null}
-                                </div>
-                              </button>
-                            );
-                          },
-                        )
-                      )}
-                    </div>
-                  </div>
-                ) : null}
+                <span className="shrink-0 tabular-nums text-xs text-slate-500">
+                  · {activeBatchKpi.total} HS
+                </span>
               </div>
+              <ChevronDown
+                className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-150 ${
+                  dropdownOpen ? 'rotate-180' : ''
+                }`}
+                aria-hidden="true"
+              />
+            </button>
 
-              {/* Bộ chọn Đợt chấm ngay cạnh combobox lớp */}
-              <div>
-                <label
-                  htmlFor="batch-selector"
-                  className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#4B5563]"
-                >
-                  Đợt chấm ({classBatches.length} đợt)
-                </label>
-                <div className="relative">
-                  <select
-                    id="batch-selector"
-                    data-testid="batch-selector"
-                    value={activeBatch.id}
-                    onChange={(e) => onSelectBatch(e.target.value)}
-                    className="min-h-[44px] w-full appearance-none rounded-xl border border-[#E6E2D6] bg-white py-2 pl-3 pr-9 text-xs font-semibold text-[#1F2937] transition-colors hover:border-[#1F6E65]/50 focus-visible:border-[#1F6E65] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/30 sm:text-sm cursor-pointer"
-                  >
-                    {classBatches.map((batch) => (
-                      <option key={batch.id} value={batch.id}>
-                        {batch.title} ({batch.gradedAt})
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown
-                    className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4B5563]"
-                    aria-hidden="true"
-                  />
+            {dropdownOpen ? (
+              <div
+                role="listbox"
+                aria-label="Danh sách lớp học"
+                className="absolute left-0 right-0 z-40 mt-1.5 min-w-[290px] overflow-hidden rounded-2xl bg-white ring-1 ring-stone-200/90 shadow-[0_12px_32px_rgba(15,23,42,0.10)]"
+              >
+                <div className="border-b border-stone-100 bg-[#FAF9F6] p-2">
+                  <div className="relative">
+                    <Search
+                      className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                      aria-hidden="true"
+                    />
+                    <input
+                      ref={searchInputRef}
+                      type="search"
+                      autoComplete="off"
+                      value={classSearch}
+                      onChange={(e) => setClassSearch(e.target.value)}
+                      placeholder="Tìm theo tên lớp hoặc đợt chấm…"
+                      aria-label="Tìm nhanh lớp học"
+                      className="min-h-[36px] w-full rounded-xl bg-white py-1 pl-8 pr-3 text-xs text-[#1E293B] ring-1 ring-stone-200/80 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1F6E65]/35"
+                    />
+                  </div>
+                </div>
+
+                <div className="max-h-64 divide-y divide-stone-100 overflow-y-auto overscroll-contain">
+                  {prioritizedClasses.length === 0 ? (
+                    <p className="px-4 py-4 text-center text-xs text-slate-500">
+                      Không tìm thấy lớp phù hợp.
+                    </p>
+                  ) : (
+                    prioritizedClasses.map(
+                      ({ classRoom, kpi, batchCount, latestBatch }) => {
+                        const isSelected = classRoom.id === activeClassId;
+                        return (
+                          <button
+                            key={classRoom.id}
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected}
+                            data-testid={`class-tab-${classRoom.id}`}
+                            onClick={() => handleChooseClass(classRoom.id)}
+                            className={`flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+                              isSelected
+                                ? 'bg-[#1F6E65]/8'
+                                : 'hover:bg-[#FAF9F6]'
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span className="truncate text-xs font-semibold text-[#1E293B] sm:text-sm">
+                                  {classRoom.name}
+                                </span>
+                                <span className="shrink-0 rounded-md bg-stone-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-500">
+                                  {batchCount} đợt
+                                </span>
+                              </div>
+                              <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                                {latestBatch.title} · {latestBatch.gradedAt}
+                              </p>
+                            </div>
+
+                            <div className="flex shrink-0 items-center gap-2">
+                              <div className="text-right tabular-nums">
+                                <span className="block text-xs font-bold text-[#1F6E65]">
+                                  {kpi.confirmationRate}%
+                                </span>
+                                <span className="block text-[11px] font-medium text-[#B45309]">
+                                  còn {kpi.createdPending} chờ
+                                </span>
+                              </div>
+                              {isSelected ? (
+                                <Check
+                                  className="h-4 w-4 text-[#1F6E65]"
+                                  aria-hidden="true"
+                                />
+                              ) : null}
+                            </div>
+                          </button>
+                        );
+                      },
+                    )
+                  )}
                 </div>
               </div>
-            </div>
+            ) : null}
+          </div>
 
-            {/* Thông tin đợt chấm hiện tại + lối tắt sang Tổng quan */}
-            <div className="flex flex-col gap-2 border-t border-[#E6E2D6]/70 pt-3 sm:flex-row sm:items-center sm:justify-between lg:border-t-0 lg:pt-0">
-              <div className="lg:text-right">
-                <p className="text-xs font-semibold text-[#1F2937] sm:text-sm">
-                  Môn {activeBatch.subject}
-                </p>
-                <p className="text-[11px] text-[#4B5563] sm:text-xs">
-                  Ngày chấm: {activeBatch.gradedAt}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setDropdownOpen(false);
-                  onChangeWorkspaceTab('overview');
-                }}
-                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#E6E2D6] bg-[#F7F5EE] px-3 py-2 text-xs font-semibold text-[#1F6E65] transition-colors hover:border-[#1F6E65]/40 hover:bg-[#EFECE2] cursor-pointer"
-              >
-                <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>So sánh các lớp</span>
-              </button>
-            </div>
+          {/* Bộ chọn Đợt chấm */}
+          <div className="relative min-w-0 flex-1 lg:max-w-md">
+            <select
+              id="batch-selector"
+              data-testid="batch-selector"
+              aria-label="Chọn đợt chấm"
+              value={activeBatch.id}
+              onChange={(e) => onSelectBatch(e.target.value)}
+              className="min-h-[38px] w-full appearance-none truncate rounded-xl bg-white py-1.5 pl-3 pr-8 text-xs font-semibold text-[#1E293B] ring-1 ring-stone-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all hover:ring-stone-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 sm:text-[13px] cursor-pointer"
+            >
+              {classBatches.map((batch) => (
+                <option key={batch.id} value={batch.id}>
+                  {batch.title} ({batch.gradedAt})
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+              aria-hidden="true"
+            />
           </div>
         </div>
-      ) : null}
+      ) : (
+        <div className="text-xs font-medium text-slate-500 sm:text-[13px]">
+          Tổng quan tiến độ xác nhận toàn bộ các lớp (xếp lớp cần chú ý lên đầu)
+        </div>
+      )}
+
+      {/* Segmented control kiểu Notion/Linear */}
+      <div
+        role="tablist"
+        aria-label="Chế độ xem lớp học"
+        className="grid w-full shrink-0 grid-cols-2 gap-0.5 rounded-xl bg-stone-200/65 p-0.5 lg:inline-flex lg:w-auto"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={workspaceTab === 'class'}
+          data-testid="tab-active-class"
+          onClick={() => onChangeWorkspaceTab('class')}
+          className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] px-3 py-1 text-xs font-semibold transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 lg:min-h-[32px] cursor-pointer ${
+            workspaceTab === 'class'
+              ? 'bg-white text-[#1F6E65] shadow-xs'
+              : 'text-slate-600 hover:text-[#1E293B]'
+          }`}
+        >
+          <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>Lớp hiện tại</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={workspaceTab === 'overview'}
+          data-testid="tab-class-overview"
+          onClick={() => {
+            setDropdownOpen(false);
+            onChangeWorkspaceTab('overview');
+          }}
+          className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] px-3 py-1 text-xs font-semibold transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 lg:min-h-[32px] cursor-pointer ${
+            workspaceTab === 'overview'
+              ? 'bg-white text-[#1F6E65] shadow-xs'
+              : 'text-slate-600 hover:text-[#1E293B]'
+          }`}
+        >
+          <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>Tổng quan ({classSummaries.length})</span>
+        </button>
+      </div>
     </section>
   );
 }

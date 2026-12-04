@@ -36,83 +36,84 @@ export function ClassOverviewTable({
   }, [classSummaries, query]);
 
   return (
-    <div className="space-y-4">
-      {/* Tóm tắt toàn khối / nhiều lớp */}
+    <div className="animate-view-enter space-y-3">
+      {/* Tóm tắt nhiều lớp thoáng sạch */}
       <section
         aria-label="Tổng hợp các lớp"
         className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3"
       >
-        <div className="rounded-2xl border border-[#E6E2D6] bg-white p-3 sm:p-4">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-[#4B5563] sm:text-xs">
+        <div className="rounded-2xl bg-white p-3.5 ring-1 ring-stone-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
             Tổng số lớp
           </span>
-          <p className="mt-1 text-2xl font-bold text-[#1F2937] sm:text-3xl">
+          <p className="mt-1 text-2xl font-bold tabular-nums text-[#1E293B]">
             {classSummaries.length}
           </p>
-          <p className="mt-1 text-[11px] text-[#4B5563]">
-            {totalBatchCount} đợt chấm · {overallKpi.total} lượt phiếu (mẫu)
+          <p className="mt-0.5 text-[11px] tabular-nums text-slate-500">
+            {totalBatchCount} đợt chấm · {overallKpi.total} học sinh (mẫu)
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#1F6E65]/30 bg-white p-3 sm:p-4">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-[#1F6E65] sm:text-xs">
+        <div className="rounded-2xl bg-white p-3.5 ring-1 ring-[#1F6E65]/25 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-[#1F6E65]">
             Tỷ lệ chung
           </span>
-          <p className="mt-1 text-2xl font-bold text-[#1F6E65] sm:text-3xl">
+          <p className="mt-1 text-2xl font-bold tabular-nums text-[#1F6E65]">
             {overallKpi.confirmationRate}%
           </p>
-          <p className="mt-1 text-[11px] text-[#4B5563]">
+          <p className="mt-0.5 text-[11px] tabular-nums text-slate-500">
             {overallKpi.confirmed}/{overallKpi.createdTotal} phiếu đã tạo
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#E6E2D6] bg-white p-3 sm:p-4">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-[#B45309] sm:text-xs">
+        <div className="rounded-2xl bg-white p-3.5 ring-1 ring-stone-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-[#B45309]">
             Chờ xác nhận
           </span>
-          <p className="mt-1 text-2xl font-bold text-[#B45309] sm:text-3xl">
+          <p className="mt-1 text-2xl font-bold tabular-nums text-[#B45309]">
             {overallKpi.createdPending}
           </p>
-          <p className="mt-1 text-[11px] text-[#4B5563]">Cần ưu tiên rà soát</p>
+          <p className="mt-0.5 text-[11px] text-slate-500">Cần ưu tiên nhắc</p>
         </div>
 
-        <div className="rounded-2xl border border-[#E6E2D6] bg-white p-3 sm:p-4">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-[#4B5563] sm:text-xs">
+        <div className="rounded-2xl bg-white p-3.5 ring-1 ring-stone-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
             Chưa tạo phiếu
           </span>
-          <p className="mt-1 text-2xl font-bold text-[#1F2937] sm:text-3xl">
+          <p className="mt-1 text-2xl font-bold tabular-nums text-[#1E293B]">
             {overallKpi.notCreated}
           </p>
-          <p className="mt-1 text-[11px] text-[#4B5563]">Không tính vào mẫu số KPI</p>
+          <p className="mt-0.5 text-[11px] text-slate-500">Không tính vào mẫu số tỷ lệ</p>
         </div>
       </section>
 
       {/* Thanh tìm lớp & chỉ dẫn sắp xếp */}
-      <div className="flex flex-col gap-2.5 rounded-2xl border border-[#E6E2D6] bg-white p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
-        <div className="flex items-center gap-2 text-xs font-medium text-[#4B5563]">
+      <div className="flex flex-col gap-2 rounded-2xl bg-white p-3 ring-1 ring-stone-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] sm:flex-row sm:items-center sm:justify-between sm:px-4">
+        <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
           <ArrowDownWideNarrow className="h-4 w-4 shrink-0 text-[#1F6E65]" aria-hidden="true" />
-          <span>Xếp hạng ưu tiên: tỷ lệ xác nhận thấp nhất &amp; nhiều phiếu chờ nhất lên đầu</span>
+          <span>Ưu tiên lớp có tỷ lệ xác nhận thấp &amp; nhiều phiếu chờ lên đầu</span>
         </div>
 
-        <div className="relative w-full sm:w-72">
+        <div className="relative w-full sm:w-64">
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4B5563]"
+            className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
             aria-hidden="true"
           />
           <input
             type="search"
+            autoComplete="off"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Tìm lớp theo tên hoặc mã..."
+            placeholder="Tìm lớp theo tên hoặc mã…"
             aria-label="Tìm lớp theo tên hoặc mã"
-            className="min-h-[40px] w-full rounded-xl border border-[#E6E2D6] bg-[#F7F5EE]/60 py-2 pl-9 pr-9 text-sm text-[#1F2937] placeholder:text-[#4B5563]/70 focus:border-[#1F6E65] focus:bg-white focus:outline-none"
+            className="min-h-[38px] w-full rounded-xl bg-[#FAF9F6] py-1.5 pl-8 pr-8 text-xs text-[#1E293B] ring-1 ring-stone-200/80 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F6E65]/35 sm:min-h-[32px]"
           />
           {query ? (
             <button
               type="button"
               onClick={() => setQuery('')}
               aria-label="Xóa tìm kiếm lớp"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#4B5563] hover:bg-gray-200/70 cursor-pointer"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-stone-200/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -122,81 +123,83 @@ export function ClassOverviewTable({
 
       {/* Bảng so sánh nhiều lớp trên desktop */}
       {filteredSummaries.length === 0 ? (
-        <div className="rounded-2xl border border-[#E6E2D6] bg-white px-6 py-10 text-center text-sm text-[#4B5563]">
+        <div className="rounded-2xl bg-white px-6 py-10 text-center text-sm text-slate-500 ring-1 ring-stone-200/80">
           Không có lớp nào khớp với từ khóa tìm kiếm.
         </div>
       ) : (
         <>
-          <div className="hidden overflow-hidden rounded-2xl border border-[#E6E2D6] bg-white shadow-xs md:block">
+          <div className="hidden overflow-hidden rounded-2xl bg-white ring-1 ring-stone-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] md:block">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-[#E6E2D6] bg-[#F7F5EE]/70 text-xs font-semibold uppercase tracking-wide text-[#4B5563]">
-                  <th className="px-5 py-3.5">Lớp &amp; Đợt chấm</th>
-                  <th className="px-4 py-3.5">Sĩ số</th>
-                  <th className="px-4 py-3.5">Chờ xác nhận</th>
-                  <th className="px-4 py-3.5">Tỷ lệ xác nhận</th>
-                  <th className="px-5 py-3.5 text-right">Đi tới lớp</th>
+                <tr className="border-b border-stone-200/75 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <th className="px-4 py-2.5">Lớp &amp; Đợt chấm</th>
+                  <th className="px-3 py-2.5">Sĩ số</th>
+                  <th className="px-3 py-2.5">Chờ xác nhận</th>
+                  <th className="px-3 py-2.5">Tỷ lệ xác nhận</th>
+                  <th className="px-4 py-2.5 text-right">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6E2D6]">
+              <tbody className="divide-y divide-stone-100">
                 {filteredSummaries.map(({ classRoom, kpi, batchCount, latestBatch, pendingBatchId }) => {
                   const isCurrent = classRoom.id === activeClassId;
                   return (
                     <tr
                       key={classRoom.id}
                       data-testid={`overview-row-${classRoom.id}`}
-                      className={isCurrent ? 'bg-[#1F6E65]/5' : 'hover:bg-[#F7F5EE]/40'}
+                      className={`transition-colors ${
+                        isCurrent ? 'bg-[#1F6E65]/5' : 'hover:bg-[#FAF9F6]/80'
+                      }`}
                     >
-                      <td className="px-5 py-4 align-middle">
+                      <td className="px-4 py-3 align-middle">
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-[#1F2937]">{classRoom.name}</span>
-                          <span className="rounded-md bg-[#F7F5EE] px-2 py-0.5 text-[11px] font-medium text-[#4B5563]">
-                            {batchCount} đợt chấm
+                          <span className="text-sm font-semibold text-[#1E293B]">{classRoom.name}</span>
+                          <span className="rounded-md bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">
+                            {batchCount} đợt
                           </span>
                           {isCurrent ? (
-                            <span className="rounded-full bg-[#1F6E65]/15 px-2 py-0.5 text-[11px] font-semibold text-[#1F6E65]">
+                            <span className="rounded-full bg-[#1F6E65]/12 px-2 py-0.5 text-[11px] font-semibold text-[#1F6E65]">
                               Đang chọn
                             </span>
                           ) : null}
                         </div>
-                        <p className="mt-0.5 text-xs text-[#4B5563]">
+                        <p className="mt-0.5 text-xs text-slate-500">
                           Mới nhất: {latestBatch.title} · {latestBatch.gradedAt}
                         </p>
                       </td>
-                      <td className="px-4 py-4 align-middle text-sm text-[#1F2937]">
+                      <td className="px-3 py-3 align-middle text-xs tabular-nums text-[#1E293B] sm:text-sm">
                         {kpi.total} HS
-                        <span className="block text-xs text-[#4B5563]">
+                        <span className="block text-[11px] text-slate-500">
                           Chưa tạo: {kpi.notCreated}
                         </span>
                       </td>
-                      <td className="px-4 py-4 align-middle">
-                        <span className="inline-flex items-center rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-1 text-xs font-bold text-[#B45309]">
+                      <td className="px-3 py-3 align-middle">
+                        <span className="inline-flex items-center rounded-full bg-[#FFFBEB] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[#B45309] ring-1 ring-[#FDE68A]/90">
                           {kpi.createdPending} chờ xác nhận
                         </span>
                       </td>
-                      <td className="w-56 px-4 py-4 align-middle">
-                        <div className="flex items-baseline justify-between gap-2 text-xs">
+                      <td className="w-52 px-3 py-3 align-middle">
+                        <div className="flex items-baseline justify-between gap-2 text-xs tabular-nums">
                           <span className="font-bold text-[#1F6E65]">{kpi.confirmationRate}%</span>
-                          <span className="text-[#4B5563]">
+                          <span className="text-slate-500">
                             {kpi.confirmed}/{kpi.createdTotal} phiếu
                           </span>
                         </div>
-                        <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[#F7F5EE]">
+                        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-stone-200/80">
                           <div
-                            className="h-full rounded-full bg-[#1F6E65]"
+                            className="h-full rounded-full bg-[#1F6E65] transition-[width] duration-500 ease-out"
                             style={{ width: `${kpi.confirmationRate}%` }}
                           />
                         </div>
                       </td>
-                      <td className="px-5 py-4 text-right align-middle">
-                        <div className="inline-flex items-center gap-2">
+                      <td className="px-4 py-3 text-right align-middle whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
                           {kpi.createdPending > 0 ? (
                             <button
                               type="button"
                               onClick={() =>
                                 onJumpToClass(classRoom.id, 'CREATED_PENDING', pendingBatchId)
                               }
-                              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#1F6E65] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#185850] cursor-pointer"
+                              className="inline-flex min-h-[32px] items-center gap-1.5 rounded-xl bg-[#1F6E65] px-3 py-1 text-xs font-semibold text-white shadow-xs transition-all hover:bg-[#185850] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
                             >
                               <span>Lọc chờ ({kpi.createdPending})</span>
                               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -205,7 +208,7 @@ export function ClassOverviewTable({
                           <button
                             type="button"
                             onClick={() => onJumpToClass(classRoom.id, 'ALL', latestBatch.id)}
-                            className="inline-flex min-h-[38px] items-center rounded-xl border border-[#E6E2D6] bg-white px-3 py-1.5 text-xs font-semibold text-[#1F2937] transition-colors hover:bg-[#F7F5EE] cursor-pointer"
+                            className="inline-flex min-h-[32px] items-center rounded-xl bg-stone-100 px-3 py-1 text-xs font-medium text-[#1E293B] transition-all hover:bg-stone-200/70 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
                           >
                             Mở lớp
                           </button>
@@ -226,35 +229,35 @@ export function ClassOverviewTable({
                 <article
                   key={classRoom.id}
                   data-testid={`overview-card-${classRoom.id}`}
-                  className={`rounded-2xl border bg-white p-3.5 shadow-xs ${
-                    isCurrent ? 'border-[#1F6E65] ring-1 ring-[#1F6E65]/20' : 'border-[#E6E2D6]'
+                  className={`rounded-2xl bg-white p-3.5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] ${
+                    isCurrent ? 'ring-2 ring-[#1F6E65]/40' : 'ring-1 ring-stone-200/80'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <h3 className="truncate text-sm font-bold text-[#1F2937]">
+                      <h3 className="truncate text-sm font-bold text-[#1E293B]">
                         {classRoom.name}
                       </h3>
-                      <p className="mt-0.5 truncate text-xs text-[#4B5563]">
+                      <p className="mt-0.5 truncate text-xs text-slate-500">
                         {batchCount} đợt chấm · {latestBatch.title}
                       </p>
-                      <p className="mt-0.5 truncate text-[11px] text-[#4B5563]">
+                      <p className="mt-0.5 truncate text-[11px] tabular-nums text-slate-500">
                         {kpi.total} HS · Chưa tạo: {kpi.notCreated}
                       </p>
                     </div>
-                    <span className="shrink-0 text-lg font-bold text-[#1F6E65]">
+                    <span className="shrink-0 text-lg font-bold tabular-nums text-[#1F6E65]">
                       {kpi.confirmationRate}%
                     </span>
                   </div>
 
-                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#F7F5EE]">
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-stone-200/80">
                     <div
-                      className="h-full rounded-full bg-[#1F6E65]"
+                      className="h-full rounded-full bg-[#1F6E65] transition-[width] duration-500 ease-out"
                       style={{ width: `${kpi.confirmationRate}%` }}
                     />
                   </div>
 
-                  <div className="mt-2 flex items-center justify-between text-xs text-[#4B5563]">
+                  <div className="mt-2 flex items-center justify-between text-xs tabular-nums text-slate-500">
                     <span>
                       Chờ xác nhận:{' '}
                       <strong className="text-[#B45309]">{kpi.createdPending}</strong>
@@ -264,14 +267,14 @@ export function ClassOverviewTable({
                     </span>
                   </div>
 
-                  <div className="mt-3 grid grid-cols-2 gap-2">
+                  <div className="mt-2.5 grid grid-cols-2 gap-2">
                     {kpi.createdPending > 0 ? (
                       <button
                         type="button"
                         onClick={() =>
                           onJumpToClass(classRoom.id, 'CREATED_PENDING', pendingBatchId)
                         }
-                        className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-xl bg-[#1F6E65] px-3 py-2 text-xs font-semibold text-white cursor-pointer"
+                        className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-xl bg-[#1F6E65] px-3 py-2 text-xs font-semibold text-white transition-all active:scale-[0.98] cursor-pointer"
                       >
                         <span>Lọc chờ ({kpi.createdPending})</span>
                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -280,7 +283,7 @@ export function ClassOverviewTable({
                     <button
                       type="button"
                       onClick={() => onJumpToClass(classRoom.id, 'ALL', latestBatch.id)}
-                      className={`inline-flex min-h-[40px] items-center justify-center rounded-xl border border-[#E6E2D6] bg-[#F7F5EE] px-3 py-2 text-xs font-semibold text-[#1F2937] cursor-pointer ${
+                      className={`inline-flex min-h-[40px] items-center justify-center rounded-xl bg-stone-100 px-3 py-2 text-xs font-semibold text-[#1E293B] transition-all active:scale-[0.98] cursor-pointer ${
                         kpi.createdPending === 0 ? 'col-span-2' : ''
                       }`}
                     >

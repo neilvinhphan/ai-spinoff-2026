@@ -1,13 +1,13 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   Check,
+  ChevronDown,
   ClipboardCheck,
   Clock,
   Copy,
   MessageSquareQuote,
   MessageSquareText,
   RotateCcw,
-  ShieldAlert,
   Sparkles,
   X,
 } from 'lucide-react';
@@ -57,15 +57,15 @@ interface StatusBadgeStyle {
 const STATUS_BADGE_MAP: Record<SlipStatus, StatusBadgeStyle> = {
   CONFIRMED: {
     label: 'Đã xác nhận',
-    className: 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]',
+    className: 'bg-[#ECFDF5] text-[#047857]',
   },
   CREATED_PENDING: {
     label: 'Chờ xác nhận',
-    className: 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]',
+    className: 'bg-[#FFFBEB] text-[#B45309]',
   },
   NOT_CREATED: {
     label: 'Chưa tạo phiếu',
-    className: 'bg-[#F3F4F6] text-[#4B5563] border-[#E5E7EB]',
+    className: 'bg-stone-100 text-slate-600',
   },
 };
 
@@ -97,6 +97,7 @@ export function ReminderDrawer({
   const [variantIndex, setVariantIndex] = useState(0);
   const [isRefining, setIsRefining] = useState(false);
   const [refineMeta, setRefineMeta] = useState<RefineMetaState | null>(null);
+  const [techDetailsOpen, setTechDetailsOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -113,16 +114,16 @@ export function ReminderDrawer({
   const copyDisabledTitle = !hasContent
     ? 'Chưa có nội dung để sao chép'
     : !passedAllGates
-      ? 'Không thể sao chép khi nội dung đang vi phạm chốt an toàn Guardrail'
+      ? 'Không thể sao chép khi nội dung chưa đạt đủ 3 tiêu chí an toàn'
       : undefined;
   const canLogReminder = hasContent && passedAllGates && Boolean(slip);
 
-  // Khởi tạo mẫu mặc định mỗi khi mở Drawer hoặc đổi học sinh
   useEffect(() => {
     abortControllerRef.current?.abort();
     abortControllerRef.current = null;
     setIsRefining(false);
     setRefineMeta(null);
+    setTechDetailsOpen(false);
     setCopied(false);
     setTeacherNote('');
 
@@ -146,7 +147,6 @@ export function ReminderDrawer({
     );
   }, [isOpen, slip, examTitle]);
 
-  // Hỗ trợ đóng bằng phím Escape và dọn dẹp timer/request khi unmount
   useEffect(() => {
     if (!isOpen) {
       return;
@@ -201,6 +201,7 @@ export function ReminderDrawer({
       }),
     );
     setRefineMeta(null);
+    setTechDetailsOpen(false);
   };
 
   const handleSelectScenario = (nextScenario: ReminderScenario) => {
@@ -228,6 +229,7 @@ export function ReminderDrawer({
     setIsRefining(false);
     setDraftText(GUARDRAIL_DEMO_VIOLATION_TEXT);
     setRefineMeta(null);
+    setTechDetailsOpen(false);
   };
 
   const handleAiRefine = async () => {
@@ -302,8 +304,8 @@ export function ReminderDrawer({
 
     const feedbackText =
       scenario === 'THANK_YOU' && slip.status === 'CONFIRMED'
-        ? 'Đã ghi nhận mô phỏng lời cảm ơn (không gửi tin thật)'
-        : `Đã ghi nhận mô phỏng nhắc lần ${nextReminderCount} (không gửi tin thật)`;
+        ? 'Đã lưu lời cảm ơn (mô phỏng, không nhắn tin thật)'
+        : `Đã lưu lượt nhắc lần ${nextReminderCount} (mô phỏng, không nhắn tin thật)`;
 
     onNotify?.(feedbackText);
     onClose();
@@ -311,12 +313,18 @@ export function ReminderDrawer({
 
   const primaryActionLabel =
     scenario === 'THANK_YOU' && slip.status === 'CONFIRMED'
-      ? 'Ghi nhận mô phỏng cảm ơn'
-      : `Ghi nhận mô phỏng nhắc lần ${nextReminderCount}`;
+      ? 'Lưu lời cảm ơn (mô phỏng)'
+      : `Lưu lượt nhắc lần ${nextReminderCount} (mô phỏng)`;
+
+  const techTraceDetail = refineMeta
+    ? refineMeta.source === 'ai-api'
+      ? `Gemini API · /api/refine-message · ${refineMeta.model ?? 'gemini-2.5-flash'} · ${refineMeta.latencyMs ?? 0}ms · Dữ liệu giả lập`
+      : `Bộ mẫu cục bộ (Offline-safe Fallback) · Không lệ thuộc mạng${refineMeta.fallbackReason ? ` (${refineMeta.fallbackReason})` : ''}`
+    : '';
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#1F2937]/40 backdrop-blur-[1px]"
+      className="animate-backdrop-in fixed inset-0 z-50 flex justify-end bg-slate-900/30 backdrop-blur-[2px]"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
           onClose();
@@ -327,21 +335,21 @@ export function ReminderDrawer({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="flex h-full w-full flex-col bg-[#F7F5EE] text-[#1F2937] shadow-2xl sm:max-w-xl sm:border-l sm:border-[#E6E2D6]"
+        className="animate-drawer-in flex h-full w-full flex-col bg-[#FAF9F6] text-[#1E293B] shadow-2xl sm:max-w-xl sm:border-l sm:border-stone-200/80"
       >
         {/* Header cố định */}
-        <header className="border-b border-[#E6E2D6] bg-[#FFFFFF] px-4 py-2 sm:px-5">
+        <header className="border-b border-stone-200/80 bg-white px-4 py-2.5 sm:px-5">
           <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#1F6E65]/10 text-[#1F6E65]">
                 <MessageSquareText className="h-4 w-4" aria-hidden="true" />
               </div>
               <div>
-                <h2 id={titleId} className="text-sm font-semibold text-[#1F2937] sm:text-base">
-                  Soạn lời nhắn &amp; Kiểm duyệt AI
+                <h2 id={titleId} className="text-sm font-semibold text-[#1E293B] sm:text-[15px]">
+                  Soạn lời nhắn cho phụ huynh
                 </h2>
-                <p className="text-[11px] leading-tight text-[#4B5563]">
-                  Chế độ mô phỏng · Không gửi tin thật. Đã tạo phiếu không đồng nghĩa với đã gửi hay đã đọc.
+                <p className="text-[11px] leading-tight text-slate-500">
+                  Bản mô phỏng · Không nhắn tin thật · Đã tạo phiếu không đồng nghĩa với đã gửi hay đã đọc.
                 </p>
               </div>
             </div>
@@ -349,38 +357,38 @@ export function ReminderDrawer({
               type="button"
               onClick={onClose}
               aria-label="Đóng khung soạn lời nhắn"
-              className="rounded-lg border border-[#E6E2D6] bg-[#FFFFFF] p-1.5 text-[#4B5563] transition-colors hover:bg-[#F7F5EE] hover:text-[#1F2937] cursor-pointer"
+              className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-stone-100 hover:text-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </header>
 
-        {/* Nội dung cuộn nén gọn chuẩn 1280×720 */}
-        <div className="flex-1 space-y-2.5 overflow-y-auto px-4 py-2.5 sm:px-5">
-          {/* Thẻ thông tin học sinh */}
-          <section className="rounded-2xl border border-[#E6E2D6] bg-[#FFFFFF] p-2.5 sm:p-3">
+        {/* Nội dung cuộn thoáng */}
+        <div className="flex-1 space-y-2.5 overflow-y-auto overscroll-contain px-4 py-3 sm:px-5">
+          {/* Thông tin học sinh */}
+          <section className="rounded-2xl bg-white p-3 ring-1 ring-stone-200/80">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-sm font-semibold text-[#1F2937]">
+                  <span className="text-sm font-semibold text-[#1E293B]">
                     {slip.studentName}
                   </span>
-                  <span className="rounded-md bg-[#F7F5EE] px-1.5 py-0.5 text-[11px] font-medium text-[#4B5563]">
+                  <span className="rounded-md bg-stone-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-500">
                     {slip.studentCode}
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[11px] text-[#4B5563]">
+                  <span className="inline-flex items-center gap-1 text-[11px] tabular-nums text-slate-500">
                     <Clock className="h-3 w-3 text-[#1F6E65]" aria-hidden="true" />
-                    Nhắc: <strong className="text-[#1F2937]">{slip.reminderCount}</strong>
+                    Đã nhắc: <strong className="text-[#1E293B]">{slip.reminderCount}</strong>
                     {slip.lastRemindedAt ? ` (${slip.lastRemindedAt})` : ''}
                   </span>
                 </div>
-                <p className="mt-0.5 truncate text-[11px] text-[#4B5563]">
+                <p className="mt-0.5 truncate text-[11px] text-slate-500">
                   {slip.parentName} · {batch.title} ({batch.gradedAt})
                 </p>
               </div>
               <span
-                className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${statusBadge.className}`}
+                className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${statusBadge.className}`}
               >
                 {statusBadge.label}
               </span>
@@ -389,22 +397,22 @@ export function ReminderDrawer({
             {slip.status === 'CONFIRMED' && parentMessageQuote ? (
               <div
                 data-testid="drawer-parent-quote"
-                className="mt-2 flex items-start gap-2 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5]/80 px-2.5 py-1.5 text-[11px] text-[#047857]"
+                className="mt-2.5 flex items-start gap-2 rounded-xl bg-[#ECFDF5]/75 px-3 py-2 text-[11px] text-[#047857]"
               >
                 <MessageSquareQuote className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <div className="min-w-0">
                   <span className="font-semibold">
-                    Lời nhắn phụ huynh vừa gửi (AI sẽ đọc để phản hồi sát ngữ cảnh):
+                    Lời nhắn phụ huynh đã ghi nhận (AI tham khảo để soạn phản hồi phù hợp):
                   </span>
-                  <p className="mt-0.5 line-clamp-2 text-[#1F2937]">“{parentMessageQuote}”</p>
+                  <p className="mt-0.5 line-clamp-2 text-[#1E293B]">“{parentMessageQuote}”</p>
                 </div>
               </div>
             ) : null}
           </section>
 
           {/* Kịch bản, Giọng văn & Tinh chỉnh AI */}
-          <section className="space-y-2 rounded-2xl border border-[#E6E2D6] bg-[#FFFFFF] p-2.5 sm:p-3">
-            <div className="grid grid-cols-3 gap-1.5">
+          <section className="space-y-2.5 rounded-2xl bg-white p-3 ring-1 ring-stone-200/80">
+            <div className="grid grid-cols-3 gap-1 rounded-xl bg-stone-100 p-0.5">
               {SCENARIO_OPTIONS.map((option) => {
                 const active = scenario === option.value;
                 const disabled = isScenarioDisabled(option.value);
@@ -420,12 +428,12 @@ export function ReminderDrawer({
                     disabled={disabled}
                     title={disabledTitle}
                     onClick={() => handleSelectScenario(option.value)}
-                    className={`rounded-xl border px-2 py-1 text-center text-xs font-medium transition-colors ${
+                    className={`rounded-[10px] px-2 py-1.5 text-center text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 ${
                       disabled
-                        ? 'cursor-not-allowed border-[#E5E7EB] bg-[#F3F4F6] text-[#9CA3AF] opacity-70'
+                        ? 'cursor-not-allowed text-slate-400 opacity-60'
                         : active
-                          ? 'border-[#1F6E65] bg-[#1F6E65] text-[#FFFFFF] cursor-pointer'
-                          : 'border-[#E6E2D6] bg-[#F7F5EE]/60 text-[#1F2937] hover:border-[#1F6E65]/50 hover:bg-[#FFFFFF] cursor-pointer'
+                          ? 'bg-white font-semibold text-[#1F6E65] shadow-xs cursor-pointer'
+                          : 'text-slate-600 hover:text-[#1E293B] cursor-pointer'
                     }`}
                   >
                     {option.label}
@@ -434,8 +442,8 @@ export function ReminderDrawer({
               })}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E6E2D6]/70 pt-2">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#4B5563]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
                 Giọng văn
               </p>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -446,10 +454,10 @@ export function ReminderDrawer({
                       key={option.value}
                       type="button"
                       onClick={() => handleSelectTone(option.value)}
-                      className={`rounded-lg border px-2.5 py-0.5 text-xs font-medium transition-colors cursor-pointer ${
+                      className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer ${
                         active
-                          ? 'border-[#1F6E65] bg-[#1F6E65]/10 text-[#1F6E65]'
-                          : 'border-[#E6E2D6] bg-[#FFFFFF] text-[#4B5563] hover:text-[#1F2937]'
+                          ? 'bg-[#1F6E65]/10 font-semibold text-[#1F6E65] ring-1 ring-[#1F6E65]/30'
+                          : 'bg-stone-50 text-slate-600 hover:bg-stone-100 hover:text-[#1E293B]'
                       }`}
                     >
                       {option.label}
@@ -462,47 +470,37 @@ export function ReminderDrawer({
             <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
               <label
                 htmlFor={teacherNoteId}
-                className="shrink-0 text-[11px] font-medium text-[#4B5563]"
+                className="shrink-0 text-[11px] font-medium text-slate-500"
               >
-                Ghi chú thêm cho AI (tùy chọn)
+                Ghi chú thêm cho AI
               </label>
               <input
                 id={teacherNoteId}
                 type="text"
+                autoComplete="off"
                 maxLength={200}
                 value={teacherNote}
                 onChange={(event) => setTeacherNote(event.target.value)}
-                placeholder="VD: Nhắc phụ huynh cuối tuần ôn đổi đơn vị đo..."
-                className="min-h-[30px] w-full flex-1 rounded-lg border border-[#E6E2D6] bg-[#F7F5EE]/50 px-2.5 py-1 text-xs text-[#1F2937] placeholder:text-[#4B5563]/70 focus:border-[#1F6E65] focus:bg-[#FFFFFF] focus:outline-none"
+                placeholder="VD: Nhắc phụ huynh cuối tuần ôn đổi đơn vị đo…"
+                className="min-h-[32px] w-full flex-1 rounded-lg bg-[#FAF9F6] px-2.5 py-1 text-xs text-[#1E293B] ring-1 ring-stone-200/80 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F6E65]/35"
               />
             </div>
 
-            <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-              <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center">
-                <button
-                  type="button"
-                  onClick={handleAiRefine}
-                  disabled={isRefining}
-                  className="inline-flex min-h-[32px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#1F6E65] px-3 py-1 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#185850] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto cursor-pointer"
-                >
-                  <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  {isRefining ? 'Đang tinh chỉnh lời nhắn...' : 'AI tinh chỉnh lời nhắn'}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleInsertViolationDemo}
-                  className="inline-flex min-h-[32px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-2.5 py-1 text-xs font-semibold text-[#B91C1C] transition-colors hover:bg-red-100/70 sm:w-auto cursor-pointer"
-                >
-                  <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  Thử chèn lỗi để test Guardrail
-                </button>
-              </div>
+            <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
+              <button
+                type="button"
+                onClick={handleAiRefine}
+                disabled={isRefining}
+                className="inline-flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#1F6E65] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-all hover:bg-[#185850] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto cursor-pointer"
+              >
+                <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {isRefining ? 'Đang tinh chỉnh…' : 'AI tinh chỉnh lời nhắn'}
+              </button>
 
               <button
                 type="button"
                 onClick={handleResetToTemplate}
-                className="inline-flex min-h-[32px] w-full items-center justify-center gap-1 rounded-xl border border-[#E6E2D6] bg-[#FFFFFF] px-2.5 py-1 text-xs font-medium text-[#4B5563] transition-colors hover:bg-[#F7F5EE] hover:text-[#1F2937] sm:w-auto cursor-pointer"
+                className="inline-flex min-h-[34px] w-full items-center justify-center gap-1 rounded-xl px-2.5 py-1 text-xs font-medium text-slate-500 transition-all hover:bg-stone-100 hover:text-[#1E293B] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 sm:w-auto cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 Khôi phục mẫu gốc
@@ -510,37 +508,64 @@ export function ReminderDrawer({
             </div>
 
             {refineMeta ? (
-              <p
+              <div
                 data-testid="ai-trace-badge"
                 aria-live="polite"
-                className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium ${
+                title={techTraceDetail}
+                className={`rounded-xl px-3 py-1.5 text-[11px] ${
                   refineMeta.source === 'ai-api'
-                    ? 'border-[#1F6E65]/30 bg-[#ECFDF5] text-[#047857]'
-                    : 'border-[#E6E2D6] bg-[#F7F5EE] text-[#4B5563]'
+                    ? 'bg-[#ECFDF5]/80 text-[#047857]'
+                    : 'bg-[#FAF9F6] text-slate-600 ring-1 ring-stone-200/70'
                 }`}
               >
-                {refineMeta.source === 'ai-api'
-                  ? `Nguồn: Gemini API (/api/refine-message · ${refineMeta.model ?? 'gemini-2.5-flash'}) · ${refineMeta.latencyMs ?? 0}ms · Kiểm duyệt ${passedGateCount}/3 · Dữ liệu giả lập`
-                  : `Nguồn: Bộ mẫu cục bộ (Offline-safe Fallback) · Kiểm duyệt ${passedGateCount}/3 · Không lệ thuộc mạng`}
-              </p>
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <span className="font-medium">
+                    {refineMeta.source === 'ai-api'
+                      ? `Đã tinh chỉnh bằng AI · Đạt ${passedGateCount}/3 tiêu chí`
+                      : `Chế độ ngoại tuyến · Dùng mẫu có sẵn (${passedGateCount}/3 tiêu chí)`}
+                  </span>
+                  <button
+                    type="button"
+                    aria-expanded={techDetailsOpen}
+                    onClick={() => setTechDetailsOpen((prev) => !prev)}
+                    className="inline-flex items-center gap-0.5 rounded-md bg-white/80 px-1.5 py-0.5 text-[10px] font-semibold ring-1 ring-stone-200/70 transition-colors hover:bg-white cursor-pointer"
+                  >
+                    <span>Chi tiết kỹ thuật</span>
+                    <ChevronDown
+                      className={`h-3 w-3 transition-transform duration-150 ${
+                        techDetailsOpen ? 'rotate-180' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                </div>
+
+                <div className="collapsible-grid" data-open={techDetailsOpen}>
+                  <div className="collapsible-grid-inner">
+                    <p className="mt-1.5 border-t border-stone-200/60 pt-1.5 font-mono text-[10px] leading-snug">
+                      {techTraceDetail}
+                    </p>
+                  </div>
+                </div>
+              </div>
             ) : null}
           </section>
 
-          {/* Ô soạn thảo Human-in-the-loop */}
-          <section className="rounded-2xl border border-[#E6E2D6] bg-[#FFFFFF] p-2.5 sm:p-3">
+          {/* Ô soạn thảo giáo viên duyệt */}
+          <section className="rounded-2xl bg-white p-3 ring-1 ring-stone-200/80">
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor={textareaId}
-                className="text-[11px] font-semibold uppercase tracking-wide text-[#4B5563]"
+                className="text-[11px] font-semibold uppercase tracking-wide text-slate-500"
               >
-                Nội dung lời nhắn (Giáo viên duyệt &amp; sửa trực tiếp)
+                Nội dung lời nhắn (giáo viên chỉnh sửa trực tiếp)
               </label>
               <button
                 type="button"
                 onClick={handleCopyText}
                 disabled={!canCopyText}
                 title={copyDisabledTitle}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#E6E2D6] bg-[#FFFFFF] px-2 py-0.5 text-[11px] font-medium text-[#4B5563] transition-colors hover:bg-[#F7F5EE] hover:text-[#1F2937] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-lg bg-stone-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 ring-1 ring-stone-200/70 transition-all hover:bg-stone-100 hover:text-[#1E293B] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
               >
                 {copied ? (
                   <>
@@ -558,34 +583,38 @@ export function ReminderDrawer({
 
             <textarea
               id={textareaId}
-              rows={4}
+              rows={3}
               value={draftText}
               onChange={(event) => setDraftText(event.target.value)}
-              placeholder="Nhập hoặc chọn mẫu lời nhắn nhắc phụ huynh..."
-              className="mt-1.5 w-full rounded-xl border border-[#E6E2D6] bg-[#F7F5EE]/40 p-2 text-xs leading-[18px] text-[#1F2937] outline-none transition-colors focus:border-[#1F6E65] focus:bg-[#FFFFFF]"
+              placeholder="Nhập hoặc chọn mẫu lời nhắn nhắc phụ huynh…"
+              className="mt-1.5 w-full rounded-xl bg-[#FAF9F6] p-2.5 text-xs leading-relaxed text-[#1E293B] ring-1 ring-stone-200/80 transition-colors focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F6E65]/35"
             />
 
-            <div className="mt-1 flex items-center justify-between text-[11px] text-[#4B5563]">
-              <span>Thử nhập "4/10", "yếu kém" hoặc SĐT để kiểm thử bộ lọc an toàn.</span>
-              <span>{draftText.trim().length} ký tự</span>
+            <div className="mt-1 flex items-center justify-between text-[11px] text-slate-400">
+              <span>Thử nhập “4/10”, “yếu kém” hoặc SĐT để kiểm tra bộ lọc an toàn.</span>
+              <span className="tabular-nums">{draftText.trim().length} ký tự</span>
             </div>
           </section>
 
-          {/* Hộp 3 chốt kiểm duyệt */}
-          <GuardrailPanel guardrail={guardrail} hasContent={hasContent} />
+          {/* Khối kiểm tra 3 tiêu chí an toàn */}
+          <GuardrailPanel
+            guardrail={guardrail}
+            hasContent={hasContent}
+            onInsertViolationDemo={handleInsertViolationDemo}
+          />
         </div>
 
-        {/* Footer cố định (Human-in-the-loop) */}
-        <footer className="border-t border-[#E6E2D6] bg-[#FFFFFF] px-4 py-2 sm:px-5">
+        {/* Footer cố định */}
+        <footer className="border-t border-stone-200/80 bg-white px-4 py-2.5 sm:px-5">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[11px] text-[#4B5563]">
-              Giáo viên duyệt cuối · Lưu cục bộ trên trình duyệt.
+            <p className="text-[11px] text-slate-500">
+              Giáo viên duyệt cuối · Lưu cục bộ.
             </p>
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl border border-[#E6E2D6] bg-[#FFFFFF] px-3.5 py-1.5 text-xs font-medium text-[#4B5563] transition-colors hover:bg-[#F7F5EE] hover:text-[#1F2937] cursor-pointer"
+                className="min-h-[36px] whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-stone-200/80 transition-all hover:bg-stone-50 hover:text-[#1E293B] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
               >
                 Đóng
               </button>
@@ -593,9 +622,9 @@ export function ReminderDrawer({
                 type="button"
                 onClick={handleLogReminder}
                 disabled={!canLogReminder}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1F6E65] px-4 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#185850] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                className="inline-flex min-h-[36px] whitespace-nowrap items-center justify-center gap-1.5 rounded-xl bg-[#1F6E65] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-all hover:bg-[#185850] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 disabled:cursor-not-allowed disabled:bg-stone-200 disabled:text-slate-400 disabled:shadow-none cursor-pointer"
               >
-                <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
+                <ClipboardCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
                 {primaryActionLabel}
               </button>
             </div>

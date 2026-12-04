@@ -1,0 +1,114 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e12]:
+        - heading "Trợ lý chấm bài" [level=1] [ref=e13]
+        - generic [aria-hidden] [ref=e14]: "|"
+        - generic [ref=e15]: Phản hồi phụ huynh
+        - generic [ref=e16]: Bản mô phỏng
+      - generic [ref=e17]:
+        - generic [ref=e18]: Giáo viên
+        - button "Làm mới dữ liệu mẫu (Reset dữ liệu mẫu)" [ref=e25] [cursor=pointer]:
+          - generic [ref=e29]: Làm mới dữ liệu mẫu
+    - navigation "Tiến trình quy trình Trợ lý chấm bài" [ref=e31]:
+      - generic [ref=e32]: "Quy trình:"
+      - generic [ref=e33]: Đề bài
+      - generic [ref=e37]: Chấm bài
+      - generic [ref=e41]: Kết quả
+      - generic [ref=e45]: Phản hồi PH
+  - main [ref=e48]:
+    - generic [ref=e49]:
+      - region "Điều hướng lớp học" [ref=e50]:
+        - generic [ref=e51]:
+          - generic [ref=e52]:
+            - button "Chọn lớp học, hiện tại Lớp 5A1 (Mẫu Checklist)" [ref=e54] [cursor=pointer]:
+              - generic [ref=e55]:
+                - generic [ref=e56]: "Lớp:"
+                - generic [ref=e57]: Lớp 5A1 (Mẫu Checklist)
+                - generic [ref=e58]: · 3 HS
+            - combobox "Chọn đợt chấm" [ref=e62] [cursor=pointer]:
+              - option "Kiểm tra Giữa kỳ I – Môn Toán (02/12/2026)" [selected]
+              - option "Kiểm tra 15 phút – Tuần 10 (25/11/2026)"
+          - tablist "Chế độ xem lớp học" [ref=e63]:
+            - tab "Lớp hiện tại" [selected] [ref=e64] [cursor=pointer]
+            - tab "Tổng quan (2)" [ref=e68] [cursor=pointer]
+      - generic [ref=e75]:
+        - generic [ref=e76]:
+          - region "Tỷ lệ xác nhận" [ref=e77]:
+            - generic [ref=e83]:
+              - generic [ref=e84]: "Xác nhận:"
+              - generic [ref=e85]: 50%
+              - generic [ref=e86]: (1/2)
+          - generic [ref=e87]:
+            - group "Lọc nhanh theo trạng thái" [ref=e88]:
+              - button "Tất cả (3)" [pressed] [ref=e89] [cursor=pointer]
+              - button "Chưa xác nhận (1)" [ref=e90] [cursor=pointer]
+              - button "Quá hạn > 72h (0)" [ref=e93] [cursor=pointer]
+              - button "Đã xác nhận (1)" [ref=e97] [cursor=pointer]
+              - button "Chưa tạo phiếu (1)" [ref=e98] [cursor=pointer]
+            - searchbox "Tìm theo tên hoặc mã học sinh" [ref=e100]
+        - paragraph [ref=e101]:
+          - generic [ref=e104]: "Lưu ý: Đã tạo phiếu không đồng nghĩa với đã gửi hay đã đọc. Học sinh chưa tạo phiếu không tính vào mẫu số tỷ lệ."
+      - table [ref=e106]:
+        - rowgroup [ref=e107]:
+          - row [ref=e108]:
+            - columnheader "Học sinh" [ref=e109]
+            - columnheader "Trạng thái" [ref=e110]
+            - columnheader "Lời nhắn & Nhật ký" [ref=e111]
+            - columnheader "Hành động" [ref=e112]
+        - rowgroup [ref=e113]:
+          - row [ref=e114]:
+            - cell "Nguyễn Minh An (Mẫu) HS001 · Phụ huynh em Minh An (Mẫu)" [ref=e115]:
+              - generic [ref=e116]: Nguyễn Minh An (Mẫu)
+              - generic [ref=e117]: HS001 · Phụ huynh em Minh An (Mẫu)
+            - cell "Chờ xác nhận" [ref=e118]
+            - cell [ref=e125]:
+              - generic [ref=e126]:
+                - paragraph [ref=e127]: Chưa có phản hồi từ phụ huynh
+                - button "Nhật ký (1)" [ref=e129] [cursor=pointer]
+            - cell [ref=e137]:
+              - generic [ref=e138]:
+                - generic [ref=e139]:
+                  - button "Xem phiếu PH" [ref=e140] [cursor=pointer]
+                  - link "Mở tab PH song song cho Nguyễn Minh An (Mẫu)" [ref=e146] [cursor=pointer]:
+                    - /url: "?class=5A1&batch=batch-5a1-gk1-toan&tab=class&view=parent&student=5a1-01"
+                - button "Soạn nhắc" [ref=e151] [cursor=pointer]
+          - row [ref=e158]:
+            - cell "Trần Gia Bảo (Mẫu) HS002 · Phụ huynh em Gia Bảo (Mẫu)" [ref=e159]:
+              - generic [ref=e160]: Trần Gia Bảo (Mẫu)
+              - generic [ref=e161]: HS002 · Phụ huynh em Gia Bảo (Mẫu)
+            - cell "Đã xác nhận" [ref=e162]
+            - cell [ref=e169]:
+              - generic [ref=e170]:
+                - button "“Gia đình đã xem kết quả, cảm ơn cô đã nhận xét chi tiết!”" [ref=e171] [cursor=pointer]
+                - button "Nhật ký (2)" [ref=e173] [cursor=pointer]
+            - cell [ref=e181]:
+              - generic [ref=e182]:
+                - button "Cảm ơn" [ref=e183] [cursor=pointer]
+                - button "Thao tác khác cho Trần Gia Bảo (Mẫu)" [ref=e188] [cursor=pointer]
+          - row [ref=e193]:
+            - cell "Lê Thảo Chi (Mẫu) HS003 · Phụ huynh em Thảo Chi (Mẫu)" [ref=e194]:
+              - generic [ref=e195]: Lê Thảo Chi (Mẫu)
+              - generic [ref=e196]: HS003 · Phụ huynh em Thảo Chi (Mẫu)
+            - cell "Chưa tạo phiếu" [ref=e197]
+            - cell [ref=e204]:
+              - paragraph [ref=e205]: Chưa phát sinh phiếu kết quả
+            - cell [ref=e206]:
+              - button "Tạo phiếu" [ref=e207] [cursor=pointer]
+      - region "Ước tính vận hành" [ref=e212]:
+        - generic [ref=e213]:
+          - generic [ref=e214]:
+            - generic [ref=e215]: "Ước tính vận hành (minh họa, không nhắn tin thật):"
+            - generic [ref=e219]:
+              - text: Nhắc toàn bộ 1 phiếu =
+              - strong [ref=e220]: 250đ
+            - generic [aria-hidden] [ref=e221]: ·
+            - generic [ref=e222]:
+              - text: Chỉ nhắc quá hạn >72h (0 phiếu) =
+              - strong [ref=e223]: 0đ
+              - strong [ref=e224]: (tiết kiệm 100%)
+            - generic [aria-hidden] [ref=e225]: ·
+            - generic [ref=e230]:
+              - text: Tiết kiệm
+              - strong [ref=e231]: ~9 phút/đợt
+          - button "Chi tiết tính" [ref=e232] [cursor=pointer]

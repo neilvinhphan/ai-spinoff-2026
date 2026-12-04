@@ -11,6 +11,8 @@ Trước khi lập kế hoạch hay sửa code, luôn đọc `docs/TECH_SPEC.md`
 6. **Offline-first:** Luồng 4 bước MVP, kiểm duyệt Guardrail và tính năng mẫu lời nhắn phải chạy mượt 100% khi không có mạng hoặc chưa cấu hình API key server (tự động fallback về bộ mẫu cục bộ).
 
 ## 2. Thứ tự ưu tiên & Ghi đè Skills (Precedence & Overrides)
+- **UI Overhaul v2 (nhánh `polish/teacher-ux`):** Giữ tinh thần màu xanh ngọc `#1F6E65` của *Trợ lý chấm bài*, nhưng dùng nền sáng dịu `#FAF9F6`, font `Be Vietnam Pro`, hạn chế viền đậm chồng chéo (khử Box Soup), sử dụng **Focused Workspace Sidebar (`248px`)** chuyển mượt giữa Bước 3 (`v1.15.12`) và Bước 4 (`Đề 08`), mặc định `/` mở thẳng Bước 4 (`step4`).
+
 Khi có xung đột, luôn ưu tiên theo thứ tự: **File này (`AGENTS.md`) > `docs/TECH_SPEC.md` > Skills nội bộ dự án (`.agents/plugins/...`) > Skills cộng đồng (`.agents/skills/...`)**.
 
 Áp dụng có chọn lọc với 3 skills trong `.agents/skills/`:
