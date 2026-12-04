@@ -15,7 +15,7 @@ import type {
   SlipStatus,
   StudentSlip,
 } from '../types/tracker';
-import { getScoreBadgeClass, parseNumericScore } from '../utils/scoreUtils';
+import { extractScoreSummaryNote, getScoreBadgeClass, parseNumericScore } from '../utils/scoreUtils';
 import { StudentDetailModal3A } from './StudentDetailModal3A';
 
 interface Step3ResultsViewProps {
@@ -114,11 +114,11 @@ export function Step3ResultsView({
       >
         <div className="space-y-1">
           <h2 className="text-sm font-bold text-[#1E293B] sm:text-base">
-            {classRoom.name} · {batch.title}
+            Tổng hợp kết quả
           </h2>
           <p className="text-xs leading-relaxed text-slate-600 tabular-nums">
-            Đã tạo <strong>{kpi.createdTotal}/{kpi.total}</strong> phiếu · {kpi.confirmed} đã xác nhận ·{' '}
-            {kpi.createdPending} chờ xác nhận
+            <strong>{kpi.createdTotal}/{kpi.total}</strong> phiếu · {kpi.confirmed} xác nhận ·{' '}
+            {kpi.createdPending} chờ
           </p>
         </div>
 
@@ -139,7 +139,7 @@ export function Step3ResultsView({
             className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#1F6E65] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#185850] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
           >
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Theo dõi phản hồi PH</span>
+            <span>Phản hồi PH</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
@@ -153,34 +153,34 @@ export function Step3ResultsView({
         <div className="flex flex-wrap items-center gap-3 text-xs">
           <span className="inline-flex items-center gap-1.5 font-semibold text-[#1E293B]">
             <BarChart3 className="h-4 w-4 text-[#1F6E65]" aria-hidden="true" />
-            <span>Phổ điểm ({scoreStats.gradedCount}/{slips.length} bài):</span>
+            <span>Phổ điểm ({scoreStats.gradedCount}/{slips.length}):</span>
           </span>
           <span className="text-slate-600">
-            Trung bình <strong className="text-[#1F6E65]">{scoreStats.avg}/10</strong>
+            TB <strong className="text-[#1F6E65]">{scoreStats.avg}</strong>
           </span>
           <span className="text-stone-300" aria-hidden="true">
             ·
           </span>
           <span className="text-slate-600">
-            Cao nhất <strong>{scoreStats.max}</strong> · Thấp nhất <strong>{scoreStats.min}</strong>
+            Cao <strong>{scoreStats.max}</strong> · Thấp <strong>{scoreStats.min}</strong>
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium">
           <span className="rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[#047857]">
-            ≥ 8.5: {scoreStats.highCount} HS
+            ≥8.5: {scoreStats.highCount}
           </span>
           <span className="rounded-full bg-[#E6F4F1] px-2.5 py-0.5 text-[#1F6E65]">
-            7.0–8.4: {scoreStats.midCount} HS
+            7.0–8.4: {scoreStats.midCount}
           </span>
           {scoreStats.needsSupportCount > 0 ? (
             <span className="rounded-full bg-[#FFFBEB] px-2.5 py-0.5 text-[#B45309]">
-              &lt; 7.0: {scoreStats.needsSupportCount} HS
+              &lt;7.0: {scoreStats.needsSupportCount}
             </span>
           ) : null}
           {scoreStats.ungradedCount > 0 ? (
             <span className="rounded-full bg-[#F3F4F6] px-2.5 py-0.5 text-[#4B5563]">
-              Chưa tạo phiếu: {scoreStats.ungradedCount} HS
+              Chưa tạo: {scoreStats.ungradedCount}
             </span>
           ) : null}
         </div>
@@ -206,8 +206,8 @@ export function Step3ResultsView({
                   <p className="truncate text-sm font-semibold text-[#1E293B] group-hover:text-[#1F6E65]">
                     {slip.studentName}
                   </p>
-                  <p className="mt-0.5 truncate text-xs text-slate-500">
-                    {slip.studentCode} · {slip.parentName}
+                  <p className="mt-0.5 truncate text-xs text-slate-500 tabular-nums">
+                    {slip.studentCode}
                   </p>
                 </div>
 
@@ -221,7 +221,7 @@ export function Step3ResultsView({
               </div>
 
               <p className="line-clamp-2 text-xs leading-relaxed text-slate-600">
-                {slip.scoreSummary ?? 'Chưa tạo phiếu'}
+                {score !== null ? extractScoreSummaryNote(slip.scoreSummary) : 'Chưa tạo phiếu'}
               </p>
 
               <div className="flex w-full items-center justify-between gap-2 border-t border-stone-100 pt-2">
@@ -232,7 +232,7 @@ export function Step3ResultsView({
                   <span>{statusMeta.label}</span>
                 </span>
                 <span className="text-[11px] font-medium text-[#1F6E65] opacity-80 group-hover:opacity-100">
-                  Xem chi tiết →
+                  Chi tiết →
                 </span>
               </div>
             </button>

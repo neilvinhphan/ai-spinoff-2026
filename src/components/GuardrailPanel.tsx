@@ -27,17 +27,17 @@ export function GuardrailPanel({
   const guardrailRows: readonly GuardrailRowItem[] = [
     {
       key: 'noSensitiveScoreExposed',
-      label: 'Không tự động lộ điểm số nhạy cảm',
+      label: 'Không lộ điểm',
       passed: guardrail.noSensitiveScoreExposed,
     },
     {
       key: 'politeNeutralTone',
-      label: 'Giọng văn trung lập, không gây áp lực',
+      label: 'Không áp lực',
       passed: guardrail.politeNeutralTone,
     },
     {
       key: 'noRealContactInfo',
-      label: 'Không chứa SĐT, email hoặc đường dẫn thật',
+      label: 'Không SĐT/link',
       passed: guardrail.noRealContactInfo,
     },
   ];
@@ -74,27 +74,27 @@ export function GuardrailPanel({
             }`}
           >
             {!hasContent
-              ? 'Chưa có nội dung'
+              ? 'Trống'
               : passedAllGates
-                ? 'Đạt 3/3 tiêu chí'
-                : 'Cần chỉnh sửa'}
+                ? 'Đạt 3/3'
+                : 'Cần sửa'}
           </span>
         </div>
       </div>
 
-      <ul className="mt-1.5 space-y-1">
+      <ul className="mt-1.5 grid grid-cols-1 gap-1 sm:grid-cols-3">
         {guardrailRows.map((row) => {
           if (!hasContent) {
             return (
               <li
                 key={row.key}
-                className="flex items-center gap-2 rounded-lg bg-stone-50 px-2.5 py-1 text-[11px] text-slate-500"
+                className="flex items-center gap-1.5 rounded-lg bg-stone-50 px-2 py-1 text-[11px] text-slate-500"
               >
                 <Circle
                   className="h-3.5 w-3.5 shrink-0 text-slate-400"
                   aria-hidden="true"
                 />
-                <span className="font-medium">{row.label}</span>
+                <span className="truncate font-medium">{row.label}</span>
               </li>
             );
           }
@@ -102,7 +102,7 @@ export function GuardrailPanel({
           return (
             <li
               key={row.key}
-              className={`flex items-center gap-2 rounded-lg px-2.5 py-1 text-[11px] ${
+              className={`flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] ${
                 row.passed
                   ? 'bg-[#ECFDF5]/70 text-[#047857]'
                   : 'bg-[#FEF2F2] text-[#B91C1C] ring-1 ring-[#FECACA]/80'
@@ -119,7 +119,7 @@ export function GuardrailPanel({
                   aria-hidden="true"
                 />
               )}
-              <span className={row.passed ? 'font-medium' : 'font-semibold'}>
+              <span className={`truncate ${row.passed ? 'font-medium' : 'font-semibold'}`}>
                 {row.label}
               </span>
             </li>
@@ -132,7 +132,7 @@ export function GuardrailPanel({
           aria-live="polite"
           className="mt-1.5 rounded-xl bg-[#FEF2F2] p-2 text-xs text-[#B91C1C] ring-1 ring-[#FECACA]/80"
         >
-          <p className="font-semibold">Cần chỉnh sửa trước khi lưu hoặc sao chép:</p>
+          <p className="font-semibold">Cần sửa trước khi dùng:</p>
           <ul className="mt-0.5 list-disc space-y-0.5 pl-4">
             {guardrail.warnings.map((warning) => (
               <li key={warning}>{warning}</li>

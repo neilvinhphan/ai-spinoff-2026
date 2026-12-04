@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
+  ChevronDown,
   FileText,
   GraduationCap,
   Inbox,
@@ -109,10 +110,27 @@ function ClassBatchTree({
   | 'onSelectClass'
   | 'onSelectBatch'
 >) {
+  const [expandedClassIds, setExpandedClassIds] = useState<Record<string, boolean>>(() => ({
+    [activeClassId]: true,
+  }));
+
+  useEffect(() => {
+    setExpandedClassIds((prev) =>
+      prev[activeClassId] ? prev : { ...prev, [activeClassId]: true },
+    );
+  }, [activeClassId]);
+
+  const toggleClassExpand = (classId: string) => {
+    setExpandedClassIds((prev) => ({
+      ...prev,
+      [classId]: !prev[classId],
+    }));
+  };
+
   return (
     <div className="space-y-2.5">
       <p className="px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-        Danh sách lớp
+        Lớp học
       </p>
 
       <div className="space-y-2">
@@ -123,71 +141,108 @@ function ClassBatchTree({
             0,
           );
           const isClassSelected = workspaceTab === 'class' && cls.id === activeClassId;
+          const isExpanded = Boolean(expandedClassIds[cls.id]);
 
           return (
             <div key={cls.id} className="space-y-1">
-              <button
-                type="button"
-                data-testid={isMobileDrawer ? undefined : `class-tab-${cls.id}`}
-                onClick={() => {
-                  onSelectClass(cls.id);
-                  onAfterSelect?.();
-                }}
-                className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer ${
+              <div
+                className={`flex items-center gap-1 rounded-xl pr-1 transition-colors ${
                   isClassSelected
-                    ? 'bg-stone-100/90 font-semibold text-[#1E293B]'
-                    : 'font-medium text-slate-600 hover:bg-[#FAF9F6] hover:text-[#1E293B]'
+                    ? 'bg-stone-100/90 text-[#1E293B]'
+                    : 'text-slate-600 hover:bg-[#FAF9F6] hover:text-[#1E293B]'
                 }`}
               >
-                <span className="min-w-0 truncate">{cls.name}</span>
-                {classPending > 0 ? (
-                  <span className="shrink-0 rounded-full bg-[#FFFBEB] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[#B45309]">
-                    {classPending} chờ
-                  </span>
-                ) : (
-                  <span className="shrink-0 rounded-full bg-[#ECFDF5] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[#047857]">
-                    100%
-                  </span>
-                )}
-              </button>
+                <button
+                  type="button"
+                  data-testid={isMobileDrawer ? undefined : `class-tab-${cls.id}`}
+                  onClick={() => {
+                    setExpandedClassIds((prev) => ({ ...prev, [cls.id]: true }));
+                    onSelectClass(cls.id);
+                    onAfterSelect?.();
+                  }}
+                  className={`flex min-w-0 flex-1 items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer ${
+                    isClassSelected ? 'font-semibold text-[#1E293B]' : 'font-medium'
+                  }`}
+                >
+                  <span className="min-w-0 truncate">{cls.name}</span>
+                  {classPending > 0 ? (
+                    <span className="shrink-0 rounded-full bg-[#FFFBEB] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[#B45309]">
+                      {classPending} chờ
+                    </span>
+                  ) : (
+                    <span className="shrink-0 rounded-full bg-[#ECFDF5] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[#047857]">
+                      100%
+                    </span>
+                  )}
+                </button>
 
-              <div className="space-y-0.5 border-l border-stone-200/80 pl-2 ml-2">
-                {classBatches.map((batch) => {
-                  const batchKpi = batchKpiMap[batch.id];
-                  const isBatchActive =
-                    workspaceTab === 'class' && batch.id === activeBatchId;
+                <button
+                  type="button"
+                  data-testid={isMobileDrawer ? undefined : `class-toggle-${cls.id}`}
+                  onClick={() => toggleClassExpand(cls.id)}
+                  aria-expanded={isExpanded}
+                  aria-label={
+                    isExpanded
+                      ? `Thu gọn danh sách phiếu của ${cls.name}`
+                      : `Mở rộng danh sách phiếu của ${cls.name}`
+                  }
+                  title={isExpanded ? 'Thu gọn danh sách phiếu' : 'Xem các phiếu'}
+                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-stone-200/60 hover:text-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
+                >
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                      isExpanded ? 'rotate-0' : '-rotate-90'
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
 
-                  return (
-                    <button
-                      key={batch.id}
-                      type="button"
-                      data-testid={isMobileDrawer ? undefined : `batch-tab-${batch.id}`}
-                      onClick={() => {
-                        onSelectBatch(batch.id);
-                        onAfterSelect?.();
-                      }}
-                      className={`flex w-full items-start justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer ${
-                        isBatchActive
-                          ? 'bg-[#E6F4F1] text-[#1F6E65]'
-                          : 'text-slate-600 hover:bg-[#FAF9F6] hover:text-[#1E293B]'
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <p
-                          className={`truncate text-xs leading-snug ${
-                            isBatchActive ? 'font-semibold text-[#1F6E65]' : 'font-medium'
+              <div
+                className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none ${
+                  isExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                }`}
+              >
+                <div className="min-h-0 overflow-hidden">
+                  <div
+                    aria-hidden={!isExpanded}
+                    className="ml-2 space-y-0.5 border-l border-stone-200/80 pl-2 pt-0.5"
+                  >
+                    {classBatches.map((batch) => {
+                      const batchKpi = batchKpiMap[batch.id];
+                      const isBatchActive =
+                        workspaceTab === 'class' && batch.id === activeBatchId;
+
+                      return (
+                        <button
+                          key={batch.id}
+                          type="button"
+                          tabIndex={isExpanded ? undefined : -1}
+                          data-testid={isMobileDrawer ? undefined : `batch-tab-${batch.id}`}
+                          onClick={() => {
+                            onSelectBatch(batch.id);
+                            onAfterSelect?.();
+                          }}
+                          className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer ${
+                            isBatchActive
+                              ? 'bg-[#E6F4F1] text-[#1F6E65]'
+                              : 'text-slate-600 hover:bg-[#FAF9F6] hover:text-[#1E293B]'
                           }`}
                         >
-                          {batch.title}
-                        </p>
-                        <p className="mt-0.5 truncate text-[10px] tabular-nums text-slate-400">
-                          {batch.gradedAt}
-                        </p>
-                      </div>
-                      {renderBatchBadge(batchKpi)}
-                    </button>
-                  );
-                })}
+                          <p
+                            title={`${batch.title} (${batch.gradedAt})`}
+                            className={`min-w-0 truncate text-xs leading-snug ${
+                              isBatchActive ? 'font-semibold text-[#1F6E65]' : 'font-medium'
+                            }`}
+                          >
+                            {batch.title}
+                          </p>
+                          {renderBatchBadge(batchKpi)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             </div>
           );
@@ -257,7 +312,7 @@ function SidebarContent({
             >
               <span className="flex min-w-0 items-center gap-2">
                 <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">Tổng quan các lớp</span>
+                <span className="truncate">Tổng quan</span>
               </span>
               {overallKpi.createdPending > 0 ? (
                 <span className="shrink-0 rounded-full bg-[#FFFBEB] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[#B45309]">
@@ -319,19 +374,6 @@ function SidebarContent({
               onSelectClass={onSelectClass}
               onSelectBatch={onSelectBatch}
             />
-          </div>
-
-          {/* Chân sidebar: Ví & Chi phí */}
-          <div className="mt-auto pt-3">
-            <div className="rounded-xl bg-[#FAF9F6] p-3 ring-1 ring-stone-200/80">
-              <div className="flex items-center gap-2 text-xs font-semibold tabular-nums text-[#1E293B]">
-                <Wallet className="h-3.5 w-3.5 shrink-0 text-[#1F6E65]" aria-hidden="true" />
-                <span>Ví &amp; Chi phí · 17.928đ</span>
-              </div>
-              <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
-                Zalo ZNS ước tính: 250đ/tin
-              </p>
-            </div>
           </div>
         </>
       ) : (
@@ -431,7 +473,7 @@ export function FocusedSidebar({
             : 'w-[248px] border-r opacity-100'
         }`}
       >
-        <div className="sticky top-14 flex h-[calc(100vh-56px)] w-[248px] flex-col overflow-y-auto overscroll-contain">
+        <div className="sticky top-14 flex max-h-[calc(100vh-56px)] w-[248px] flex-col overflow-y-auto overscroll-contain">
           <SidebarContent
             isFocusedMode={isFocusedMode}
             classes={classes}

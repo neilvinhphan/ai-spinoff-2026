@@ -89,7 +89,7 @@ export function Branch3BCommentsView({
       >
         <div>
           <h2 className="text-sm font-bold text-[#1E293B] sm:text-base">
-            Nhận xét bài làm · {classRoom.name} ({slips.length} HS)
+            Nhận xét · {slips.length} HS
           </h2>
         </div>
 
@@ -102,7 +102,7 @@ export function Branch3BCommentsView({
               className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#1F6E65]/40 bg-white px-3 py-1.5 text-xs font-semibold text-[#1F6E65] transition-colors hover:bg-[#1F6E65]/5 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
             >
               <FilePlus2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>+ Tạo tất cả phiếu chưa tạo ({notCreatedCount})</span>
+              <span>Tạo {notCreatedCount} phiếu</span>
             </button>
           ) : null}
 
@@ -134,15 +134,12 @@ export function Branch3BCommentsView({
         <span className="inline-flex items-center gap-1.5 font-medium text-[#1E293B]">
           <Wallet className="h-3.5 w-3.5 text-[#1F6E65]" aria-hidden="true" />
           <span>
-            Chi phí Teacher X ước tính:{' '}
+            Teacher X:{' '}
             <strong className="text-[#1F6E65]">
-              {VND_FORMATTER.format(TEACHER_X_UNIT_COST_VND)}đ/bài × {slips.length} HS ={' '}
+              {VND_FORMATTER.format(TEACHER_X_UNIT_COST_VND)}đ × {slips.length} ={' '}
               {VND_FORMATTER.format(estimatedTotalCostVnd)}đ
             </strong>
           </span>
-        </span>
-        <span className="text-[11px] text-slate-500">
-          Số dư ví: 17.928đ
         </span>
       </div>
 
@@ -165,8 +162,8 @@ export function Branch3BCommentsView({
                     <h3 className="truncate text-sm font-semibold text-[#1E293B]">
                       {slip.studentName}
                     </h3>
-                    <p className="mt-0.5 truncate text-xs text-slate-500">
-                      {slip.studentCode} · {slip.parentName}
+                    <p className="mt-0.5 truncate text-xs text-slate-500 tabular-nums">
+                      {slip.studentCode}
                     </p>
                   </div>
 
@@ -200,7 +197,7 @@ export function Branch3BCommentsView({
                     className="inline-flex min-h-[32px] items-center gap-1.5 rounded-xl border border-[#1F6E65]/40 bg-white px-3 py-1 text-xs font-semibold text-[#1F6E65] transition-colors hover:bg-[#1F6E65]/5 cursor-pointer"
                   >
                     <FilePlus2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>+ Tạo phiếu</span>
+                    <span>Tạo phiếu</span>
                   </button>
                 ) : null}
 

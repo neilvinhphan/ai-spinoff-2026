@@ -25,6 +25,7 @@ import {
   computeKpiForSlips,
   getBatchById,
   useTrackerStore,
+  ZNS_UNIT_COST_VND,
 } from './hooks/useTrackerStore';
 import type {
   FilterStatus,
@@ -39,6 +40,8 @@ type ReminderDrawerState =
   | { mode: 'closed' }
   | { mode: 'single'; slipId: string }
   | { mode: 'batch'; slipIds: string[]; batchId: string };
+
+const VND_FORMATTER = new Intl.NumberFormat('vi-VN');
 
 function getInitialActiveView(slips: readonly StudentSlip[]): ActiveView {
   if (typeof window === 'undefined') return { mode: 'teacher' };
@@ -100,6 +103,8 @@ export default function App() {
     confirmSlip,
     logReminder,
     logBatchReminder,
+    triggerSystemReminder,
+    triggerBatchSystemReminder,
     resetMockData,
   } = useTrackerStore();
 
@@ -164,7 +169,7 @@ export default function App() {
     if (!toastMessage) return;
     const timer = window.setTimeout(() => {
       setToastMessage(null);
-    }, 3000);
+    }, 3800);
     return () => window.clearTimeout(timer);
   }, [toastMessage]);
 
@@ -328,12 +333,38 @@ export default function App() {
   };
 
   const handleOpenBatchReminder = () => {
-    if (validSelectedIds.length === 0) return;
+    const firstRoundIds = validSelectedIds.filter((id) => {
+      const slip = getSlipById(id);
+      return slip?.status === 'CREATED_PENDING' && slip.reminderCount === 0;
+    });
+    if (firstRoundIds.length === 0) return;
     setReminderDrawer({
       mode: 'batch',
-      slipIds: validSelectedIds,
+      slipIds: firstRoundIds,
       batchId: activeBatch.id,
     });
+  };
+
+  const handleTriggerSystemReminder = (slip: StudentSlip) => {
+    if (slip.status !== 'CREATED_PENDING') return;
+    const nextRound = slip.reminderCount + 1;
+    triggerSystemReminder(slip.id);
+    const baseToast = `Đã phát thông báo hệ thống lần ${nextRound} cho PH em ${slip.studentName} · Ước tính ZNS ${VND_FORMATTER.format(ZNS_UNIT_COST_VND)}đ (mô phỏng)`;
+    setToastMessage(
+      nextRound >= 4
+        ? `${baseToast} · Gợi ý: có thể trao đổi trực tiếp nếu cần`
+        : baseToast,
+    );
+  };
+
+  const handleTriggerBatchSystemReminder = () => {
+    const count = validSelectedIds.length;
+    if (count === 0) return;
+    triggerBatchSystemReminder(validSelectedIds);
+    setSelectedSlipIds([]);
+    setToastMessage(
+      `Đã phát thông báo hệ thống cho ${count} phiếu chờ · Ước tính ZNS ${VND_FORMATTER.format(count * ZNS_UNIT_COST_VND)}đ (mô phỏng)`,
+    );
   };
 
   const handleConfirmSlip = (studentId: string, parentMessage: string) => {
@@ -529,10 +560,10 @@ export default function App() {
                   className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-[#1E293B] ring-1 ring-stone-200/80 shadow-xs transition-colors hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
                 >
                   <ArrowLeft className="h-3.5 w-3.5 text-[#1F6E65]" aria-hidden="true" />
-                  <span>Quay lại {activeClass.name}</span>
+                  <span>{activeClass.name}</span>
                 </button>
                 <p className="text-xs font-medium text-slate-500">
-                  Tổng quan tiến độ xác nhận toàn bộ các lớp
+                  Tiến độ xác nhận các lớp
                 </p>
               </div>
 
@@ -564,47 +595,35 @@ export default function App() {
                       ·
                     </span>
                     <span className="tabular-nums">
-                      Môn {activeBatch.subject} · {activeBatch.gradedAt}
+                      {!activeBatch.title.toLowerCase().includes(activeBatch.subject.toLowerCase())
+                        ? `${activeBatch.subject} · `
+                        : ''}
+                      {activeBatch.gradedAt}
                     </span>
 
-                    <div className="relative">
-                      <select
-                        id="batch-selector"
-                        data-testid="batch-selector"
-                        aria-label="Chọn đợt chấm"
-                        value={activeBatch.id}
-                        onChange={(e) => handleSelectBatchFromSidebar(e.target.value)}
-                        className="min-h-[28px] max-w-[230px] appearance-none truncate rounded-lg bg-[#FAF9F6] py-0.5 pl-2.5 pr-7 text-xs font-medium text-[#1E293B] ring-1 ring-stone-200/80 transition-colors hover:ring-stone-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
-                      >
-                        {classBatches.map((batch) => (
-                          <option key={batch.id} value={batch.id}>
-                            {batch.title} ({batch.gradedAt})
-                          </option>
-                        ))}
-                      </select>
-                      <ChevronDown
-                        className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
-                        aria-hidden="true"
-                      />
-                    </div>
+                    {classBatches.length > 1 ? (
+                      <div className="relative">
+                        <select
+                          id="batch-selector"
+                          data-testid="batch-selector"
+                          aria-label="Chọn đợt chấm"
+                          value={activeBatch.id}
+                          onChange={(e) => handleSelectBatchFromSidebar(e.target.value)}
+                          className="min-h-[28px] max-w-[230px] appearance-none truncate rounded-lg bg-[#FAF9F6] py-0.5 pl-2.5 pr-7 text-xs font-medium text-[#1E293B] ring-1 ring-stone-200/80 transition-colors hover:ring-stone-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
+                        >
+                          {classBatches.map((batch) => (
+                            <option key={batch.id} value={batch.id}>
+                              {batch.title}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown
+                          className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                          aria-hidden="true"
+                        />
+                      </div>
+                    ) : null}
                   </div>
-
-                  <button
-                    type="button"
-                    data-testid="branch-3b-btn"
-                    onClick={() => {
-                      setSplitSlipId(null);
-                      setBatchSubView('branch3b');
-                    }}
-                    className={`inline-flex min-h-[28px] items-center gap-1.5 rounded-xl px-2.5 py-0.5 text-xs font-semibold transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B45309]/35 cursor-pointer ${
-                      batchSubView === 'branch3b'
-                        ? 'bg-[#D97706] text-white shadow-xs'
-                        : 'bg-[#FFFBEB] text-[#B45309] ring-1 ring-[#FDE68A] hover:bg-amber-100/70'
-                    }`}
-                  >
-                    <MessageSquareQuote className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>Nhận xét</span>
-                  </button>
                 </div>
 
                 <div className="mt-1.5 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
@@ -612,58 +631,77 @@ export default function App() {
                     {activeBatch.title}
                   </h1>
 
-                  {/* Thanh 4 bước segmented pill */}
-                  <nav
-                    aria-label="Tiến trình quy trình Trợ lý chấm bài"
-                    data-testid="workflow-context-bar"
-                    className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-stone-100/90 p-0.5"
-                  >
-                    <span className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-medium text-[#047857]">
-                      <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>Đề bài</span>
-                    </span>
-                    <span className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-medium text-[#047857]">
-                      <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>Chấm bài</span>
-                    </span>
+                  {/* Thanh 4 bước segmented pill + nút Nhận xét */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <nav
+                      aria-label="Tiến trình quy trình Trợ lý chấm bài"
+                      data-testid="workflow-context-bar"
+                      className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-stone-100/90 p-0.5"
+                    >
+                      <span className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-medium text-[#047857]">
+                        <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>Đề bài</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-medium text-[#047857]">
+                        <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>Chấm bài</span>
+                      </span>
+
+                      <button
+                        type="button"
+                        data-testid="step-pill-step3"
+                        aria-current={batchSubView === 'step3' ? 'step' : undefined}
+                        onClick={() => {
+                          setSplitSlipId(null);
+                          setBatchSubView('step3');
+                        }}
+                        className={`inline-flex min-h-[28px] items-center rounded-lg px-2.5 py-0.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer ${
+                          batchSubView === 'step3'
+                            ? 'bg-white font-semibold text-[#1F6E65] shadow-xs'
+                            : 'font-medium text-slate-600 hover:text-[#1E293B]'
+                        }`}
+                      >
+                        Kết quả
+                      </button>
+
+                      <button
+                        type="button"
+                        data-testid="step-pill-step4"
+                        aria-current={batchSubView === 'step4' ? 'step' : undefined}
+                        onClick={() => setBatchSubView('step4')}
+                        className={`inline-flex min-h-[28px] items-center gap-1.5 rounded-lg px-2.5 py-0.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer ${
+                          batchSubView === 'step4'
+                            ? 'bg-[#1F6E65] font-semibold text-white shadow-xs'
+                            : 'font-medium text-slate-600 hover:text-[#1E293B]'
+                        }`}
+                      >
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            batchSubView === 'step4' ? 'bg-emerald-200' : 'bg-[#1F6E65]'
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <span>Phản hồi PH</span>
+                      </button>
+                    </nav>
 
                     <button
                       type="button"
-                      data-testid="step-pill-step3"
-                      aria-current={batchSubView === 'step3' ? 'step' : undefined}
+                      data-testid="branch-3b-btn"
                       onClick={() => {
                         setSplitSlipId(null);
-                        setBatchSubView('step3');
+                        setBatchSubView('branch3b');
                       }}
-                      className={`inline-flex min-h-[28px] items-center rounded-lg px-2.5 py-0.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer ${
-                        batchSubView === 'step3'
-                          ? 'bg-white font-semibold text-[#1F6E65] shadow-xs'
-                          : 'font-medium text-slate-600 hover:text-[#1E293B]'
+                      className={`inline-flex min-h-[30px] items-center gap-1.5 rounded-xl px-2.5 py-0.5 text-xs font-semibold transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B45309]/35 cursor-pointer ${
+                        batchSubView === 'branch3b'
+                          ? 'bg-[#D97706] text-white shadow-xs'
+                          : 'bg-[#FFFBEB] text-[#B45309] ring-1 ring-[#FDE68A] hover:bg-amber-100/70'
                       }`}
                     >
-                      Kết quả
+                      <MessageSquareQuote className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>Nhận xét</span>
                     </button>
-
-                    <button
-                      type="button"
-                      data-testid="step-pill-step4"
-                      aria-current={batchSubView === 'step4' ? 'step' : undefined}
-                      onClick={() => setBatchSubView('step4')}
-                      className={`inline-flex min-h-[28px] items-center gap-1.5 rounded-lg px-2.5 py-0.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer ${
-                        batchSubView === 'step4'
-                          ? 'bg-[#1F6E65] font-semibold text-white shadow-xs'
-                          : 'font-medium text-slate-600 hover:text-[#1E293B]'
-                      }`}
-                    >
-                      <span
-                        className={`h-1.5 w-1.5 rounded-full ${
-                          batchSubView === 'step4' ? 'bg-emerald-200' : 'bg-[#1F6E65]'
-                        }`}
-                        aria-hidden="true"
-                      />
-                      <span>Phản hồi PH</span>
-                    </button>
-                  </nav>
+                  </div>
                 </div>
               </section>
 
@@ -729,6 +767,8 @@ export default function App() {
                       onOpenReminderDrawer={(slip) =>
                         setReminderDrawer({ mode: 'single', slipId: slip.id })
                       }
+                      onTriggerSystemReminder={handleTriggerSystemReminder}
+                      onTriggerBatchSystemReminder={handleTriggerBatchSystemReminder}
                       onViewMessage={(slip) => setViewingMessageSlip(slip)}
                       onResetFilters={() => {
                         setFilterStatus('ALL');
@@ -807,10 +847,10 @@ export default function App() {
             <div className="flex items-start justify-between gap-3 border-b border-stone-100 pb-3">
               <div>
                 <h3 id="message-modal-title" className="text-base font-bold text-[#1E293B]">
-                  Lời nhắn của phụ huynh
+                  Lời nhắn PH
                 </h3>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  {viewingMessageSlip.studentName} · {viewingMessageSlip.parentName}
+                  {viewingMessageSlip.studentName} · {viewingMessageSlip.studentCode}
                 </p>
               </div>
               <button
@@ -831,7 +871,7 @@ export default function App() {
               </p>
               {viewingMessageSlip.confirmedAt ? (
                 <p className="mt-2 text-xs font-medium tabular-nums text-[#047857]">
-                  Thời điểm xác nhận: {viewingMessageSlip.confirmedAt}
+                  Xác nhận: {viewingMessageSlip.confirmedAt}
                 </p>
               ) : null}
             </div>
@@ -854,6 +894,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
+          data-testid="app-toast"
           className="animate-toast-up fixed inset-x-4 bottom-4 z-50 flex items-center gap-2 rounded-xl bg-[#1F6E65] px-4 py-2.5 text-sm font-medium text-white shadow-lg sm:left-auto sm:right-4 sm:max-w-md"
         >
           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-200" aria-hidden="true" />

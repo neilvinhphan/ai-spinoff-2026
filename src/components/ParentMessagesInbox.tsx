@@ -122,10 +122,10 @@ export function ParentMessagesInbox({
           </div>
           <div>
             <h1 className="text-base font-bold tracking-tight text-[#1E293B] sm:text-lg">
-              Lời nhắn từ Phụ huynh
+              Lời nhắn PH
             </h1>
             <p className="text-xs text-slate-500 tabular-nums">
-              Tổng hợp {messageSlips.length} lời nhắn đã xác nhận ·{' '}
+              {messageSlips.length} lời nhắn ·{' '}
               <strong className="font-semibold text-[#B45309]">
                 {unrepliedCount} chưa phản hồi
               </strong>
@@ -159,7 +159,7 @@ export function ParentMessagesInbox({
                   autoComplete="off"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Tìm tên HS, lớp hoặc nội dung…"
+                  placeholder="Tìm HS, lớp, nội dung…"
                   aria-label="Tìm kiếm lời nhắn phụ huynh"
                   className="min-h-[34px] w-full rounded-xl bg-[#FAF9F6] py-1 pl-8 pr-7 text-xs text-slate-900 ring-1 ring-stone-200/80 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F6E65]/35"
                 />
@@ -245,7 +245,7 @@ export function ParentMessagesInbox({
                         {isReplied ? (
                           <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-semibold text-[#047857] ring-1 ring-[#A7F3D0]/80">
                             <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
-                            <span>Đã cảm ơn</span>
+                            <span>Đã phản hồi</span>
                           </span>
                         ) : (
                           <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FFFBEB] px-2 py-0.5 text-[10px] font-semibold text-[#B45309] ring-1 ring-[#FDE68A]/90">
@@ -261,7 +261,7 @@ export function ParentMessagesInbox({
 
                       {slip.confirmedAt ? (
                         <p className="mt-1 text-[10px] tabular-nums text-slate-400">
-                          Xác nhận lúc {slip.confirmedAt}
+                          {slip.confirmedAt}
                         </p>
                       ) : null}
                     </button>
@@ -301,7 +301,7 @@ export function ParentMessagesInbox({
                       {hasThankYouReply(activeSlip) ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#047857] ring-1 ring-[#A7F3D0]/80">
                           <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                          <span>Đã cảm ơn</span>
+                          <span>Đã phản hồi</span>
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-full bg-[#FFFBEB] px-2.5 py-0.5 text-[11px] font-semibold text-[#B45309] ring-1 ring-[#FDE68A]/90">
@@ -312,9 +312,8 @@ export function ParentMessagesInbox({
                     </div>
 
                     <p className="text-xs text-slate-500">
-                      {activeSlip.parentName} · {activeClassRoom?.name ?? activeSlip.classId} ·{' '}
-                      {activeBatch?.title}
-                      {activeSlip.confirmedAt ? ` · Xác nhận ${activeSlip.confirmedAt}` : ''}
+                      {activeClassRoom?.name ?? activeSlip.classId} · {activeBatch?.title}
+                      {activeSlip.confirmedAt ? ` · ${activeSlip.confirmedAt}` : ''}
                     </p>
                   </div>
                 </div>
@@ -324,7 +323,7 @@ export function ParentMessagesInbox({
                   <div>
                     <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                       <FileText className="h-3.5 w-3.5 text-[#1F6E65]" aria-hidden="true" />
-                      <span>Kết quả phiếu</span>
+                      <span>Kết quả</span>
                     </p>
                     <p className="mt-1 text-xs font-semibold text-[#1F6E65]">
                       {activeSlip.scoreSummary ?? '8.0/10 – Đạt yêu cầu kiến thức trọng tâm'}
@@ -332,7 +331,7 @@ export function ParentMessagesInbox({
                   </div>
                   <div>
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                      Nhận xét giáo viên
+                      Nhận xét GV
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-slate-700">
                       {activeSlip.teacherNote ?? 'Không có ghi chú thêm.'}
@@ -344,7 +343,7 @@ export function ParentMessagesInbox({
                 <div className="rounded-2xl bg-[#ECFDF5]/80 p-4 ring-1 ring-[#A7F3D0]/80">
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-[#047857]">
                     <MessageSquareQuote className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>Lời nhắn phụ huynh</span>
+                    <span>Lời nhắn PH</span>
                   </div>
                   <p className="mt-1.5 text-sm leading-relaxed text-[#1E293B]">
                     “{activeSlip.parentMessage}”
@@ -355,7 +354,7 @@ export function ParentMessagesInbox({
                 {activeThankYouLogs.length > 0 ? (
                   <div className="space-y-2">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                      Phản hồi giáo viên đã lưu ({activeThankYouLogs.length})
+                      Đã phản hồi ({activeThankYouLogs.length})
                     </p>
                     <div className="space-y-2">
                       {activeThankYouLogs.map((log, idx) => (
@@ -365,7 +364,7 @@ export function ParentMessagesInbox({
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-semibold text-[#047857]">
-                              Lời cảm ơn giáo viên
+                              Giáo viên
                             </span>
                             <span className="font-mono text-[11px] tabular-nums text-slate-400">
                               {log.timestamp}
@@ -389,7 +388,7 @@ export function ParentMessagesInbox({
                     className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#E6E2D6] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1E293B] transition-colors hover:bg-[#FAF9F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
                   >
                     <ExternalLink className="h-3.5 w-3.5 text-[#1F6E65]" aria-hidden="true" />
-                    <span>Xem phiếu PH</span>
+                    <span>Phiếu PH</span>
                   </button>
 
                   <button
@@ -399,7 +398,7 @@ export function ParentMessagesInbox({
                     className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#1F6E65] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#185850] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
                   >
                     <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>Phản hồi / Cảm ơn (AI)</span>
+                    <span>Phản hồi (AI)</span>
                   </button>
                 </div>
               </div>

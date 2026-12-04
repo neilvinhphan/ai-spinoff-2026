@@ -6,6 +6,7 @@ import {
   MOCK_BATCHES,
   MOCK_CLASSES,
 } from '../data/mockData';
+import { buildSystemReminderMessage } from '../data/messageTemplates';
 import type {
   ClassKpiSummary,
   ClassRoom,
@@ -16,6 +17,7 @@ import type {
   OperationalImpact,
   ReminderLogItem,
   ReminderScenario,
+  ReminderSenderType,
   SlipStatus,
   StudentSlip,
   ZnsEstimate,
@@ -48,6 +50,10 @@ const VALID_SCENARIOS: ReadonlySet<ReminderScenario> = new Set([
   'REMIND_1',
   'REMIND_2',
   'THANK_YOU',
+]);
+const VALID_SENDER_TYPES: ReadonlySet<ReminderSenderType> = new Set([
+  'teacher',
+  'system',
 ]);
 const VALID_CLASS_IDS: ReadonlySet<string> = new Set(
   MOCK_CLASSES.map((cls) => cls.id),
@@ -170,6 +176,13 @@ function isValidReminderLogItem(item: unknown): item is ReminderLogItem {
     candidate.scenario !== undefined &&
     (typeof candidate.scenario !== 'string' ||
       !VALID_SCENARIOS.has(candidate.scenario as ReminderScenario))
+  ) {
+    return false;
+  }
+  if (
+    candidate.senderType !== undefined &&
+    (typeof candidate.senderType !== 'string' ||
+      !VALID_SENDER_TYPES.has(candidate.senderType as ReminderSenderType))
   ) {
     return false;
   }
@@ -319,6 +332,7 @@ export interface LogReminderInput {
   message: string;
   scenario: ReminderScenario;
   tone: MessageTone;
+  senderType?: ReminderSenderType;
 }
 
 function getInitialSelectionFromUrl(slips: readonly StudentSlip[]): {
@@ -526,6 +540,7 @@ export function useTrackerStore() {
       const now = formatTimestamp();
       const rawMsg = payload?.message.trim() ?? '';
       const preview = rawMsg.length > 60 ? `${rawMsg.slice(0, 60)}…` : rawMsg;
+      const senderType: ReminderSenderType = payload?.senderType ?? 'teacher';
 
       setSlips((prev) => {
         const next = prev.map((slip) => {
@@ -537,6 +552,7 @@ export function useTrackerStore() {
               timestamp: now,
               tone: payload.tone,
               scenario: 'THANK_YOU',
+              senderType,
               preview,
               message: rawMsg || undefined,
             };
@@ -553,6 +569,7 @@ export function useTrackerStore() {
             timestamp: now,
             tone: payload?.tone ?? 'neutral',
             scenario: payload?.scenario ?? (nextRound >= 2 ? 'REMIND_2' : 'REMIND_1'),
+            senderType,
             preview,
             message: rawMsg || undefined,
           };
@@ -578,6 +595,7 @@ export function useTrackerStore() {
       const now = formatTimestamp();
       const rawMsg = payload.message.trim();
       const preview = rawMsg.length > 60 ? `${rawMsg.slice(0, 60)}…` : rawMsg;
+      const senderType: ReminderSenderType = payload.senderType ?? 'teacher';
 
       setSlips((prev) => {
         let changed = false;
@@ -595,8 +613,94 @@ export function useTrackerStore() {
                   ? 'REMIND_2'
                   : 'REMIND_1'
                 : payload.scenario,
+            senderType,
             preview,
             message: rawMsg || undefined,
+          };
+          return {
+            ...slip,
+            reminderCount: nextRound,
+            lastRemindedAt: now,
+            reminderLogs: [...slip.reminderLogs, reminderLog],
+          };
+        });
+        if (changed) {
+          persistAndBroadcast(next, 'SLIPS_UPDATED');
+        }
+        return changed ? next : prev;
+      });
+    },
+    [persistAndBroadcast],
+  );
+
+  const triggerSystemReminder = useCallback(
+    (slipId: string) => {
+      const now = formatTimestamp();
+      setSlips((prev) => {
+        let changed = false;
+        const next = prev.map((slip) => {
+          if (slip.id !== slipId || slip.status !== 'CREATED_PENDING') return slip;
+          changed = true;
+          const nextRound = slip.reminderCount + 1;
+          const batchTitle = getBatchById(slip.batchId).title;
+          const message = buildSystemReminderMessage(
+            slip.studentName,
+            batchTitle,
+            nextRound,
+          );
+          const preview = message.length > 60 ? `${message.slice(0, 60)}…` : message;
+          const reminderLog: ReminderLogItem = {
+            round: nextRound,
+            timestamp: now,
+            tone: 'neutral',
+            scenario: 'REMIND_2',
+            senderType: 'system',
+            preview,
+            message,
+          };
+          return {
+            ...slip,
+            reminderCount: nextRound,
+            lastRemindedAt: now,
+            reminderLogs: [...slip.reminderLogs, reminderLog],
+          };
+        });
+        if (changed) {
+          persistAndBroadcast(next, 'SLIPS_UPDATED');
+        }
+        return changed ? next : prev;
+      });
+    },
+    [persistAndBroadcast],
+  );
+
+  const triggerBatchSystemReminder = useCallback(
+    (slipIds: string[]) => {
+      if (slipIds.length === 0) return;
+      const idSet = new Set(slipIds);
+      const now = formatTimestamp();
+
+      setSlips((prev) => {
+        let changed = false;
+        const next = prev.map((slip) => {
+          if (!idSet.has(slip.id) || slip.status !== 'CREATED_PENDING') return slip;
+          changed = true;
+          const nextRound = slip.reminderCount + 1;
+          const batchTitle = getBatchById(slip.batchId).title;
+          const message = buildSystemReminderMessage(
+            slip.studentName,
+            batchTitle,
+            nextRound,
+          );
+          const preview = message.length > 60 ? `${message.slice(0, 60)}…` : message;
+          const reminderLog: ReminderLogItem = {
+            round: nextRound,
+            timestamp: now,
+            tone: 'neutral',
+            scenario: 'REMIND_2',
+            senderType: 'system',
+            preview,
+            message,
           };
           return {
             ...slip,
@@ -768,6 +872,8 @@ export function useTrackerStore() {
     confirmSlip,
     logReminder,
     logBatchReminder,
+    triggerSystemReminder,
+    triggerBatchSystemReminder,
     resetMockData,
   };
 }

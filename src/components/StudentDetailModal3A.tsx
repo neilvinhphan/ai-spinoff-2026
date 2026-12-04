@@ -8,7 +8,7 @@ import {
   X,
 } from 'lucide-react';
 import type { ClassRoom, GradingBatch, SlipStatus, StudentSlip } from '../types/tracker';
-import { getScoreBadgeClass, parseNumericScore } from '../utils/scoreUtils';
+import { extractScoreSummaryNote, getScoreBadgeClass, parseNumericScore } from '../utils/scoreUtils';
 
 interface StudentDetailModal3AProps {
   slip: StudentSlip | null;
@@ -122,8 +122,8 @@ export function StudentDetailModal3A({
             <h3 id="modal-3a-title" className="mt-0.5 truncate text-base font-bold text-[#1E293B]">
               {slip.studentName}
             </h3>
-            <p className="mt-0.5 text-xs text-slate-500">
-              {slip.studentCode} · {slip.parentName}
+            <p className="mt-0.5 text-xs text-slate-500 tabular-nums">
+              {slip.studentCode}
             </p>
           </div>
 
@@ -148,7 +148,9 @@ export function StudentDetailModal3A({
                 {numericScore !== null ? `${numericScore.toFixed(1)}/10` : 'Chưa có điểm'}
               </span>
               <span className="text-xs font-medium text-slate-600">
-                {slip.scoreSummary ?? 'Chưa tạo phiếu từ bảng kết quả'}
+                {numericScore !== null
+                  ? extractScoreSummaryNote(slip.scoreSummary)
+                  : 'Chưa tạo phiếu'}
               </span>
             </div>
 
@@ -162,7 +164,7 @@ export function StudentDetailModal3A({
 
           <div className="rounded-xl bg-white p-3.5 ring-1 ring-[#E6E2D6]/75">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-              Lời phê / Nhận xét bài làm
+              Nhận xét GV
             </p>
             <p className="mt-1.5 text-sm leading-relaxed text-[#1E293B]">
               {slip.teacherNote ??
@@ -194,7 +196,7 @@ export function StudentDetailModal3A({
               }}
               className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-[#1F6E65] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#185850] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
             >
-              <span>Theo dõi phản hồi PH</span>
+              <span>Phản hồi PH</span>
               <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             </button>
           </div>

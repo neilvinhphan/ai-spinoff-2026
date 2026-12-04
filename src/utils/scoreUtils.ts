@@ -1,4 +1,5 @@
 const SCORE_OUT_OF_10_REGEX = /(\d+(?:[.,]\d+)?)\s*\/\s*10/;
+const LEADING_SCORE_PREFIX_REGEX = /^\s*\d+(?:[.,]\d+)?\s*\/\s*10\s*(?:[–—\-:]\s*)?/;
 
 /**
  * Trích xuất điểm số trên thang 10 từ chuỗi scoreSummary (VD: "8.5/10 – ..." -> 8.5)
@@ -11,6 +12,17 @@ export function parseNumericScore(scoreSummary?: string): number | null {
   const parsed = Number.parseFloat(match[1].replace(',', '.'));
   if (!Number.isFinite(parsed)) return null;
   return parsed;
+}
+
+/**
+ * Tách phần mô tả từ scoreSummary (loại bỏ tiền tố điểm X/10 ở đầu)
+ * để tránh lặp lại số điểm khi đã hiển thị badge điểm riêng.
+ */
+export function extractScoreSummaryNote(scoreSummary?: string): string {
+  const trimmed = scoreSummary?.trim() ?? '';
+  if (!trimmed) return '';
+  const stripped = trimmed.replace(LEADING_SCORE_PREFIX_REGEX, '').trim();
+  return stripped || trimmed;
 }
 
 export function getScoreBadgeClass(score: number | null): string {

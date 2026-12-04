@@ -11,7 +11,6 @@ import {
   X,
 } from 'lucide-react';
 import {
-  getDefaultScenarioForSlip,
   getTemplateByScenarioAndTone,
   renderBatchMessageTemplate,
   renderMessageTemplate,
@@ -52,6 +51,9 @@ export interface ReminderDrawerProps {
 }
 
 const VND_FORMATTER = new Intl.NumberFormat('vi-VN');
+const DRAWER_SCENARIO_OPTIONS = SCENARIO_OPTIONS.filter(
+  (option) => option.value !== 'REMIND_2',
+);
 
 interface StatusBadgeStyle {
   label: string;
@@ -140,8 +142,7 @@ export function ReminderDrawer({
     }
 
     if (isBatchMode && batchSlips && batchSlips.length > 0) {
-      const allRemindedOnce = batchSlips.every((s) => s.reminderCount >= 1);
-      const defaultScenario: ReminderScenario = allRemindedOnce ? 'REMIND_2' : 'REMIND_1';
+      const defaultScenario: ReminderScenario = 'REMIND_1';
       const defaultTone: MessageTone = 'neutral';
 
       setScenario(defaultScenario);
@@ -155,7 +156,8 @@ export function ReminderDrawer({
       return;
     }
 
-    const defaultScenario = getDefaultScenarioForSlip(slip);
+    const defaultScenario: ReminderScenario =
+      slip.status === 'CONFIRMED' ? 'THANK_YOU' : 'REMIND_1';
     const defaultTone: MessageTone = 'neutral';
     const template = getTemplateByScenarioAndTone(defaultScenario, defaultTone);
 
@@ -376,10 +378,10 @@ export function ReminderDrawer({
   };
 
   const primaryActionLabel = isBatchMode
-    ? `Lưu lời nhắc cho ${batchCount} PH`
+    ? `Lưu nhắc (${batchCount} PH)`
     : scenario === 'THANK_YOU' && slip?.status === 'CONFIRMED'
       ? 'Lưu phản hồi'
-      : `Lưu lời nhắc lần ${nextReminderCount}`;
+      : `Lưu nhắc lần ${nextReminderCount}`;
 
   const aiTraceBadgeText = refineMeta
     ? refineMeta.source === 'ai-api'
@@ -420,8 +422,8 @@ export function ReminderDrawer({
                 className="truncate text-sm font-semibold text-slate-900 sm:text-[15px]"
               >
                 {isBatchMode
-                  ? `Nhắc hàng loạt · ${batchCount} phụ huynh`
-                  : `Nhắn phụ huynh · ${slip?.studentName ?? ''}`}
+                  ? `Nhắc ${batchCount} phụ huynh`
+                  : `Nhắn · ${slip?.studentName ?? ''}`}
               </h2>
             </div>
             <button
@@ -445,15 +447,14 @@ export function ReminderDrawer({
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs font-semibold text-[#1F6E65] tabular-nums">
-                  Đang soạn nhắc chung cho {batchCount} phụ huynh · Ước tính ZNS:{' '}
-                  {VND_FORMATTER.format(batchCount * 250)}đ
+                  {batchCount} phụ huynh · ZNS ~{VND_FORMATTER.format(batchCount * 250)}đ
                 </p>
                 <span className="inline-flex shrink-0 items-center rounded-full bg-[#FFFBEB] px-2.5 py-0.5 text-[11px] font-medium text-[#B45309]">
                   Chờ xác nhận
                 </span>
               </div>
               <p className="mt-0.5 truncate text-[11px] text-slate-500">
-                {batch.title} ({batch.gradedAt})
+                {batch.title}
               </p>
               <div className="mt-1.5 flex max-h-16 flex-wrap gap-1 overflow-y-auto">
                 {activeBatchSlips.map((item) => (
@@ -469,23 +470,18 @@ export function ReminderDrawer({
           ) : slip ? (
             <section className="rounded-2xl border border-[#E6E2D6]/75 bg-white p-2.5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-sm font-semibold text-slate-900">
-                      {slip.studentName}
-                    </span>
-                    <span className="rounded-md bg-stone-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-500">
-                      {slip.studentCode}
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-[11px] tabular-nums text-slate-500">
-                      <Clock className="h-3 w-3 text-[#1F6E65]" aria-hidden="true" />
-                      Đã nhắc: <strong className="text-slate-900">{slip.reminderCount}</strong>
-                      {slip.lastRemindedAt ? ` (${slip.lastRemindedAt})` : ''}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 truncate text-[11px] text-slate-500">
-                    {slip.parentName} · {batch.title} ({batch.gradedAt})
-                  </p>
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                  <span className="rounded-md bg-stone-100 px-1.5 py-0.5 font-semibold text-slate-700">
+                    {slip.studentCode}
+                  </span>
+                  <span className="truncate">{batch.title}</span>
+                  <span className="text-stone-300" aria-hidden="true">
+                    ·
+                  </span>
+                  <span className="inline-flex items-center gap-1 tabular-nums">
+                    <Clock className="h-3 w-3 text-[#1F6E65]" aria-hidden="true" />
+                    Nhắc <strong className="text-slate-900">{slip.reminderCount}×</strong>
+                  </span>
                 </div>
                 <span
                   className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${statusBadge.className}`}
@@ -502,7 +498,7 @@ export function ReminderDrawer({
                   <MessageSquareQuote className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <div className="min-w-0">
                     <span className="font-semibold">
-                      Lời nhắn phụ huynh:
+                      Lời nhắn PH:
                     </span>
                     <p className="mt-0.5 line-clamp-2 text-slate-900">“{parentMessageQuote}”</p>
                   </div>
@@ -513,8 +509,8 @@ export function ReminderDrawer({
 
           {/* Kịch bản, Giọng văn & Tinh chỉnh AI */}
           <section className="space-y-2 rounded-2xl border border-[#E6E2D6]/75 bg-white p-2.5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
-            <div className="grid grid-cols-3 gap-1 rounded-xl bg-stone-100 p-0.5">
-              {SCENARIO_OPTIONS.map((option) => {
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-0.5">
+              {DRAWER_SCENARIO_OPTIONS.map((option) => {
                 const active = scenario === option.value;
                 const disabled = isScenarioDisabled(option.value);
                 const disabledTitle = disabled
@@ -575,7 +571,7 @@ export function ReminderDrawer({
                 htmlFor={teacherNoteId}
                 className="shrink-0 text-[11px] font-medium text-slate-500"
               >
-                Ghi chú thêm cho AI
+                Ghi chú AI
               </label>
               <input
                 id={teacherNoteId}
@@ -584,7 +580,7 @@ export function ReminderDrawer({
                 maxLength={200}
                 value={teacherNote}
                 onChange={(event) => setTeacherNote(event.target.value)}
-                placeholder="VD: Nhắc phụ huynh cuối tuần ôn đổi đơn vị đo…"
+                placeholder="VD: Nhắc ôn đổi đơn vị đo cuối tuần…"
                 className="min-h-[30px] w-full flex-1 rounded-lg bg-[#FAF9F6] px-2.5 py-1 text-xs text-slate-900 ring-1 ring-stone-200/80 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F6E65]/35"
               />
             </div>
@@ -597,7 +593,7 @@ export function ReminderDrawer({
                 className="inline-flex min-h-[32px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#1F6E65] px-3.5 py-1 text-xs font-semibold text-white shadow-xs transition-all hover:bg-[#185850] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto cursor-pointer"
               >
                 <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                {isRefining ? 'Đang tinh chỉnh…' : 'AI tinh chỉnh lời nhắn'}
+                {isRefining ? 'Đang tinh chỉnh…' : 'AI tinh chỉnh'}
               </button>
 
               <button
@@ -606,7 +602,7 @@ export function ReminderDrawer({
                 className="inline-flex min-h-[32px] w-full items-center justify-center gap-1 rounded-xl px-2.5 py-1 text-xs font-medium text-slate-500 transition-all hover:bg-stone-100 hover:text-slate-900 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 sm:w-auto cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                Khôi phục mẫu gốc
+                Mẫu gốc
               </button>
             </div>
 
@@ -633,7 +629,7 @@ export function ReminderDrawer({
                 htmlFor={textareaId}
                 className="text-[11px] font-semibold uppercase tracking-wide text-slate-600"
               >
-                Nội dung lời nhắn
+                Nội dung
               </label>
               <button
                 type="button"
@@ -682,7 +678,7 @@ export function ReminderDrawer({
         <footer className="border-t border-[#E6E2D6]/80 bg-white px-4 py-2 sm:px-5">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-[11px] text-slate-500">
-              Giáo viên duyệt trước khi lưu
+              GV duyệt trước khi lưu
             </p>
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
               <button

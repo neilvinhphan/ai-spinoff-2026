@@ -32,7 +32,7 @@ export const SCENARIO_OPTIONS: readonly ScenarioOption[] = [
   },
   {
     value: 'THANK_YOU',
-    label: 'Cảm ơn phụ huynh',
+    label: 'Cảm ơn',
   },
 ] as const;
 
@@ -314,4 +314,15 @@ export function buildLocalBatchRefinedMessage(params: {
     text,
     nextVariantIndex: (currentIndex + 1) % variants.length,
   };
+}
+
+export function buildSystemReminderMessage(
+  studentName: string,
+  examTitle: string,
+  nextRound: number,
+): string {
+  const safeStudentName = studentName.trim() || 'học sinh';
+  const safeExamTitle = examTitle.trim() || 'Đợt kiểm tra';
+  const safeRound = Math.max(1, Math.floor(nextRound));
+  return `[Thông báo hệ thống · Trợ lý chấm bài] Phiếu kết quả ${safeExamTitle} của em ${safeStudentName} hiện đang chờ phụ huynh xác nhận trên phiếu điện tử. (Nhắc tự động lần ${safeRound})`;
 }

@@ -58,13 +58,13 @@ export function ClassOverviewTable({
       >
         <div className="rounded-2xl border border-[#E6E2D6]/75 bg-white p-3.5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
           <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-            Tổng số lớp
+            Số lớp
           </span>
           <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">
             {classSummaries.length}
           </p>
           <p className="mt-0.5 text-[11px] tabular-nums text-slate-500">
-            {totalBatchCount} đợt chấm · {overallKpi.total} học sinh
+            {totalBatchCount} đợt · {overallKpi.total} HS
           </p>
         </div>
 
@@ -76,7 +76,7 @@ export function ClassOverviewTable({
             {overallKpi.confirmationRate}%
           </p>
           <p className="mt-0.5 text-[11px] tabular-nums text-slate-500">
-            {overallKpi.confirmed}/{overallKpi.createdTotal} phiếu đã tạo
+            {overallKpi.confirmed}/{overallKpi.createdTotal} phiếu
           </p>
         </div>
 
@@ -87,17 +87,17 @@ export function ClassOverviewTable({
           <p className="mt-1 text-2xl font-bold tabular-nums text-[#B45309]">
             {overallKpi.createdPending}
           </p>
-          <p className="mt-0.5 text-[11px] text-slate-500">Cần ưu tiên nhắc</p>
+          <p className="mt-0.5 text-[11px] text-slate-500">Cần nhắc</p>
         </div>
 
         <div className="rounded-2xl border border-[#E6E2D6]/75 bg-white p-3.5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
           <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-            Chưa tạo phiếu
+            Chưa tạo
           </span>
           <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">
             {overallKpi.notCreated}
           </p>
-          <p className="mt-0.5 text-[11px] text-slate-500">Không tính vào mẫu số tỷ lệ</p>
+          <p className="mt-0.5 text-[11px] text-slate-500">Ngoài mẫu số KPI</p>
         </div>
       </section>
 
@@ -105,7 +105,7 @@ export function ClassOverviewTable({
       <div className="flex flex-col gap-2 rounded-2xl border border-[#E6E2D6]/75 bg-white p-3 shadow-[0_1px_3px_rgba(15,23,42,0.04)] sm:flex-row sm:items-center sm:justify-between sm:px-4">
         <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
           <ArrowDownWideNarrow className="h-4 w-4 shrink-0 text-[#1F6E65]" aria-hidden="true" />
-          <span>Ưu tiên lớp có tỷ lệ xác nhận thấp &amp; nhiều phiếu chờ lên đầu</span>
+          <span>Ưu tiên tỷ lệ thấp trước</span>
         </div>
 
         <div className="relative w-full sm:w-64">
@@ -118,7 +118,7 @@ export function ClassOverviewTable({
             autoComplete="off"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Tìm lớp theo tên hoặc mã…"
+            placeholder="Tìm lớp…"
             aria-label="Tìm lớp theo tên hoặc mã"
             className="min-h-[38px] w-full rounded-xl bg-[#FAF9F6] py-1.5 pl-8 pr-8 text-xs text-slate-900 ring-1 ring-stone-200/80 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F6E65]/35 sm:min-h-[32px]"
           />
@@ -146,10 +146,10 @@ export function ClassOverviewTable({
             <table className="w-full border-collapse text-left">
               <thead>
                 <tr className="border-b border-[#E6E2D6]/75 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                  <th className="px-4 py-2.5">Lớp &amp; Đợt chấm</th>
+                  <th className="px-4 py-2.5">Lớp</th>
                   <th className="px-3 py-2.5">Sĩ số</th>
-                  <th className="px-3 py-2.5">Chờ xác nhận</th>
-                  <th className="px-3 py-2.5">Tỷ lệ xác nhận</th>
+                  <th className="px-3 py-2.5">Chờ</th>
+                  <th className="px-3 py-2.5">Tỷ lệ</th>
                   <th className="px-4 py-2.5 text-right">Thao tác</th>
                 </tr>
               </thead>
@@ -177,18 +177,20 @@ export function ClassOverviewTable({
                           ) : null}
                         </div>
                         <p className="mt-0.5 text-xs text-slate-500">
-                          Mới nhất: {latestBatch.title} · {latestBatch.gradedAt}
+                          {latestBatch.title} · {latestBatch.gradedAt}
                         </p>
                       </td>
                       <td className="px-3 py-3 align-middle text-xs tabular-nums text-slate-900 sm:text-sm">
                         {kpi.total} HS
-                        <span className="block text-[11px] text-slate-500">
-                          Chưa tạo: {kpi.notCreated}
-                        </span>
+                        {kpi.notCreated > 0 ? (
+                          <span className="block text-[11px] text-slate-500">
+                            Chưa tạo: {kpi.notCreated}
+                          </span>
+                        ) : null}
                       </td>
                       <td className="px-3 py-3 align-middle">
                         <span className="inline-flex items-center rounded-full bg-[#FFFBEB] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[#B45309] ring-1 ring-[#FDE68A]/90">
-                          {kpi.createdPending} chờ xác nhận
+                          {kpi.createdPending} chờ
                         </span>
                       </td>
                       <td className="w-52 px-3 py-3 align-middle">
@@ -255,10 +257,10 @@ export function ClassOverviewTable({
                         {classRoom.name}
                       </h3>
                       <p className="mt-0.5 truncate text-xs text-slate-500">
-                        {batchCount} đợt chấm · {latestBatch.title}
+                        {batchCount} đợt · {latestBatch.title}
                       </p>
                       <p className="mt-0.5 truncate text-[11px] tabular-nums text-slate-500">
-                        {kpi.total} HS · Chưa tạo: {kpi.notCreated}
+                        {kpi.total} HS{kpi.notCreated > 0 ? ` · Chưa tạo: ${kpi.notCreated}` : ''}
                       </p>
                     </div>
                     <span className="shrink-0 text-lg font-bold tabular-nums text-[#1F6E65]">
@@ -279,7 +281,7 @@ export function ClassOverviewTable({
                       <strong className="text-[#B45309]">{kpi.createdPending}</strong>
                     </span>
                     <span>
-                      {kpi.confirmed}/{kpi.createdTotal} phiếu đã tạo
+                      {kpi.confirmed}/{kpi.createdTotal} phiếu
                     </span>
                   </div>
 
