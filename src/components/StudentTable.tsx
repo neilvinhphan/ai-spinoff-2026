@@ -21,7 +21,6 @@ import { isOverduePendingSlip } from '../hooks/useTrackerStore';
 import type {
   FilterStatus,
   KpiStats,
-  OperationalImpact,
   SlipStatus,
   StudentSlip,
 } from '../types/tracker';
@@ -40,7 +39,6 @@ function buildParallelParentUrl(slip: StudentSlip): string {
 export interface StudentTableProps {
   slips: StudentSlip[];
   kpi: KpiStats;
-  operationalImpact: OperationalImpact;
   filterStatus: FilterStatus;
   selectedIds: string[];
   resetPageKey: string;
@@ -478,7 +476,6 @@ const PAGE_SIZE = 20;
 export function StudentTable({
   slips,
   kpi,
-  operationalImpact: _operationalImpact,
   filterStatus,
   selectedIds,
   resetPageKey,
@@ -557,16 +554,6 @@ export function StudentTable({
     visiblePendingSlips.length > 0 ||
     overdueInList.length > 0 ||
     kpi.notCreated > 0;
-
-  /* Tạm ẩn dải tính toán ZNS ở chân bảng theo yêu cầu
-  const {
-    overduePendingCount,
-    znsAllPendingCostVnd,
-    znsOverdueOnlyCostVnd,
-    znsSavingPercent,
-    estimatedSavedMinutes,
-  } = operationalImpact;
-  */
 
   return (
     <div className="space-y-2">
@@ -741,42 +728,6 @@ export function StudentTable({
             </div>
           </div>
         ) : null}
-
-        {/* Tạm ẩn dải Insight ZNS & Thời gian tiết kiệm ở chân card danh sách
-        {kpi.createdPending > 0 ? (
-          <div
-            data-testid="operational-impact-strip"
-            aria-label="Ước tính Zalo ZNS và thời gian tiết kiệm"
-            className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[#1F6E65]/15 bg-[#F0FDF9]/75 px-4 py-2 text-xs tabular-nums text-slate-600"
-          >
-            <Calculator className="h-3.5 w-3.5 shrink-0 text-[#1F6E65]" aria-hidden="true" />
-            {overduePendingCount > 0 ? (
-              <span>
-                ZNS &gt;72h:{' '}
-                <strong className="font-semibold text-[#1F6E65]">
-                  {VND_FORMATTER.format(znsOverdueOnlyCostVnd)}đ
-                </strong>{' '}
-                (tiết kiệm <strong className="font-semibold text-[#047857]">{znsSavingPercent}%</strong>{' '}
-                / {VND_FORMATTER.format(znsAllPendingCostVnd)}đ) · Tiết kiệm{' '}
-                <strong className="font-semibold text-[#1F6E65]">
-                  ~{estimatedSavedMinutes} phút/đợt
-                </strong>
-              </span>
-            ) : (
-              <span>
-                ZNS dự kiến:{' '}
-                <strong className="font-semibold text-[#1F6E65]">
-                  {VND_FORMATTER.format(znsAllPendingCostVnd)}đ
-                </strong>{' '}
-                ({kpi.createdPending} chờ) · Tiết kiệm{' '}
-                <strong className="font-semibold text-[#1F6E65]">
-                  ~{estimatedSavedMinutes} phút/đợt
-                </strong>
-              </span>
-            )}
-          </div>
-        ) : null}
-        */}
       </div>
 
       {/* Thanh thao tác nổi khi chọn checkbox phiếu chờ */}

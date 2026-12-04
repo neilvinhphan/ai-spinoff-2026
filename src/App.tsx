@@ -9,8 +9,6 @@ import {
   LayoutGrid,
   X,
 } from 'lucide-react';
-// Tạm ẩn nhánh 3B Nhận xét
-// import { Branch3BCommentsView } from './components/Branch3BCommentsView';
 import { ClassOverviewTable } from './components/ClassOverviewTable';
 import { FeatureIntroOverlay } from './components/FeatureIntroOverlay';
 import { FilterBar } from './components/FilterBar';
@@ -39,7 +37,7 @@ import type {
 } from './types/tracker';
 
 type ActiveView = { mode: 'teacher' } | { mode: 'parent'; studentId: string };
-type BatchSubView = 'step3' | 'branch3b' | 'step4';
+type BatchSubView = 'step3' | 'step4';
 type ReminderDrawerState =
   | { mode: 'closed' }
   | { mode: 'single'; slipId: string }
@@ -78,7 +76,6 @@ function getInitialBatchSubView(): BatchSubView {
   const params = new URLSearchParams(window.location.search);
   const stepParam = params.get('step');
   if (stepParam === 'results') return 'step3';
-  // if (stepParam === 'comments') return 'branch3b';
   return 'step4';
 }
 
@@ -432,7 +429,7 @@ export default function App() {
     if (isDefaultContext) {
       if (batchSubView !== 'step4') {
         const params = new URLSearchParams();
-        params.set('step', batchSubView === 'step3' ? 'results' : 'comments');
+        params.set('step', 'results');
         nextUrl = `${window.location.pathname}?${params.toString()}`;
       }
     } else {
@@ -444,7 +441,7 @@ export default function App() {
       if (effectiveView === 'parent' && activeParentSlip) {
         params.set('student', activeParentSlip.id);
       } else if (workspaceTab === 'class' && batchSubView !== 'step4') {
-        params.set('step', batchSubView === 'step3' ? 'results' : 'comments');
+        params.set('step', 'results');
       }
       nextUrl = `${window.location.pathname}?${params.toString()}`;
     }
@@ -651,7 +648,7 @@ export default function App() {
                     {activeBatch.title}
                   </h1>
 
-                  {/* Thanh 4 bước segmented pill + nút Nhận xét */}
+                  {/* Thanh 4 bước segmented pill */}
                   <div className="flex flex-wrap items-center gap-1.5">
                     <nav
                       aria-label="Tiến trình quy trình Trợ lý chấm bài"
@@ -704,25 +701,6 @@ export default function App() {
                         <span>Đồng hành cùng con</span>
                       </button>
                     </nav>
-
-                    {/* Tạm ẩn nút Nhận xét màu vàng
-                    <button
-                      type="button"
-                      data-testid="branch-3b-btn"
-                      onClick={() => {
-                        setSplitSlipId(null);
-                        setBatchSubView('branch3b');
-                      }}
-                      className={`inline-flex min-h-[30px] items-center gap-1.5 rounded-xl px-2.5 py-0.5 text-xs font-semibold transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B45309]/35 cursor-pointer ${
-                        batchSubView === 'branch3b'
-                          ? 'bg-[#D97706] text-white shadow-xs'
-                          : 'bg-[#FFFBEB] text-[#B45309] ring-1 ring-[#FDE68A] hover:bg-amber-100/70'
-                      }`}
-                    >
-                      <MessageSquareQuote className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>Nhận xét</span>
-                    </button>
-                    */}
                   </div>
                 </div>
 
@@ -778,20 +756,6 @@ export default function App() {
                   onNotify={(msg) => setToastMessage(msg)}
                 />
               ) : (
-                /* Tạm ẩn nhánh 3B Nhận xét
-                batchSubView === 'branch3b' ? (
-                <Branch3BCommentsView
-                  classRoom={activeClass}
-                  batch={activeBatch}
-                  slips={activeBatchSlips}
-                  onCreateMockSlip={handleCreateMockSlip}
-                  onCreateBatchMockSlips={handleCreateBatchMockSlips}
-                  onBackToStep3={() => setBatchSubView('step3')}
-                  onGoToStep4={() => setBatchSubView('step4')}
-                  onNotify={(msg) => setToastMessage(msg)}
-                />
-              ) : (
-                */
                 <div
                   key={`${activeClassId}:${activeBatchId}`}
                   className={`animate-fade-in ${
@@ -813,7 +777,6 @@ export default function App() {
                     <StudentTable
                       slips={filteredSlips}
                       kpi={kpi}
-                      operationalImpact={operationalImpact}
                       filterStatus={filterStatus}
                       selectedIds={validSelectedIds}
                       resetPageKey={`${activeClassId}:${activeBatchId}:${filterStatus}:${searchQuery}`}

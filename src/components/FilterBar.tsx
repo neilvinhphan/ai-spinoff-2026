@@ -137,13 +137,6 @@ export function FilterBar({
           ) : null}
         </div>
       </div>
-
-      {/* Tạm ẩn dòng chú thích ngữ nghĩa theo yêu cầu
-      <p className="mt-1.5 flex items-center gap-1.5 border-t border-stone-100 pt-1.5 text-[11px] text-slate-500">
-        <Info className="h-3.5 w-3.5 shrink-0 text-[#1F6E65]" aria-hidden="true" />
-        <span>Tính trên phiếu đã tạo · Tạo phiếu ≠ Đã gửi/Đã đọc</span>
-      </p>
-      */}
     </section>
   );
 }

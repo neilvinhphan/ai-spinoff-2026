@@ -2,7 +2,6 @@ import type {
   MessageTemplate,
   MessageTone,
   ReminderScenario,
-  StudentSlip,
 } from '../types/tracker';
 
 export interface ScenarioOption {
@@ -143,7 +142,7 @@ export const LOCAL_REFINEMENT_VARIANTS: Record<
   THANK_YOU: {
     neutral: [
       'Kính chào {{parentName}}, cô/thầy đã tiếp nhận đầy đủ xác nhận và lời nhắn của gia đình cho phiếu {{examTitle}} của em {{studentName}}. Xin chân thành cảm ơn sự phối hợp tích cực của phụ huynh.',
-      'Kính gửi {{parentName}}, cảm ơn gia đình đã xem và xác nhận phiếu {{examTitle}} của em {{studentName}}. Những trao đổi từ phụ huynh là thông tin rất hữu ích để cô/thầy tiếp tục hỗ trợ em trên lớp.',
+      'Kính gửi {{parentName}}, cảm ơn gia đình đã xác nhận phiếu {{examTitle}} của em {{studentName}}. Những trao đổi từ phụ huynh là thông tin rất hữu ích để cô/thầy tiếp tục hỗ trợ em trên lớp.',
     ],
     concise: [
       'Cảm ơn {{parentName}} đã xác nhận phiếu {{examTitle}} của em {{studentName}}. Cô/thầy đã ghi nhận phản hồi của gia đình.',
@@ -181,18 +180,6 @@ export function getTemplateByScenarioAndTone(
     (item) => item.targetStatus === scenario && item.tone === tone,
   );
   return found ?? MESSAGE_TEMPLATES[0];
-}
-
-export function getDefaultScenarioForSlip(
-  slip: Pick<StudentSlip, 'status' | 'reminderCount'>,
-): ReminderScenario {
-  if (slip.status === 'CONFIRMED') {
-    return 'THANK_YOU';
-  }
-  if (slip.reminderCount >= 1) {
-    return 'REMIND_2';
-  }
-  return 'REMIND_1';
 }
 
 export interface BuildLocalRefinedMessageParams extends TemplateVariables {

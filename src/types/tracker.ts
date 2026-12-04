@@ -10,7 +10,6 @@ export type FilterStatus = 'ALL' | SlipStatus | 'OVERDUE_72H';
 
 export type ReminderScenario = 'REMIND_1' | 'REMIND_2' | 'THANK_YOU';
 export type MessageTone = 'neutral' | 'warm' | 'concise';
-export type ReminderTone = MessageTone;
 export type ReminderSenderType = 'teacher' | 'system';
 
 export interface ClassRoom {
@@ -83,12 +82,6 @@ export interface OperationalImpact {
   estimatedSavedMinutes: number;
   manualMinutesPerStudent: number;
   trackedMinutesPerStudent: number;
-}
-
-export interface ZnsEstimate {
-  count: number;
-  unitCostVnd: number;
-  totalCostVnd: number;
 }
 
 export interface MessageTemplate {

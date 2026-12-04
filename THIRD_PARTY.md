@@ -2,7 +2,7 @@
 
 - **Dự án:** Parent Feedback Tracker — Module Theo dõi Phản hồi Phụ huynh (Spin-off *Trợ lý chấm bài*, Đề 08)
 - **Đội thực hiện:** ComeForFood (Tech Lead: Vinh · Tech Support Data/AI & QA: Tờ rung)
-- **Cập nhật lần cuối:** 04/12/2026 (Milestone Hybrid Highlights · Tiền Deploy)
+- **Cập nhật lần cuối:** 05/12/2026 (Code Freeze · Hoàn thiện Chặng 1)
 
 Tài liệu này tổng hợp đầy đủ toàn bộ thư viện mã nguồn mở, phông chữ, community skills, API AI và công cụ hỗ trợ phát triển/kiểm thử sử dụng trong dự án, đồng bộ với **Google Sheet S5** theo quy định của Ban Tổ Chức.
 
@@ -13,7 +13,7 @@ Tài liệu này tổng hợp đầy đủ toàn bộ thư viện mã nguồn m�
 ### 1.1. Runtime (`dependencies`)
 | Tên công cụ / thư viện | Phiên bản / Nguồn | Giấy phép | Mục đích sử dụng | Phần đội tự làm / kiểm duyệt |
 | :--- | :--- | :--- | :--- | :--- |
-| `react` | `^19.3.1` (npm) | MIT | Thư viện xây dựng giao diện SPA theo thành phần (Components & Hooks) | Đội tự thiết kế toàn bộ state machine 3 trạng thái, component Bước 3/3B/4, chia đôi 2 vai và màn hình phụ huynh |
+| `react` | `^19.3.1` (npm) | MIT | Thư viện xây dựng giao diện SPA theo thành phần (Components & Hooks) | Đội tự thiết kế toàn bộ state machine 3 trạng thái, component Bước 3/4, chia đôi 2 vai và màn hình phụ huynh |
 | `react-dom` | `^19.3.1` (npm) | MIT | Render ứng dụng React lên DOM trình duyệt | Đội kiểm duyệt cây DOM, modal/drawer accessibility (`aria-modal`, Esc) và responsive 1280×720 & 390×844 |
 | `lucide-react` | `^1.86.0` (npm) | ISC | Bộ biểu tượng vector nhẹ (tree-shaken icons) cho trạng thái, bộ lọc, drawer | Đội chọn lọc icon khớp ngữ nghĩa Trợ lý chấm bài, thay thế toàn bộ icon trang trí thừa |
 
@@ -64,7 +64,7 @@ Nguồn: `vercel-labs/agent-skills` (GitHub, commit `5a37a6329fbad3666c3207392a6
 | Tên công cụ / thư viện | Phiên bản / Nguồn | Mục đích sử dụng | Phần đội tự làm / kiểm duyệt |
 | :--- | :--- | :--- | :--- |
 | **Antigravity** | Google DeepMind Agentic IDE | Hỗ trợ phân tích kiến trúc, sinh/tái cấu trúc mã React + TypeScript và rà soát đối chiếu spec | Đội trực tiếp định nghĩa Hard Invariants trong `AGENTS.md` / `TECH_SPEC.md`, review 100% diff và kiểm thử toàn bộ ca nghiệp vụ |
-| **Playwright MCP** | MCP Server (`@playwright/mcp`) | Tự động hóa trình duyệt Chromium kiểm thử E2E, đồng bộ 2 tab, offline mode, mobile `390×844` và xuất ảnh HiDPI | Đội tự viết kịch bản kiểm thử, xác minh từng test case TC-01..TC-11 và duyệt trực quan từng ảnh chụp |
+| **Playwright MCP** | MCP Server (`@playwright/mcp`) | Tự động hóa trình duyệt Chromium kiểm thử E2E, đồng bộ 2 tab, offline mode, mobile `390×844` và xuất ảnh HiDPI | Đội tự viết kịch bản kiểm thử, xác minh 12 kịch bản E2E & Mobile `390×844` và duyệt trực quan từng ảnh chụp |
 | **Context7 MCP** | MCP Server (`context7`) | Tra cứu tài liệu kỹ thuật cập nhật của thư viện frontend | Chỉ dùng tham khảo cú pháp; toàn bộ mã nguồn được kiểm tra bằng `tsc` và Playwright |
 
 ---
@@ -73,5 +73,5 @@ Nguồn: `vercel-labs/agent-skills` (GitHub, commit `5a37a6329fbad3666c3207392a6
 
 - **Không sử dụng** bất kỳ Backend nghiệp vụ, Auth/Login, Cloud Database (Firebase, Supabase, Prisma, Mongoose), thư viện UI nặng (`@mui/material`, `antd`, `bootstrap`) hay SDK gửi tin nhắn thật (Zalo, SMS, Email).
 - **Không lưu khóa bí mật phía trình duyệt:** Tuyệt đối không dùng biến môi trường `VITE_*` cho API key AI.
-- **100% dữ liệu giả lập:** Toàn bộ danh sách lớp, học sinh, phụ huynh và chi phí ZNS đều là dữ liệu mẫu gắn hậu tố `(Mẫu)` và luôn hiển thị banner mô phỏng.
+- **100% dữ liệu giả lập:** Toàn bộ danh sách lớp, học sinh, phụ huynh và chi phí ZNS đều là dữ liệu giả lập 100% (không chứa thông tin học sinh/phụ huynh thật) và luôn hiển thị dải thông báo chế độ mô phỏng.
 - **Bảo vệ tài liệu mật BTC:** Đã cấu hình `.aiignore` và `.cursorignore` để chặn đọc hoặc chia sẻ tài liệu gốc của BTC và tệp `.env*`.

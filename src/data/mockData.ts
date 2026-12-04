@@ -76,7 +76,7 @@ const BASE_SLIPS: StudentSlip[] = [
       'Con tính toán cẩn thận, tư duy tốt ở câu vận dụng. Cô khen tinh thần tự giác học tập của con.',
     createdAt: '02/12 08:30',
     confirmedAt: '02/12 09:15',
-    parentMessage: 'Gia đình đã xem kết quả, cảm ơn cô đã nhận xét chi tiết!',
+    parentMessage: 'Gia đình đã nắm kết quả, cảm ơn cô đã nhận xét chi tiết!',
     reminderCount: 0,
     reminderLogs: [],
   },
@@ -106,7 +106,7 @@ const BASE_SLIPS: StudentSlip[] = [
       'Con làm bài nhanh và đặt tính thẳng hàng. Tiếp tục giữ nhịp luyện tập đều đặn.',
     createdAt: '25/11 08:30',
     confirmedAt: '25/11 19:40',
-    parentMessage: 'Gia đình đã xem phiếu tuần 10 của Minh An, cảm ơn cô ạ.',
+    parentMessage: 'Gia đình đã xác nhận phiếu tuần 10 của Minh An, cảm ơn cô ạ.',
     reminderCount: 0,
     reminderLogs: [],
   },
@@ -140,7 +140,7 @@ const BASE_SLIPS: StudentSlip[] = [
       'Con trình bày sạch sẽ hơn tuần trước, cần chú ý ghi rõ đơn vị ở bước đáp số.',
     createdAt: '25/11 08:35',
     confirmedAt: '26/11 18:15',
-    parentMessage: 'Gia đình đã xem kết quả tuần 10, cuối tuần sẽ cho con rà thêm phần đơn vị.',
+    parentMessage: 'Gia đình đã nắm kết quả tuần 10, cuối tuần sẽ cho con rà thêm phần đơn vị.',
     reminderCount: 1,
     lastRemindedAt: '26/11 17:00',
     reminderLogs: [
@@ -169,7 +169,7 @@ const BASE_SLIPS: StudentSlip[] = [
     teacherNote: 'Con tập trung học tập, trình bày bài làm sạch đẹp và đúng quy trình.',
     createdAt: '02/12 08:30',
     confirmedAt: '02/12 10:05',
-    parentMessage: 'Gia đình đã xem phiếu kết quả của con, cảm ơn cô nhiều!',
+    parentMessage: 'Gia đình đã xác nhận phiếu kết quả của con, cảm ơn cô nhiều!',
     reminderCount: 0,
     reminderLogs: [],
   },
@@ -212,7 +212,7 @@ const BASE_SLIPS: StudentSlip[] = [
     teacherNote: 'Con có tiến bộ ở các phép tính hỗn số, tiếp tục phát huy.',
     createdAt: '02/12 08:35',
     confirmedAt: '02/12 14:40',
-    parentMessage: 'Gia đình đã xem phiếu ạ. Cô cho hỏi ở phần hỗn số con thường nhầm bước quy đồng hay bước rút gọn để bố mẹ kèm đúng chỗ ạ?',
+    parentMessage: 'Gia đình đã nhận phiếu ạ. Cô cho hỏi ở phần hỗn số con thường nhầm bước quy đồng hay bước rút gọn để bố mẹ kèm đúng chỗ ạ?',
     reminderCount: 0,
     reminderLogs: [],
   },
@@ -419,7 +419,7 @@ const EXTRA_TEACHER_NOTES: readonly string[] = [
 ];
 
 const EXTRA_CONFIRMED_MESSAGES: readonly (string | undefined)[] = [
-  'Gia đình đã xem phiếu kết quả và sẽ nhắc con ôn thêm phần đọc kỹ đề bài.',
+  'Gia đình đã xác nhận phiếu kết quả và sẽ nhắc con ôn thêm phần đọc kỹ đề bài.',
   'Cảm ơn cô đã nhận xét chi tiết, gia đình đã nắm được tình hình học tập của con.',
   'Phụ huynh đã xác nhận kết quả của con, cuối tuần gia đình sẽ cho con luyện thêm bài tập.',
   'Cảm ơn thầy/cô đã quan tâm đồng hành cùng con trong đợt kiểm tra vừa qua.',
@@ -517,7 +517,7 @@ export const DEFAULT_MOCK_TEACHER_NOTE =
   'Con hoàn thành đầy đủ các câu cơ bản, cần luyện thêm tốc độ tính nhẩm.';
 
 export const QUICK_PARENT_REPLIES: readonly string[] = [
-  'Gia đình đã xem kết quả và sẽ nhắc con ôn thêm phần giải toán có lời văn.',
+  'Gia đình đã nắm kết quả và sẽ nhắc con ôn thêm phần giải toán có lời văn.',
   'Cảm ơn cô đã nhận xét chi tiết, gia đình đã nắm được tình hình học tập của con.',
   'Gia đình đã xác nhận phiếu kết quả của con, chúc cô nhiều sức khỏe!',
 ];

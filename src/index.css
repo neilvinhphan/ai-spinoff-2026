@@ -209,10 +209,6 @@
   animation: tlcb-toast-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.animate-toast-in {
-  animation: tlcb-toast-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
 .animate-intro-logo {
   animation: tlcb-intro-logo 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -231,32 +227,6 @@
 
 .animate-intro-hint {
   animation: tlcb-intro-hint 300ms ease-out 260ms both;
-}
-
-.collapsible-grid {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  transition:
-    grid-template-rows 220ms cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 180ms ease;
-}
-
-.collapsible-grid[data-open="true"] {
-  grid-template-rows: 1fr;
-  opacity: 1;
-}
-
-.collapsible-grid-inner {
-  min-height: 0;
-  overflow: hidden;
-  visibility: hidden;
-  transition: visibility 0s 220ms;
-}
-
-.collapsible-grid[data-open="true"] .collapsible-grid-inner {
-  visibility: visible;
-  transition: visibility 0s 0s;
 }
 
 .no-scrollbar {
@@ -283,7 +253,6 @@
   .animate-drawer-in-left,
   .animate-backdrop-in,
   .animate-toast-up,
-  .animate-toast-in,
   .animate-intro-logo,
   .animate-intro-ripple,
   .animate-intro-ring,
@@ -298,9 +267,5 @@
 
   .animate-intro-ripple {
     opacity: 0;
-  }
-
-  .collapsible-grid {
-    transition: none;
   }
 }

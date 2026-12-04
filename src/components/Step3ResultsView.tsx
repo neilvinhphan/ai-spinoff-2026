@@ -23,7 +23,6 @@ interface Step3ResultsViewProps {
   kpi: KpiStats;
   onCreateMockSlip: (studentId: string) => void;
   onGoToStep4: () => void;
-  onGoToBranch3B?: () => void;
   onNotify: (message: string) => void;
 }
 
@@ -55,7 +54,6 @@ export function Step3ResultsView({
   kpi,
   onCreateMockSlip,
   onGoToStep4,
-  onGoToBranch3B: _onGoToBranch3B,
   onNotify,
 }: Step3ResultsViewProps) {
   const [selectedSlipId, setSelectedSlipId] = useState<string | null>(null);
@@ -98,17 +96,6 @@ export function Step3ResultsView({
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {/* Tạm ẩn nút Nhận xét màu vàng
-          <button
-            type="button"
-            onClick={onGoToBranch3B}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#FFFBEB] px-3 py-1.5 text-xs font-semibold text-[#B45309] ring-1 ring-[#FDE68A] transition-colors hover:bg-amber-100/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B45309]/35 cursor-pointer"
-          >
-            <MessageSquareQuote className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Nhận xét</span>
-          </button>
-          */}
-
           <button
             type="button"
             data-testid="step3-go-step4-btn"
@@ -121,10 +108,6 @@ export function Step3ResultsView({
           </button>
         </div>
       </section>
-
-      {/* Tạm ẩn dải tóm tắt phổ điểm theo yêu cầu
-      ...
-      */}
 
       {/* Lưới thẻ điểm học sinh (sắp xếp từ cao xuống thấp) */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">

@@ -20,7 +20,6 @@ import type {
   ReminderSenderType,
   SlipStatus,
   StudentSlip,
-  ZnsEstimate,
 } from '../types/tracker';
 import { normalizeVi } from '../utils/textUtils';
 
@@ -814,15 +813,6 @@ export function useTrackerStore() {
     };
   }, [activeBatchSlips, kpi.createdPending]);
 
-  const znsEstimate: ZnsEstimate = useMemo(
-    () => ({
-      count: kpi.createdPending,
-      unitCostVnd: ZNS_UNIT_COST_VND,
-      totalCostVnd: kpi.createdPending * ZNS_UNIT_COST_VND,
-    }),
-    [kpi.createdPending],
-  );
-
   const deferredSearchQuery = useDeferredValue(searchQuery);
 
   const filteredSlips = useMemo(() => {
@@ -860,7 +850,6 @@ export function useTrackerStore() {
     kpi,
     overallKpi,
     operationalImpact,
-    znsEstimate,
     filterStatus,
     setFilterStatus,
     searchQuery,
