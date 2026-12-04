@@ -1,12 +1,10 @@
 import { useState } from 'react';
 import {
   CheckSquare,
-  ClipboardCheck,
-  FileCheck2,
+  FilePlus2,
   Menu,
   MessageSquareText,
   RotateCcw,
-  UserCheck,
   Users,
   X,
 } from 'lucide-react';
@@ -19,10 +17,10 @@ const TEACHER_NAV: Array<{
   label: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: 'tracker', label: 'Theo dõi Phản hồi', icon: CheckSquare },
-  { id: 'slips', label: 'Phiếu chấm bài & Gửi đi', icon: FileCheck2 },
-  { id: 'inbox', label: 'Hộp thư Phụ huynh', icon: MessageSquareText },
-  { id: 'students', label: 'Học sinh trong lớp', icon: Users },
+  { id: 'tracker', label: 'Theo dõi xác nhận', icon: CheckSquare },
+  { id: 'slips', label: 'Tạo phiếu kết quả', icon: FilePlus2 },
+  { id: 'inbox', label: 'Phản hồi phụ huynh', icon: MessageSquareText },
+  { id: 'students', label: 'Tổng quan các lớp', icon: Users },
 ];
 
 interface TrackerShellProps {
@@ -32,28 +30,37 @@ interface TrackerShellProps {
 }
 
 export function TrackerShell({ activeNav, onSelectNav, children }: TrackerShellProps) {
-  const { state, setRole, setActiveParentStudent, resetDemoData } = useTracker();
+  const { state, role, activeClassId, setRole, resetDemoData } = useTracker();
+
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
-  const needsActionCount = state.slips.filter((s) => s.status === 'NEEDS_ACTION').length;
-  const notSentCount = state.slips.filter((s) => s.status === 'NOT_SENT').length;
+  const isTeacher = role === 'TEACHER';
 
-  const isTeacher = state.role === 'TEACHER';
+  const pendingInClassCount = state.slips.filter(
+    (s) => s.classId === activeClassId && s.status === 'CREATED_PENDING'
+  ).length;
+  const notCreatedInClassCount = state.slips.filter(
+    (s) => s.classId === activeClassId && s.status === 'NOT_CREATED'
+  ).length;
+  const confirmedWithMsgCount = state.slips.filter(
+    (s) => s.status === 'CONFIRMED' && Boolean(s.parentMessage)
+  ).length;
 
-  const renderSidebarContent = (compactTablet: boolean) => (
-    <div className="flex h-full flex-col bg-[#FFFFFF]">
-      {/* Brand */}
-      <div className="flex h-16 shrink-0 items-center justify-between border-b border-[#E2E8F0] px-4">
-        <div className="flex items-center gap-2.5 overflow-hidden">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0F172A] text-white">
-            <ClipboardCheck className="h-5 w-5" />
-          </div>
+  const renderSidebar = (compactTablet: boolean) => (
+    <div className="flex h-full flex-col bg-[#FAF9F6]">
+      {/* Typographic Editorial Brand Mark (no bubbly icon box) */}
+      <div className="flex h-16 shrink-0 items-center justify-between border-b border-[#E5E1D8] px-5">
+        <div className="flex items-center gap-3 overflow-hidden">
+          <span
+            aria-hidden="true"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] border-[1.5px] border-[#1C1917] text-xs font-bold tracking-tighter text-[#1C1917]"
+          >
+            TC
+          </span>
           <div className={compactTablet ? 'hidden lg:block' : 'block'}>
-            <p className="truncate text-sm font-bold tracking-tight text-[#0F172A]">
-              Feedback Tracker
-            </p>
-            <p className="truncate text-[11px] font-medium text-[#64748B]">
-              Trợ lý Chấm bài · Lớp {state.className}
+            <p className="truncate text-[15px] font-semibold tracking-tight text-[#1C1917]">
+              Trợ lý chấm bài
             </p>
           </div>
         </div>
@@ -61,115 +68,117 @@ export function TrackerShell({ activeNav, onSelectNav, children }: TrackerShellP
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            aria-label="Đóng menu"
-            className="rounded-md p-1.5 text-[#64748B] hover:bg-[#F1F5F9] md:hidden"
+            aria-label="Đóng điều hướng"
+            className="rounded p-1.5 text-[#57534E] hover:bg-[#F3F1EB] md:hidden"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         )}
       </div>
 
-      {/* Ultra-lean 4-item Teacher Nav */}
-      <nav aria-label="Điều hướng giáo viên" className="flex-1 space-y-1 p-3">
+      {/* Quiet 4-Item Navigation */}
+      <nav aria-label="Điều hướng chính" className="flex-1 px-3 py-5">
         <p
-          className={`mb-2 px-2.5 text-xs font-semibold text-[#64748B] ${
+          className={`mb-2.5 px-2.5 text-[13px] font-medium text-[#78716C] ${
             compactTablet ? 'hidden lg:block' : 'block'
           }`}
         >
-          Luồng chấm bài & phản hồi
+          Phản hồi phụ huynh
         </p>
-        {TEACHER_NAV.map((item) => {
-          const Icon = item.icon;
-          const active = activeNav === item.id;
-          const badge =
-            item.id === 'inbox'
-              ? needsActionCount
-              : item.id === 'slips'
-              ? notSentCount
-              : 0;
+        <ul className="space-y-0.5">
+          {TEACHER_NAV.map((item) => {
+            const Icon = item.icon;
+            const active = activeNav === item.id;
+            const count =
+              item.id === 'tracker'
+                ? pendingInClassCount
+                : item.id === 'slips'
+                ? notCreatedInClassCount
+                : item.id === 'inbox'
+                ? confirmedWithMsgCount
+                : 0;
 
-          return (
-            <button
-              key={item.id}
-              type="button"
-              title={item.label}
-              onClick={() => {
-                onSelectNav(item.id);
-                setMobileOpen(false);
-              }}
-              className={`group relative flex w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-sm font-medium transition-colors ${
-                compactTablet ? 'justify-center lg:justify-start' : 'justify-start'
-              } ${
-                active
-                  ? 'bg-[#EFF6FF] text-[#2563EB]'
-                  : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
-              }`}
-            >
-              {active && (
-                <span
-                  className="absolute inset-y-2 left-0 w-0.5 rounded-r bg-[#2563EB]"
-                  aria-hidden="true"
-                />
-              )}
-              <Icon
-                className={`h-[18px] w-[18px] shrink-0 ${
-                  active ? 'text-[#2563EB]' : 'text-[#64748B] group-hover:text-[#0F172A]'
-                }`}
-              />
-              <span className={`truncate ${compactTablet ? 'hidden lg:inline' : 'inline'}`}>
-                {item.label}
-              </span>
-              {badge > 0 && (
-                <span
-                  className={`ml-auto rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
-                    compactTablet ? 'hidden lg:inline-flex' : 'inline-flex'
+            return (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  title={item.label}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => {
+                    onSelectNav(item.id);
+                    setMobileOpen(false);
+                  }}
+                  className={`relative flex w-full items-center gap-3 rounded-[6px] px-2.5 py-2.5 text-sm transition-colors cursor-pointer ${
+                    compactTablet ? 'justify-center lg:justify-start' : 'justify-start'
                   } ${
-                    item.id === 'inbox'
-                      ? 'bg-[#FEF2F2] text-[#EF4444]'
-                      : 'bg-[#F1F5F9] text-[#475569]'
+                    active
+                      ? 'bg-[#EFECE4] font-semibold text-[#1C1917]'
+                      : 'font-medium text-[#57534E] hover:bg-[#F3F1EB] hover:text-[#1C1917]'
                   }`}
                 >
-                  {badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
+                  {active && (
+                    <span
+                      className="absolute inset-y-2 left-0 w-[2px] bg-[#1F6E65]"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <Icon
+                    className={`h-4 w-4 shrink-0 ${
+                      active ? 'text-[#1F6E65]' : 'text-[#78716C]'
+                    }`}
+                  />
+                  <span className={`truncate ${compactTablet ? 'hidden lg:inline' : 'inline'}`}>
+                    {item.label}
+                  </span>
+                  {count > 0 && (
+                    <span
+                      className={`ml-auto text-[13px] tabular-nums ${
+                        compactTablet ? 'hidden lg:inline' : 'inline'
+                      } ${active ? 'font-semibold text-[#1C1917]' : 'text-[#78716C]'}`}
+                    >
+                      {count}
+                    </span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       </nav>
 
-      {/* Local Storage Info Footer */}
-      <div className="shrink-0 border-t border-[#E2E8F0] p-3">
-        <div
-          className={`rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3 ${
-            compactTablet ? 'hidden lg:block' : 'block'
-          }`}
-        >
-          <p className="text-xs font-semibold text-[#0F172A]">{state.teacherName}</p>
-          <p className="mt-0.5 text-[11px] text-[#64748B] tabular-nums">
-            Lớp {state.className} · {state.students.length} HS · Lưu cục bộ
-          </p>
+      {/* Quiet Teacher Identity Footer */}
+      <div className="shrink-0 border-t border-[#E5E1D8] px-5 py-4">
+        <div className={compactTablet ? 'hidden lg:block' : 'block'}>
+          <p className="truncate text-[13px] font-medium text-[#1C1917]">{state.teacherName}</p>
+          <p className="mt-0.5 text-[13px] text-[#78716C]">Lưu cục bộ trên trình duyệt</p>
         </div>
       </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
-      {/* Teacher Sidebar (hidden cleanly when viewing Parent 2-way Preview) */}
+    <div className="min-h-screen bg-[#FAF9F6] text-[#1C1917]">
+      <a
+        href="#workspace-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[6px] focus:bg-[#1C1917] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
+      >
+        Chuyển tới nội dung chính
+      </a>
+
       {isTeacher && (
         <>
-          <aside className="hidden border-r border-[#E2E8F0] md:fixed md:inset-y-0 md:left-0 md:z-30 md:block md:w-[72px] lg:w-[248px]">
-            {renderSidebarContent(true)}
+          <aside className="hidden border-r border-[#E5E1D8] md:fixed md:inset-y-0 md:left-0 md:z-30 md:block md:w-[68px] lg:w-[244px]">
+            {renderSidebar(true)}
           </aside>
 
           {mobileOpen && (
             <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true">
               <div
-                className="fixed inset-0 bg-[#0F172A]/40"
+                className="fixed inset-0 bg-[#1C1917]/35"
                 onClick={() => setMobileOpen(false)}
               />
-              <aside className="relative z-10 h-full w-[264px] border-r border-[#E2E8F0] bg-[#FFFFFF] shadow-xl">
-                {renderSidebarContent(false)}
+              <aside className="relative z-10 h-full w-[260px] border-r border-[#E5E1D8] bg-[#FAF9F6]">
+                {renderSidebar(false)}
               </aside>
             </div>
           )}
@@ -178,102 +187,122 @@ export function TrackerShell({ activeNav, onSelectNav, children }: TrackerShellP
 
       <div
         className={`flex min-h-screen flex-col ${
-          isTeacher ? 'md:pl-[72px] lg:pl-[248px]' : ''
+          isTeacher ? 'md:pl-[68px] lg:pl-[244px]' : ''
         }`}
       >
-        {/* Topbar */}
-        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[#E2E8F0] bg-[#FFFFFF]/95 px-4 backdrop-blur-sm sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            {isTeacher ? (
-              <button
-                type="button"
-                onClick={() => setMobileOpen(true)}
-                aria-label="Mở menu"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] text-[#0F172A] md:hidden"
-              >
-                <Menu className="h-4 w-4" />
-              </button>
-            ) : (
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#2563EB] text-white">
-                <UserCheck className="h-4 w-4" />
-              </div>
-            )}
+        {/* Flat, opaque topbar with 1px bottom hairline (no blur, no shadow) */}
+        <header className="sticky top-0 z-20 border-b border-[#E5E1D8] bg-[#FAF9F6]">
+          <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-4 px-5 sm:px-8">
+            <div className="flex min-w-0 items-center gap-3">
+              {isTeacher ? (
+                <button
+                  type="button"
+                  onClick={() => setMobileOpen(true)}
+                  aria-label="Mở menu điều hướng"
+                  className="ts-btn-secondary h-9 w-9 p-0 md:hidden"
+                >
+                  <Menu className="h-4 w-4" />
+                </button>
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] border-[1.5px] border-[#1C1917] text-xs font-bold text-[#1C1917]"
+                >
+                  TC
+                </span>
+              )}
 
-            <div className="min-w-0">
-              <h1 className="truncate text-base font-semibold tracking-tight text-[#0F172A]">
-                {isTeacher
-                  ? TEACHER_NAV.find((n) => n.id === activeNav)?.label ?? 'Theo dõi Phản hồi'
-                  : 'Cổng Phụ huynh — Xem phiếu & Phản hồi'}
-              </h1>
-              <p className="hidden truncate text-xs text-[#64748B] sm:block">
-                {isTeacher
-                  ? `Lớp ${state.className} · Theo dõi sát trạng thái xem và phản hồi của 32 phụ huynh`
-                  : 'Chế độ xem thử 2 chiều · Mọi tương tác sẽ đồng bộ ngay sang màn hình Giáo viên'}
-              </p>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-[#1C1917]">
+                  {isTeacher
+                    ? TEACHER_NAV.find((n) => n.id === activeNav)?.label ?? 'Theo dõi xác nhận'
+                    : 'Phiếu kết quả dành riêng cho phụ huynh'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              {/* Crisp 2-Way Role Switcher */}
+              <div
+                className="inline-flex rounded-[6px] border border-[#DCD7CC] bg-[#FFFFFF] p-0.5"
+                role="group"
+                aria-label="Chuyển góc nhìn mô phỏng"
+              >
+                <button
+                  type="button"
+                  onClick={() => setRole('TEACHER')}
+                  className={`rounded-[4px] px-3 py-1 text-[13px] font-medium transition-colors cursor-pointer ${
+                    isTeacher
+                      ? 'bg-[#1C1917] text-white'
+                      : 'text-[#57534E] hover:text-[#1C1917]'
+                  }`}
+                >
+                  Giáo viên
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRole('PARENT')}
+                  className={`rounded-[4px] px-3 py-1 text-[13px] font-medium transition-colors cursor-pointer ${
+                    !isTeacher
+                      ? 'bg-[#1C1917] text-white'
+                      : 'text-[#57534E] hover:text-[#1C1917]'
+                  }`}
+                >
+                  Phụ huynh
+                </button>
+              </div>
+
+              {/* Inline 2-step Reset */}
+              {isTeacher &&
+                (confirmResetOpen ? (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        resetDemoData();
+                        setConfirmResetOpen(false);
+                      }}
+                      className="rounded-[6px] bg-[#B91C1C] px-3 py-1.5 text-[13px] font-medium text-white hover:bg-[#991B1B] cursor-pointer"
+                    >
+                      Xác nhận đặt lại
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmResetOpen(false)}
+                      className="ts-btn-secondary min-h-0 px-2.5 py-1.5 text-[13px]"
+                    >
+                      Hủy
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmResetOpen(true)}
+                    className="hidden items-center gap-1.5 text-[13px] font-medium text-[#57534E] hover:text-[#1C1917] sm:inline-flex cursor-pointer"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>Đặt lại mẫu</span>
+                  </button>
+                ))}
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            {/* Parent Student Picker when in Parent Role */}
-            {!isTeacher && (
-              <select
-                aria-label="Chọn phụ huynh xem thử"
-                value={state.activeParentStudentId}
-                onChange={(e) => setActiveParentStudent(e.target.value)}
-                className="max-w-[200px] rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-medium text-[#0F172A]"
-              >
-                {state.students.map((stu) => (
-                  <option key={stu.id} value={stu.id}>
-                    {stu.parentRelation} {stu.parentName} (PH {stu.fullName})
-                  </option>
-                ))}
-              </select>
-            )}
-
-            {/* 2-Way Role Switcher (Giáo viên / Phụ huynh) */}
-            <div
-              className="flex items-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-0.5"
-              role="group"
-              aria-label="Chuyển đổi góc nhìn"
-            >
-              <button
-                type="button"
-                onClick={() => setRole('TEACHER')}
-                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  isTeacher
-                    ? 'bg-[#0F172A] text-white shadow-xs'
-                    : 'text-[#64748B] hover:text-[#0F172A]'
-                }`}
-              >
-                Giáo viên
-              </button>
-              <button
-                type="button"
-                onClick={() => setRole('PARENT')}
-                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  !isTeacher
-                    ? 'bg-[#2563EB] text-white shadow-xs'
-                    : 'text-[#64748B] hover:text-[#0F172A]'
-                }`}
-              >
-                Phụ huynh
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={resetDemoData}
-              title="Khôi phục 32 học sinh & 3 đợt phiếu mẫu"
-              className="hidden h-9 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-2.5 text-xs font-medium text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A] sm:inline-flex"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span className="hidden lg:inline">Reset mẫu</span>
-            </button>
+          {/* Single crisp editorial notice line (Đề 08 Hard Invariant) */}
+          <div className="border-t border-[#E5E1D8] bg-[#F3F1EB] px-5 py-1.5 sm:px-8">
+            <p className="mx-auto max-w-[1280px] text-[13px] text-[#57534E]">
+              Chế độ mô phỏng dữ liệu giả lập (không gửi tin thật).{' '}
+              <span className="font-medium text-[#1C1917]">
+                Đã tạo phiếu không đồng nghĩa với đã gửi hay đã đọc.
+              </span>
+            </p>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1380px] flex-1 px-4 py-6 sm:px-6">
-          <div key={`${state.role}-${activeNav}`} className="edu-page-enter">
+        <main
+          id="workspace-main"
+          className="mx-auto w-full max-w-[1280px] flex-1 px-5 py-8 sm:px-8"
+        >
+          <div key={`${role}-${activeNav}`} className="ts-enter">
             {children}
           </div>
         </main>

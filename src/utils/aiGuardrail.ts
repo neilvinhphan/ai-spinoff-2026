@@ -226,6 +226,7 @@ export interface RefineReminderParams {
   teacherNote?: string;
   parentMessage?: string;
   variantIndex?: number;
+  forceOffline?: boolean;
   apiConfig?: AiApiConfig;
   fetchImpl?: typeof fetch;
   signal?: AbortSignal;
@@ -348,7 +349,7 @@ export async function refineReminderMessage(
     return buildLocalFallbackResult(params, 'no-api-key');
   }
 
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+  if (params.forceOffline || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
     return buildLocalFallbackResult(params, 'offline');
   }
 

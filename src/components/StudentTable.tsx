@@ -32,6 +32,10 @@ interface StudentTableProps {
   slips: StudentSlip[];
   resetPageKey: string;
   highlightedStudentId: string | null;
+  selectedPendingIds: string[];
+  onToggleSelectPending: (studentId: string) => void;
+  onSelectPendingBatch: (studentIds: string[]) => void;
+  onOpenBatchReminder: () => void;
   onOpenParentView: (studentId: string) => void;
   onCreateMockSlip: (studentId: string) => void;
   onOpenReminderDrawer: (slip: StudentSlip) => void;
@@ -425,6 +429,10 @@ export function StudentTable({
   slips,
   resetPageKey,
   highlightedStudentId,
+  selectedPendingIds,
+  onToggleSelectPending,
+  onSelectPendingBatch,
+  onOpenBatchReminder,
   onOpenParentView,
   onCreateMockSlip,
   onOpenReminderDrawer,
@@ -443,6 +451,14 @@ export function StudentTable({
   const startIdx = (safePage - 1) * PAGE_SIZE;
   const visibleSlips =
     slips.length > PAGE_SIZE ? slips.slice(startIdx, startIdx + PAGE_SIZE) : slips;
+
+  const allPendingInSlips = slips.filter((s) => s.status === 'CREATED_PENDING');
+  const overduePendingInSlips = allPendingInSlips.filter((s) => (s.daysSinceCreated ?? 0) >= 3);
+  const showBatchToolbar = allPendingInSlips.length >= 2 || selectedPendingIds.length > 0;
+  const selectedSet = new Set(selectedPendingIds);
+  const allVisiblePending = visibleSlips.filter((s) => s.status === 'CREATED_PENDING');
+  const allVisiblePendingChecked =
+    allVisiblePending.length > 0 && allVisiblePending.every((s) => selectedSet.has(s.id));
 
   if (slips.length === 0) {
     return (
@@ -463,11 +479,78 @@ export function StudentTable({
 
   return (
     <>
+      {/* Thanh thao tác chọn nhanh & mô phỏng nhắc hàng loạt (khi có >= 2 phiếu chờ xác nhận) */}
+      {showBatchToolbar ? (
+        <div
+          data-testid="batch-reminder-toolbar"
+          className="flex flex-col gap-2.5 rounded-2xl border border-[#1F6E65]/25 bg-white px-4 py-3 shadow-xs sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="font-semibold text-[#1F2937]">
+              Chọn nhanh phiếu chờ xác nhận:
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                onSelectPendingBatch(
+                  selectedPendingIds.length === allPendingInSlips.length
+                    ? []
+                    : allPendingInSlips.map((s) => s.id),
+                )
+              }
+              className="rounded-lg border border-[#E6E2D6] bg-[#F7F5EE] px-2.5 py-1 font-semibold text-[#1F2937] transition-colors hover:border-[#1F6E65]/40 cursor-pointer tabular-nums"
+            >
+              {selectedPendingIds.length === allPendingInSlips.length
+                ? 'Bỏ chọn tất cả'
+                : `Tất cả chưa xác nhận (${allPendingInSlips.length})`}
+            </button>
+            {overduePendingInSlips.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => onSelectPendingBatch(overduePendingInSlips.map((s) => s.id))}
+                className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-2.5 py-1 font-semibold text-[#B91C1C] transition-colors hover:bg-red-100/70 cursor-pointer tabular-nums"
+              >
+                Nhóm quá hạn &gt;72h ({overduePendingInSlips.length})
+              </button>
+            ) : null}
+          </div>
+
+          <button
+            type="button"
+            disabled={selectedPendingIds.length === 0}
+            data-testid="open-batch-reminder-btn"
+            onClick={onOpenBatchReminder}
+            className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#1F6E65] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#185850] disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer tabular-nums"
+          >
+            <BellRing className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              Mô phỏng nhắc hàng loạt
+              {selectedPendingIds.length > 0 ? ` (${selectedPendingIds.length})` : ''}
+            </span>
+          </button>
+        </div>
+      ) : null}
+
       {/* Dạng bảng sạch cho tablet / desktop */}
       <div className="hidden overflow-hidden rounded-2xl border border-[#E6E2D6] bg-white shadow-xs md:block">
         <table className="w-full border-collapse text-left">
           <thead>
-            <tr className="border-b border-[#E6E2D6] bg-[#F7F5EE]/70 text-xs font-semibold uppercase tracking-wide text-[#4B5563]">
+            <tr className="border-b border-[#E6E2D6] bg-[#F7F5EE]/70 text-xs font-semibold text-[#4B5563]">
+              {showBatchToolbar ? (
+                <th className="w-10 py-3.5 pl-4 pr-1">
+                  <input
+                    type="checkbox"
+                    aria-label="Chọn tất cả phiếu chờ xác nhận trên trang này"
+                    checked={allVisiblePendingChecked}
+                    onChange={() =>
+                      onSelectPendingBatch(
+                        allVisiblePendingChecked ? [] : allVisiblePending.map((s) => s.id),
+                      )
+                    }
+                    className="h-4 w-4 rounded border-[#E6E2D6] accent-[#1F6E65] cursor-pointer"
+                  />
+                </th>
+              ) : null}
               <th className="px-5 py-3.5">Học sinh</th>
               <th className="px-4 py-3.5">Trạng thái</th>
               <th className="px-4 py-3.5">Lời nhắn &amp; Nhật ký</th>
@@ -477,14 +560,33 @@ export function StudentTable({
           <tbody className="divide-y divide-[#E6E2D6]">
             {visibleSlips.map((slip) => {
               const isHighlighted = slip.id === highlightedStudentId;
+              const isSelectable = slip.status === 'CREATED_PENDING';
+              const isChecked = isSelectable && selectedSet.has(slip.id);
               return (
                 <tr
                   key={slip.id}
                   data-testid={`student-row-${slip.id}`}
                   className={`transition-colors ${
-                    isHighlighted ? 'animate-tlcb-highlight' : 'hover:bg-[#F7F5EE]/40'
+                    isHighlighted
+                      ? 'animate-tlcb-highlight'
+                      : isChecked
+                        ? 'bg-[#ECFDF5]/40'
+                        : 'hover:bg-[#F7F5EE]/40'
                   }`}
                 >
+                  {showBatchToolbar ? (
+                    <td className="py-4 pl-4 pr-1 align-top">
+                      {isSelectable ? (
+                        <input
+                          type="checkbox"
+                          aria-label={`Chọn ${slip.studentName} để nhắc hàng loạt`}
+                          checked={isChecked}
+                          onChange={() => onToggleSelectPending(slip.id)}
+                          className="mt-1 h-4 w-4 rounded border-[#E6E2D6] accent-[#1F6E65] cursor-pointer"
+                        />
+                      ) : null}
+                    </td>
+                  ) : null}
                   <td className="px-5 py-4 align-top">
                     <div className="font-semibold text-[#1F2937]">{slip.studentName}</div>
                     <div className="mt-0.5 text-xs text-[#4B5563]">
@@ -531,13 +633,24 @@ export function StudentTable({
               }`}
             >
               <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <h3 className="truncate text-sm font-semibold text-[#1F2937]">
-                    {slip.studentName}
-                  </h3>
-                  <p className="mt-0.5 truncate text-xs text-[#4B5563]">
-                    {slip.studentCode} · {slip.parentName}
-                  </p>
+                <div className="flex min-w-0 items-start gap-2.5">
+                  {showBatchToolbar && slip.status === 'CREATED_PENDING' ? (
+                    <input
+                      type="checkbox"
+                      aria-label={`Chọn ${slip.studentName}`}
+                      checked={selectedSet.has(slip.id)}
+                      onChange={() => onToggleSelectPending(slip.id)}
+                      className="mt-1 h-4 w-4 shrink-0 rounded border-[#E6E2D6] accent-[#1F6E65] cursor-pointer"
+                    />
+                  ) : null}
+                  <div className="min-w-0">
+                    <h3 className="truncate text-sm font-semibold text-[#1F2937]">
+                      {slip.studentName}
+                    </h3>
+                    <p className="mt-0.5 truncate text-xs text-[#4B5563]">
+                      {slip.studentCode} · {slip.parentName}
+                    </p>
+                  </div>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   <StatusBadge status={slip.status} />

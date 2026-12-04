@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { CheckCircle2, Eye, Send } from 'lucide-react';
 import { useTracker } from '../TrackerContext';
 import { STATUS_META } from '../utils/statusMeta';
 
@@ -8,144 +7,141 @@ interface GradingSlipsPageProps {
 }
 
 export function GradingSlipsPage({ onOpenSlipDrawer }: GradingSlipsPageProps) {
-  const { state, sendSlipsToParents } = useTracker();
-  const [selectedRoundId, setSelectedRoundId] = useState(state.rounds[0]?.id ?? 'round-3');
-  const [filterMode, setFilterMode] = useState<'ALL' | 'NOT_SENT' | 'SENT'>('ALL');
+  const { state, activeClassId, activeBatchId, selectBatch, createMockSlip, createBatchMockSlips } =
+    useTracker();
+  const [filterMode, setFilterMode] = useState<'ALL' | 'NOT_CREATED' | 'CREATED'>('ALL');
 
-  const slips = useMemo(() => {
-    return state.slips.filter((s) => {
-      if (s.roundId !== selectedRoundId) return false;
-      if (filterMode === 'NOT_SENT' && s.status !== 'NOT_SENT') return false;
-      if (filterMode === 'SENT' && s.status === 'NOT_SENT') return false;
-      return true;
-    });
-  }, [state.slips, selectedRoundId, filterMode]);
+  const classBatches = state.batches.filter((b) => b.classId === activeClassId);
+  const activeBatch =
+    classBatches.find((b) => b.id === activeBatchId) ?? classBatches[0] ?? state.batches[0];
 
-  const notSentIds = useMemo(
-    () =>
-      state.slips
-        .filter((s) => s.roundId === selectedRoundId && s.status === 'NOT_SENT')
-        .map((s) => s.id),
-    [state.slips, selectedRoundId]
+  const batchSlips = useMemo(
+    () => state.slips.filter((s) => s.batchId === activeBatch.id),
+    [state.slips, activeBatch.id]
   );
 
+  const notCreatedIds = useMemo(
+    () => batchSlips.filter((s) => s.status === 'NOT_CREATED').map((s) => s.id),
+    [batchSlips]
+  );
+
+  const visible = useMemo(() => {
+    return batchSlips.filter((s) => {
+      if (filterMode === 'NOT_CREATED') return s.status === 'NOT_CREATED';
+      if (filterMode === 'CREATED') return s.status !== 'NOT_CREATED';
+      return true;
+    });
+  }, [batchSlips, filterMode]);
+
   return (
-    <div className="space-y-5">
-      {/* Header & Batch Send */}
-      <div className="edu-card flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
+    <div className="space-y-6">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-[#1C1917]">
+            Tạo phiếu kết quả
+          </h1>
+          <p className="mt-1 text-sm text-[#57534E]">
+            Kiểm tra những học sinh chưa có phiếu trong đợt chấm để hoàn thiện trước khi theo dõi
+            xác nhận.
+          </p>
+        </div>
+
         <div className="flex flex-wrap items-center gap-2.5">
           <select
-            aria-label="Chọn đợt chấm bài"
-            value={selectedRoundId}
-            onChange={(e) => setSelectedRoundId(e.target.value)}
-            className="rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#0F172A]"
+            aria-label="Chọn đợt chấm"
+            value={activeBatch.id}
+            onChange={(e) => selectBatch(e.target.value)}
+            className="ts-input w-auto font-medium"
           >
-            {state.rounds.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.title}
+            {state.batches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.classId} · {b.title}
               </option>
             ))}
           </select>
 
-          <div className="flex rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-0.5 text-xs">
-            {[
-              { id: 'ALL' as const, label: 'Tất cả (32)' },
-              { id: 'NOT_SENT' as const, label: `Chưa gửi (${notSentIds.length})` },
-              { id: 'SENT' as const, label: 'Đã phát hành' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setFilterMode(tab.id)}
-                className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
-                  filterMode === tab.id
-                    ? 'bg-[#0F172A] text-white'
-                    : 'text-[#64748B] hover:text-[#0F172A]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+          {notCreatedIds.length > 0 && (
+            <button
+              type="button"
+              onClick={() => createBatchMockSlips(notCreatedIds)}
+              className="ts-btn-primary"
+            >
+              Tạo tất cả phiếu còn thiếu ({notCreatedIds.length})
+            </button>
+          )}
         </div>
-
-        {notSentIds.length > 0 && (
-          <button
-            type="button"
-            onClick={() => sendSlipsToParents(notSentIds)}
-            className="edu-btn-primary text-xs"
-          >
-            <Send className="h-3.5 w-3.5" />
-            Gửi tất cả phiếu chưa gửi ({notSentIds.length})
-          </button>
-        )}
       </div>
 
-      {/* Slip Cards Grid */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {slips.map((slip) => {
+      {/* Filter Tabs */}
+      <div className="flex gap-6 border-b border-[#E5E1D8]">
+        {[
+          { id: 'ALL' as const, label: `Tất cả (${batchSlips.length})` },
+          { id: 'NOT_CREATED' as const, label: `Chưa tạo phiếu (${notCreatedIds.length})` },
+          {
+            id: 'CREATED' as const,
+            label: `Đã tạo phiếu (${batchSlips.length - notCreatedIds.length})`,
+          },
+        ].map((tab) => {
+          const active = filterMode === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setFilterMode(tab.id)}
+              className={`relative pb-3 text-sm tabular-nums transition-colors cursor-pointer ${
+                active ? 'font-semibold text-[#1C1917]' : 'font-medium text-[#78716C] hover:text-[#1C1917]'
+              }`}
+            >
+              {tab.label}
+              {active && <span className="absolute inset-x-0 bottom-0 h-[2px] bg-[#1F6E65]" />}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Flat Row List */}
+      <div className="ts-sheet divide-y divide-[#E5E1D8]">
+        {visible.map((slip) => {
           const stu = state.students.find((s) => s.id === slip.studentId);
           const meta = STATUS_META[slip.status];
-          const isUnsent = slip.status === 'NOT_SENT';
+          const isUncreated = slip.status === 'NOT_CREATED';
 
           return (
-            <div key={slip.id} className="edu-card-interactive flex flex-col justify-between p-4">
-              <div>
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="text-sm font-semibold text-[#0F172A]">
-                      {stu?.fullName}{' '}
-                      <span className="text-xs font-normal text-[#64748B] tabular-nums">
-                        ({stu?.code})
-                      </span>
-                    </p>
-                    <p className="text-xs text-[#64748B]">
-                      {stu?.parentRelation} {stu?.parentName}
-                    </p>
-                  </div>
-                  <span className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-sm font-bold text-[#2563EB] tabular-nums">
-                    {slip.score.toFixed(1)}
+            <div
+              key={slip.id}
+              className="flex flex-col justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center"
+            >
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="text-[15px] font-medium text-[#1C1917]">{stu?.fullName}</span>
+                  <span className="inline-flex items-center gap-1.5 text-[13px] font-medium">
+                    <span className={`h-2 w-2 rounded-full ${meta.dotClass}`} />
+                    <span className={meta.textClass}>{meta.label}</span>
                   </span>
                 </div>
-
-                <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-[#475569]">
-                  {slip.teacherSummary}
+                <p className="mt-1 text-[13px] text-[#78716C]">
+                  {slip.scoreSummary ?? 'Chưa phát sinh phiếu kết quả · Không tính vào mẫu số KPI'}
                 </p>
               </div>
 
-              <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#E2E8F0] pt-3">
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${meta.badgeClass}`}
-                >
-                  <span className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`} />
-                  {meta.label}
-                </span>
-
-                <div className="flex items-center gap-1.5">
+              <div className="shrink-0">
+                {isUncreated ? (
+                  <button
+                    type="button"
+                    onClick={() => createMockSlip(slip.id)}
+                    className="ts-btn-primary"
+                  >
+                    Tạo phiếu kết quả
+                  </button>
+                ) : (
                   <button
                     type="button"
                     onClick={() => onOpenSlipDrawer(slip.id)}
-                    className="edu-btn-secondary px-2.5 py-1 text-xs"
+                    className="ts-btn-secondary"
                   >
-                    <Eye className="h-3.5 w-3.5" />
-                    Xem
+                    Chi tiết &amp; Soạn nhắc
                   </button>
-                  {isUnsent ? (
-                    <button
-                      type="button"
-                      onClick={() => sendSlipsToParents([slip.id])}
-                      className="edu-btn-primary px-2.5 py-1 text-xs"
-                    >
-                      <Send className="h-3.5 w-3.5" />
-                      Gửi PH
-                    </button>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#16A34A]">
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      Đã phát hành
-                    </span>
-                  )}
-                </div>
+                )}
               </div>
             </div>
           );

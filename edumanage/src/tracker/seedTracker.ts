@@ -1,233 +1,288 @@
 import type {
-  AssessmentRound,
+  ClassRoom,
   ClassStudent,
   FeedbackSlip,
-  SlipFeedbackStatus,
-  TrackerMessage,
+  GradingBatch,
+  SlipStatus,
   TrackerState,
 } from './types';
 
-const STUDENT_NAMES: Array<{ name: string; gender: 'Nam' | 'Nữ'; parent: string; rel: 'Mẹ' | 'Bố' }> = [
-  { name: 'Nguyễn Minh Khang', gender: 'Nam', parent: 'Nguyễn Thị Lan Anh', rel: 'Mẹ' },
-  { name: 'Trần Ngọc Khánh Linh', gender: 'Nữ', parent: 'Trần Quốc Hưng', rel: 'Bố' },
-  { name: 'Lê Hoàng Gia Bảo', gender: 'Nam', parent: 'Lê Thị Thu Hà', rel: 'Mẹ' },
-  { name: 'Phạm Phương Thảo', gender: 'Nữ', parent: 'Phạm Văn Dũng', rel: 'Bố' },
-  { name: 'Hoàng Đức Anh', gender: 'Nam', parent: 'Hoàng Thị Mai', rel: 'Mẹ' },
-  { name: 'Vũ Bảo Ngọc', gender: 'Nữ', parent: 'Vũ Minh Tuấn', rel: 'Bố' },
-  { name: 'Đặng Quang Huy', gender: 'Nam', parent: 'Đặng Thị Hồng Nhung', rel: 'Mẹ' },
-  { name: 'Bùi Thanh Trúc', gender: 'Nữ', parent: 'Bùi Xuân Thành', rel: 'Bố' },
-  { name: 'Đỗ Gia Hưng', gender: 'Nam', parent: 'Đỗ Thị Kim Oanh', rel: 'Mẹ' },
-  { name: 'Ngô Minh Châu', gender: 'Nữ', parent: 'Ngô Văn Hùng', rel: 'Bố' },
-  { name: 'Dương Tuấn Kiệt', gender: 'Nam', parent: 'Dương Thị Thanh Tâm', rel: 'Mẹ' },
-  { name: 'Phan Thảo Vy', gender: 'Nữ', parent: 'Phan Hữu Nghĩa', rel: 'Bố' },
-  { name: 'Huỳnh Quốc Bảo', gender: 'Nam', parent: 'Huỳnh Thị Mỹ Duyên', rel: 'Mẹ' },
-  { name: 'Võ Hà My', gender: 'Nữ', parent: 'Võ Đình Sơn', rel: 'Bố' },
-  { name: 'Hồ Anh Quân', gender: 'Nam', parent: 'Hồ Thị Bích Ngọc', rel: 'Mẹ' },
-  { name: 'Nguyễn Khánh Chi', gender: 'Nữ', parent: 'Nguyễn Thanh Hải', rel: 'Bố' },
-  { name: 'Trần Hữu Phúc', gender: 'Nam', parent: 'Trần Thị Thu Trang', rel: 'Mẹ' },
-  { name: 'Lê Quỳnh Anh', gender: 'Nữ', parent: 'Lê Minh Đức', rel: 'Bố' },
-  { name: 'Phạm Minh Nhật', gender: 'Nam', parent: 'Phạm Thị Phương Linh', rel: 'Mẹ' },
-  { name: 'Hoàng Ngọc Hân', gender: 'Nữ', parent: 'Hoàng Văn Long', rel: 'Bố' },
-  { name: 'Vũ Hải Đăng', gender: 'Nam', parent: 'Vũ Thị Thanh Thủy', rel: 'Mẹ' },
-  { name: 'Đặng Thùy Dương', gender: 'Nữ', parent: 'Đặng Quốc Cường', rel: 'Bố' },
-  { name: 'Bùi Khôi Nguyên', gender: 'Nam', parent: 'Bùi Thị Ngọc Diệp', rel: 'Mẹ' },
-  { name: 'Đỗ Yến Nhi', gender: 'Nữ', parent: 'Đỗ Hoàng Nam', rel: 'Bố' },
-  { name: 'Ngô Trọng Nghĩa', gender: 'Nam', parent: 'Ngô Thị Phương Dung', rel: 'Mẹ' },
-  { name: 'Dương Bảo Trâm', gender: 'Nữ', parent: 'Dương Văn Bình', rel: 'Bố' },
-  { name: 'Phan Minh Quân', gender: 'Nam', parent: 'Phan Thị Hồng Hạnh', rel: 'Mẹ' },
-  { name: 'Huỳnh Tường Vy', gender: 'Nữ', parent: 'Huỳnh Tấn Phát', rel: 'Bố' },
-  { name: 'Võ Gia Khiêm', gender: 'Nam', parent: 'Võ Thị Tuyết Mai', rel: 'Mẹ' },
-  { name: 'Hồ Ngọc Diệp', gender: 'Nữ', parent: 'Hồ Quang Vinh', rel: 'Bố' },
-  { name: 'Nguyễn Tiến Đạt', gender: 'Nam', parent: 'Nguyễn Thị Thúy Hằng', rel: 'Mẹ' },
-  { name: 'Trần Bảo Châu', gender: 'Nữ', parent: 'Trần Anh Tú', rel: 'Bố' },
+export const QUICK_PARENT_REPLIES: readonly string[] = [
+  'Gia đình đã xem phiếu kết quả, cảm ơn cô đã nhận xét chi tiết!',
+  'Nhờ cô gợi ý thêm 2 bài tập cơ bản để tối nay gia đình cùng con ôn lại ạ.',
+  'Gia đình đã nắm thông tin học tập của con và sẽ nhắc con trình bày cẩn thận hơn.',
 ];
 
-export function generateSeedTrackerState(): TrackerState {
-  const teacherName = 'Cô Nguyễn Thị Minh Hương';
+export const DEFAULT_MOCK_SCORE_SUMMARY = '8.0/10 – Hoàn thành yêu cầu kiến thức trọng tâm (Mẫu)';
+export const DEFAULT_MOCK_STRENGTHS = 'Con hoàn thành đầy đủ các câu nhận biết và trình bày gọn gàng (Mẫu).';
+export const DEFAULT_MOCK_IMPROVEMENT = 'Cần đọc kỹ đơn vị đo ở bài toán có lời văn để đạt kết quả cao hơn (Mẫu).';
 
-  const students: ClassStudent[] = STUDENT_NAMES.map((item, idx) => ({
-    id: `stu-${String(idx + 1).padStart(2, '0')}`,
-    code: `HS${String(idx + 1).padStart(2, '0')}`,
-    fullName: item.name,
-    gender: item.gender,
-    parentName: item.parent,
-    parentRelation: item.rel,
-    parentPhone: `0900-300-${String(101 + idx)}`,
+const CLASS_5A2_NAMES: readonly string[] = [
+  'Phạm Minh Khoa',
+  'Vũ Bảo Trâm',
+  'Đỗ Hoàng Nam',
+  'Bùi Ngọc Ánh',
+  'Hoàng Tuấn Anh',
+  'Đặng Phương Anh',
+  'Ngô Minh Châu',
+  'Dương Quang Dũng',
+  'Phan Thảo Vy',
+  'Huỳnh Quốc Bảo',
+  'Võ Hà My',
+  'Hồ Anh Quân',
+  'Nguyễn Khánh Chi',
+  'Trần Hữu Phúc',
+  'Lê Quỳnh Anh',
+  'Phạm Minh Nhật',
+  'Hoàng Ngọc Hân',
+  'Vũ Hải Đăng',
+  'Đặng Thùy Dương',
+  'Bùi Khôi Nguyên',
+  'Đỗ Yến Nhi',
+  'Ngô Trọng Nghĩa',
+  'Dương Bảo Trâm',
+  'Phan Minh Quân',
+  'Huỳnh Tường Vy',
+  'Võ Gia Khiêm',
+  'Hồ Ngọc Diệp',
+  'Nguyễn Tiến Đạt',
+  'Trần Bảo Châu',
+  'Lê Gia Hân',
+  'Phạm Đức Huy',
+  'Hoàng Minh Thư',
+];
+
+export function generateDe08SeedState(): TrackerState {
+  const classes: ClassRoom[] = [
+    {
+      id: '5A1',
+      name: 'Lớp 5A1 (Mẫu Checklist)',
+      description: '3 học sinh giả lập phủ đủ 3 trạng thái chuẩn MVP Đề 08',
+    },
+    {
+      id: '5A2',
+      name: 'Lớp 5A2 (Sĩ số thực tế)',
+      description: '32 học sinh giả lập có nhóm quá hạn >72h & >7 ngày để kiểm thử lọc nhanh và nhắc hàng loạt',
+    },
+  ];
+
+  const batches: GradingBatch[] = [
+    {
+      id: 'batch-5a1-gk1',
+      classId: '5A1',
+      title: 'Kiểm tra Giữa kỳ I – Môn Toán',
+      subject: 'Toán',
+      gradedAt: '02/12/2026',
+    },
+    {
+      id: 'batch-5a1-15p',
+      classId: '5A1',
+      title: 'Kiểm tra 15 phút – Tuần 10',
+      subject: 'Toán',
+      gradedAt: '25/11/2026',
+    },
+    {
+      id: 'batch-5a2-gk1',
+      classId: '5A2',
+      title: 'Kiểm tra Giữa kỳ I – Môn Toán',
+      subject: 'Toán',
+      gradedAt: '02/12/2026',
+    },
+  ];
+
+  const students5A1: ClassStudent[] = [
+    {
+      id: 'stu-5a1-01',
+      classId: '5A1',
+      code: 'HS001',
+      accessPin: '1001',
+      fullName: 'Nguyễn Minh An (Mẫu)',
+      parentName: 'Phụ huynh em Minh An (Mẫu)',
+    },
+    {
+      id: 'stu-5a1-02',
+      classId: '5A1',
+      code: 'HS002',
+      accessPin: '1002',
+      fullName: 'Trần Gia Bảo (Mẫu)',
+      parentName: 'Phụ huynh em Gia Bảo (Mẫu)',
+    },
+    {
+      id: 'stu-5a1-03',
+      classId: '5A1',
+      code: 'HS003',
+      accessPin: '1003',
+      fullName: 'Lê Thảo Chi (Mẫu)',
+      parentName: 'Phụ huynh em Thảo Chi (Mẫu)',
+    },
+  ];
+
+  const students5A2: ClassStudent[] = CLASS_5A2_NAMES.map((baseName, idx) => {
+    const shortName = baseName.split(' ').slice(-2).join(' ');
+    return {
+      id: `stu-5a2-${String(idx + 1).padStart(2, '0')}`,
+      classId: '5A2',
+      code: `HS${101 + idx}`,
+      accessPin: `${2101 + idx}`,
+      fullName: `${baseName} (Mẫu)`,
+      parentName: `Phụ huynh em ${shortName} (Mẫu)`,
+    };
+  });
+
+  const students = [...students5A1, ...students5A2];
+
+  // Lớp 5A1 · Đợt 1: 3 HS phủ đúng 3 trạng thái -> KPI 50% (1/2 phiếu đã tạo)
+  const slips5A1Batch1: FeedbackSlip[] = [
+    {
+      id: '5a1-01',
+      classId: '5A1',
+      batchId: 'batch-5a1-gk1',
+      studentId: 'stu-5a1-01',
+      status: 'CREATED_PENDING',
+      scoreSummary: '8.5/10 – Hoàn thành tốt phần phân số (Mẫu)',
+      teacherStrengths: 'Con nắm chắc quy tắc quy đồng, cộng trừ phân số và trình bày rõ ràng.',
+      teacherImprovement: 'Cần đọc kỹ đơn vị ở câu giải toán có lời văn để tránh sót bước kết luận.',
+      createdAt: '02/12 08:30',
+      reminderCount: 0,
+      reminderLogs: [],
+      daysSinceCreated: 1,
+    },
+    {
+      id: '5a1-02',
+      classId: '5A1',
+      batchId: 'batch-5a1-gk1',
+      studentId: 'stu-5a1-02',
+      status: 'CONFIRMED',
+      scoreSummary: '9.0/10 – Vận dụng tốt các phép tính (Mẫu)',
+      teacherStrengths: 'Con tính toán cẩn thận, tư duy logic tốt ở câu vận dụng nâng cao.',
+      teacherImprovement: 'Duy trì nhịp tự luyện đều đặn mỗi tuần và thử sức thêm bài tập mở rộng.',
+      createdAt: '02/12 08:30',
+      confirmedAt: '02/12 09:15',
+      parentMessage: 'Gia đình đã xem phiếu kết quả, cảm ơn cô đã nhận xét chi tiết!',
+      reminderCount: 0,
+      reminderLogs: [],
+    },
+    {
+      id: '5a1-03',
+      classId: '5A1',
+      batchId: 'batch-5a1-gk1',
+      studentId: 'stu-5a1-03',
+      status: 'NOT_CREATED',
+      reminderCount: 0,
+      reminderLogs: [],
+    },
+  ];
+
+  // Lớp 5A1 · Đợt 2: 3/3 đã xác nhận -> KPI 100%
+  const slips5A1Batch2: FeedbackSlip[] = students5A1.map((stu, idx) => ({
+    id: `5a1-t10-0${idx + 1}`,
+    classId: '5A1',
+    batchId: 'batch-5a1-15p',
+    studentId: stu.id,
+    status: 'CONFIRMED',
+    scoreSummary: `${(8.5 + idx * 0.5).toFixed(1)}/10 – Nắm chắc kiến thức tuần 10 (Mẫu)`,
+    teacherStrengths: 'Hoàn thành đúng thời gian quy định, đặt tính thẳng hàng.',
+    teacherImprovement: 'Tiếp tục duy trì tinh thần học tập tích cực.',
+    createdAt: '25/11 08:30',
+    confirmedAt: `25/11 19:${String(15 + idx * 10).padStart(2, '0')}`,
+    parentMessage: 'Gia đình đã xem phiếu tuần 10 của con, cảm ơn cô ạ.',
+    reminderCount: 0,
+    reminderLogs: [],
   }));
 
-  const rounds: AssessmentRound[] = [
-    {
-      id: 'round-3',
-      title: 'Kiểm tra Giữa kỳ II — Bất phương trình bậc hai',
-      subject: 'Toán học',
-      createdAt: '2026-04-10T08:00:00+07:00',
-      maxScore: 10,
-    },
-    {
-      id: 'round-2',
-      title: 'Bài tập Tự luận Tuần 29 — Hệ thức lượng tam giác',
-      subject: 'Toán học',
-      createdAt: '2026-04-02T08:00:00+07:00',
-      maxScore: 10,
-    },
-    {
-      id: 'round-1',
-      title: 'Kiểm tra 15 phút — Hàm số & Đồ thị Parabol',
-      subject: 'Toán học',
-      createdAt: '2026-03-22T08:00:00+07:00',
-      maxScore: 10,
-    },
-  ];
+  // Lớp 5A2 · Đợt 1 (32 HS): 13 CONFIRMED, 14 CREATED_PENDING (gồm 7 quá hạn >72h, trong đó 4 quá hạn >7 ngày), 5 NOT_CREATED
+  // KPI = 13 / (13 + 14) = 48% (khớp sát số liệu giả định 48% của Đề 08!)
+  const slips5A2: FeedbackSlip[] = students5A2.map((stu, idx) => {
+    let status: SlipStatus = 'CONFIRMED';
+    let daysSinceCreated: number | undefined;
+    let reminderCount = 0;
 
-  const slips: FeedbackSlip[] = [];
+    if (idx < 13) {
+      status = 'CONFIRMED';
+    } else if (idx < 27) {
+      status = 'CREATED_PENDING';
+      if (idx < 17) {
+        // 4 phiếu quá hạn > 7 ngày (đã nhắc lần 1)
+        daysSinceCreated = 8;
+        reminderCount = 1;
+      } else if (idx < 20) {
+        // 3 phiếu quá hạn > 72h (đã nhắc lần 1)
+        daysSinceCreated = 4;
+        reminderCount = 1;
+      } else {
+        // 7 phiếu mới tạo 1-2 ngày
+        daysSinceCreated = (idx % 2) + 1;
+        reminderCount = 0;
+      }
+    } else {
+      status = 'NOT_CREATED';
+    }
 
-  // Deterministic realistic status distribution across 3 rounds
-  const statusPatternR3: SlipFeedbackStatus[] = [
-    'NEEDS_ACTION',
-    'UNVIEWED_OVERDUE',
-    'VIEWED_NO_REPLY',
-    'REPLIED',
-    'RESOLVED',
-    'UNVIEWED_OVERDUE',
-    'NEEDS_ACTION',
-    'VIEWED_NO_REPLY',
-    'NOT_SENT',
-    'RESOLVED',
-    'REPLIED',
-    'UNVIEWED_OVERDUE',
-    'VIEWED_NO_REPLY',
-    'RESOLVED',
-    'NEEDS_ACTION',
-    'NOT_SENT',
-    'REPLIED',
-    'VIEWED_NO_REPLY',
-    'UNVIEWED_OVERDUE',
-    'RESOLVED',
-    'REPLIED',
-    'VIEWED_NO_REPLY',
-    'NEEDS_ACTION',
-    'UNVIEWED_OVERDUE',
-    'RESOLVED',
-    'NOT_SENT',
-    'REPLIED',
-    'VIEWED_NO_REPLY',
-    'RESOLVED',
-    'UNVIEWED_OVERDUE',
-    'NOT_SENT',
-    'REPLIED',
-  ];
+    const score = (6.5 + ((idx * 3) % 7) * 0.5).toFixed(1);
+    const parentMessagesPool = [
+      'Gia đình đã xem kết quả của con, cảm ơn cô đã theo sát ạ.',
+      'Cô cho gia đình hỏi con cần ôn thêm dạng bài đổi đơn vị đo hay bài toán lời văn ạ?',
+      'Cảm ơn cô đã nhận xét chi tiết, tối nay bố mẹ sẽ kèm con luyện lại phần này.',
+    ];
 
-  const statusPatternR2: SlipFeedbackStatus[] = students.map((_, i) => {
-    if (i % 8 === 0) return 'NEEDS_ACTION';
-    if (i % 7 === 0) return 'VIEWED_NO_REPLY';
-    if (i % 9 === 0) return 'UNVIEWED_OVERDUE';
-    return i % 2 === 0 ? 'RESOLVED' : 'REPLIED';
-  });
+    const reminderLogs =
+      reminderCount === 1
+        ? [
+            {
+              id: `log-5a2-${idx}-1`,
+              round: 1,
+              timestamp: daysSinceCreated === 8 ? '26/11 18:30' : '30/11 19:00',
+              tone: 'neutral' as const,
+              scenario: 'REMIND_1' as const,
+              message: `Kính chào ${stu.parentName}, phiếu kết quả Kiểm tra Giữa kỳ I – Môn Toán của em ${stu.fullName} đã được tạo trên hệ thống. Khi thu xếp được thời gian, mời gia đình xem nhận xét và bấm xác nhận giúp cô nắm thông tin đồng hành cùng em.`,
+            },
+          ]
+        : [];
 
-  const statusPatternR1: SlipFeedbackStatus[] = students.map((_, i) => {
-    if (i % 10 === 0) return 'VIEWED_NO_REPLY';
-    return i % 3 === 0 ? 'REPLIED' : 'RESOLVED';
-  });
-
-  const roundConfigs: Array<{ round: AssessmentRound; statuses: SlipFeedbackStatus[]; dayOffset: number }> = [
-    { round: rounds[0], statuses: statusPatternR3, dayOffset: 0 },
-    { round: rounds[1], statuses: statusPatternR2, dayOffset: 8 },
-    { round: rounds[2], statuses: statusPatternR1, dayOffset: 19 },
-  ];
-
-  roundConfigs.forEach(({ round, statuses, dayOffset }, rIdx) => {
-    students.forEach((stu, sIdx) => {
-      const status = statuses[sIdx];
-      const rawScore = 5.5 + ((sIdx * 7 + rIdx * 3) % 10) * 0.45;
-      const score = Math.min(10, Math.round(rawScore * 2) / 2);
-
-      const strengths =
-        score >= 8.5
-          ? 'Nắm chắc công thức, lập bảng xét dấu chính xác và trình bày sạch đẹp.'
-          : score >= 7.0
-          ? 'Hiểu đúng phương pháp giải cơ bản, hoàn thành đầy đủ các câu nhận biết.'
-          : 'Có cố gắng trình bày các bước biến đổi ban đầu.';
-
-      const improvementNote =
-        score >= 8.5
-          ? 'Duy trì phong độ và thử sức thêm các câu vận dụng cao cuối đề.'
-          : score >= 7.0
-          ? 'Cần kiểm tra kỹ điều kiện tham số m trước khi kết luận để không mất điểm.'
-          : 'Cần ôn lại quy tắc xét dấu tam thức bậc hai và làm lại 3 bài tập nền tảng ở nhà.';
-
-      const teacherSummary = `Em ${stu.fullName} đạt ${score.toFixed(1)}/10. ${strengths} ${improvementNote}`;
-
-      const sentDate = new Date(Date.UTC(2026, 3, 10 - dayOffset, 2 + (sIdx % 4), 15));
-      const updatedDate = new Date(sentDate.getTime() + (status === 'UNVIEWED_OVERDUE' ? 0 : 14 * 3600 * 1000));
-      const viewedDate =
-        status === 'NOT_SENT' || status === 'UNVIEWED_OVERDUE'
+    return {
+      id: `5a2-${String(idx + 1).padStart(2, '0')}`,
+      classId: '5A2',
+      batchId: 'batch-5a2-gk1',
+      studentId: stu.id,
+      status,
+      scoreSummary:
+        status === 'NOT_CREATED'
           ? undefined
-          : new Date(sentDate.getTime() + 6 * 3600 * 1000).toISOString();
-
-      const messages: TrackerMessage[] = [];
-      if (status !== 'NOT_SENT') {
-        messages.push({
-          id: `m-${round.id}-${stu.id}-0`,
-          sender: 'TEACHER',
-          senderName: teacherName,
-          content: `Kính gửi ${stu.parentRelation} ${stu.parentName}, cô gửi phiếu kết quả "${round.title}" của em ${stu.fullName} (${score.toFixed(1)}/10). ${improvementNote}`,
-          sentAt: sentDate.toISOString(),
-        });
-      }
-
-      if (status === 'NEEDS_ACTION') {
-        messages.push({
-          id: `m-${round.id}-${stu.id}-1`,
-          sender: 'PARENT',
-          senderName: `${stu.parentRelation} ${stu.parentName}`,
-          content: `Chào cô, gia đình đã xem điểm của cháu ${stu.fullName}. Nhờ cô gửi thêm giúp 2-3 bài tập tương tự phần cháu bị mất điểm để tối nay bố mẹ kèm cháu ôn lại ạ.`,
-          sentAt: updatedDate.toISOString(),
-        });
-      } else if (status === 'REPLIED' || status === 'RESOLVED') {
-        messages.push({
-          id: `m-${round.id}-${stu.id}-1`,
-          sender: 'PARENT',
-          senderName: `${stu.parentRelation} ${stu.parentName}`,
-          content: `Cảm ơn cô đã nhận xét chi tiết. Gia đình đã nắm được tình hình học tập của cháu ${stu.fullName} và sẽ nhắc cháu ôn kỹ phần cô dặn ạ.`,
-          sentAt: updatedDate.toISOString(),
-        });
-        if (status === 'RESOLVED') {
-          messages.push({
-            id: `m-${round.id}-${stu.id}-2`,
-            sender: 'TEACHER',
-            senderName: teacherName,
-            content: `Cảm ơn phụ huynh đã đồng hành cùng lớp. Có gì cần trao đổi thêm phụ huynh cứ nhắn trực tiếp tại đây ạ.`,
-            sentAt: new Date(updatedDate.getTime() + 2 * 3600 * 1000).toISOString(),
-          });
-        }
-      }
-
-      slips.push({
-        id: `slip-${round.id}-${stu.id}`,
-        roundId: round.id,
-        studentId: stu.id,
-        score,
-        teacherSummary,
-        strengths,
-        improvementNote,
-        status,
-        sentAt: status === 'NOT_SENT' ? undefined : sentDate.toISOString(),
-        viewedAt: viewedDate,
-        lastUpdatedAt: updatedDate.toISOString(),
-        reminderCount: status === 'UNVIEWED_OVERDUE' ? 1 : status === 'VIEWED_NO_REPLY' ? 1 : 0,
-        messages,
-      });
-    });
+          : `${score}/10 – ${Number(score) >= 8 ? 'Vận dụng tốt kiến thức trọng tâm' : 'Đạt yêu cầu cơ bản, cần luyện thêm'} (Mẫu)`,
+      teacherStrengths:
+        status === 'NOT_CREATED'
+          ? undefined
+          : Number(score) >= 8
+          ? 'Con làm bài chắc tay, trình bày khoa học và đúng yêu cầu đề.'
+          : 'Con hoàn thành tốt các câu cơ bản, có thái độ cố gắng trong giờ học.',
+      teacherImprovement:
+        status === 'NOT_CREATED'
+          ? undefined
+          : 'Gia đình nhắc con rà soát lại bước tính ở câu cuối trước khi nộp bài.',
+      createdAt:
+        status === 'NOT_CREATED'
+          ? undefined
+          : daysSinceCreated === 8
+          ? '24/11 08:30'
+          : daysSinceCreated === 4
+          ? '28/11 08:30'
+          : '02/12 08:30',
+      confirmedAt: status === 'CONFIRMED' ? `02/12 ${String(10 + (idx % 9)).padStart(2, '0')}:20` : undefined,
+      parentMessage:
+        status === 'CONFIRMED' ? parentMessagesPool[idx % parentMessagesPool.length] : undefined,
+      reminderCount,
+      lastRemindedAt: reminderCount > 0 ? reminderLogs[0].timestamp : undefined,
+      reminderLogs,
+      daysSinceCreated,
+    };
   });
 
   return {
-    schemaVersion: 1,
-    className: '10A1',
-    teacherName,
-    role: 'TEACHER',
-    activeParentStudentId: students[0].id,
+    schemaVersion: 2,
+    teacherName: 'Cô Nguyễn Thị Minh Hương (Mẫu)',
+    classes,
+    batches,
     students,
-    rounds,
-    slips,
+    slips: [...slips5A1Batch1, ...slips5A1Batch2, ...slips5A2],
   };
 }

@@ -101,6 +101,10 @@ export function isOverduePendingSlip(slip: StudentSlip): boolean {
   return slip.status === 'CREATED_PENDING' && (slip.daysSinceCreated ?? 0) >= 3;
 }
 
+export function isOverdue7DaysSlip(slip: StudentSlip): boolean {
+  return slip.status === 'CREATED_PENDING' && (slip.daysSinceCreated ?? 0) >= 7;
+}
+
 export function getBatchesForClass(classId: string): GradingBatch[] {
   const matched = MOCK_BATCHES.filter((batch) => batch.classId === classId);
   return matched.length > 0 ? matched : [MOCK_BATCHES[0]];
@@ -317,6 +321,12 @@ function loadSlipsFromStorage(): StudentSlip[] {
 export interface LogReminderInput {
   message: string;
   scenario: ReminderScenario;
+  tone: MessageTone;
+}
+
+export interface LogBatchRemindersInput {
+  messageTemplate: string;
+  examTitle: string;
   tone: MessageTone;
 }
 
@@ -544,6 +554,49 @@ export function useTrackerStore() {
     [persistAndBroadcast],
   );
 
+  const logBatchReminders = useCallback(
+    (studentIds: readonly string[], payload: LogBatchRemindersInput) => {
+      if (studentIds.length === 0) return;
+      const targetSet = new Set(studentIds);
+      const now = formatTimestamp();
+
+      setSlips((prev) => {
+        const next = prev.map((slip) => {
+          if (!targetSet.has(slip.id) || slip.status !== 'CREATED_PENDING') {
+            return slip;
+          }
+
+          const rendered = payload.messageTemplate
+            .replace(/\{studentName\}/g, slip.studentName)
+            .replace(/\{parentName\}/g, slip.parentName)
+            .replace(/\{examTitle\}/g, payload.examTitle)
+            .trim();
+
+          const preview = rendered.length > 60 ? `${rendered.slice(0, 60)}…` : rendered;
+          const nextRound = slip.reminderCount + 1;
+          const reminderLog: ReminderLogItem = {
+            round: nextRound,
+            timestamp: now,
+            tone: payload.tone,
+            scenario: nextRound >= 2 ? 'REMIND_2' : 'REMIND_1',
+            preview,
+            message: rendered || undefined,
+          };
+
+          return {
+            ...slip,
+            reminderCount: nextRound,
+            lastRemindedAt: now,
+            reminderLogs: [...slip.reminderLogs, reminderLog],
+          };
+        });
+        persistAndBroadcast(next, 'SLIPS_UPDATED');
+        return next;
+      });
+    },
+    [persistAndBroadcast],
+  );
+
   const resetMockData = useCallback(() => {
     const fresh = cloneInitialSlips();
     try {
@@ -613,8 +666,10 @@ export function useTrackerStore() {
   const operationalImpact: OperationalImpact = useMemo(() => {
     const pendingCount = kpi.createdPending;
     const overduePendingCount = activeBatchSlips.filter(isOverduePendingSlip).length;
+    const overdue7DaysCount = activeBatchSlips.filter(isOverdue7DaysSlip).length;
     const znsAllPendingCostVnd = pendingCount * ZNS_UNIT_COST_VND;
     const znsOverdueOnlyCostVnd = overduePendingCount * ZNS_UNIT_COST_VND;
+    const znsOverdue7DaysCostVnd = overdue7DaysCount * ZNS_UNIT_COST_VND;
     const znsSavingPercent =
       pendingCount === 0
         ? 0
@@ -630,9 +685,11 @@ export function useTrackerStore() {
     return {
       pendingCount,
       overduePendingCount,
+      overdue7DaysCount,
       znsUnitCostVnd: ZNS_UNIT_COST_VND,
       znsAllPendingCostVnd,
       znsOverdueOnlyCostVnd,
+      znsOverdue7DaysCostVnd,
       znsSavingPercent,
       estimatedSavedMinutes,
       manualMinutesPerStudent: MANUAL_MINUTES_PER_STUDENT,
@@ -656,6 +713,8 @@ export function useTrackerStore() {
     return activeBatchSlips.filter((slip) => {
       if (filterStatus === 'OVERDUE_72H') {
         if (!isOverduePendingSlip(slip)) return false;
+      } else if (filterStatus === 'OVERDUE_7D') {
+        if (!isOverdue7DaysSlip(slip)) return false;
       } else if (filterStatus !== 'ALL' && slip.status !== filterStatus) {
         return false;
       }
@@ -696,6 +755,7 @@ export function useTrackerStore() {
     createMockSlip,
     confirmSlip,
     logReminder,
+    logBatchReminders,
     resetMockData,
   };
 }

@@ -4,7 +4,7 @@
  */
 export type SlipStatus = 'NOT_CREATED' | 'CREATED_PENDING' | 'CONFIRMED';
 
-export type FilterStatus = 'ALL' | SlipStatus | 'OVERDUE_72H';
+export type FilterStatus = 'ALL' | SlipStatus | 'OVERDUE_72H' | 'OVERDUE_7D';
 
 export type ReminderScenario = 'REMIND_1' | 'REMIND_2' | 'THANK_YOU';
 export type MessageTone = 'neutral' | 'warm' | 'concise';
@@ -71,9 +71,11 @@ export interface ClassKpiSummary {
 export interface OperationalImpact {
   pendingCount: number;
   overduePendingCount: number;
+  overdue7DaysCount: number;
   znsUnitCostVnd: number;
   znsAllPendingCostVnd: number;
   znsOverdueOnlyCostVnd: number;
+  znsOverdue7DaysCostVnd: number;
   znsSavingPercent: number;
   estimatedSavedMinutes: number;
   manualMinutesPerStudent: number;

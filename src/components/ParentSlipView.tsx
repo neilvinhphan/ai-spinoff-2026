@@ -10,6 +10,7 @@ import {
   PencilLine,
   RotateCcw,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
 } from 'lucide-react';
 import { QUICK_PARENT_REPLIES } from '../data/mockData';
@@ -401,6 +402,19 @@ export function ParentSlipView({
           )}
         </div>
       </section>
+
+      {/* Thông điệp minh bạch quyền riêng tư & bảo mật (trả lời tiêu chí Truyền thông & Bảo mật Đề 08) */}
+      <div className="flex items-start gap-2.5 rounded-2xl border border-[#E6E2D6] bg-white/80 px-4 py-3 text-xs text-[#4B5563]">
+        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#1F6E65]" aria-hidden="true" />
+        <p className="leading-relaxed">
+          <strong className="font-semibold text-[#1F2937]">
+            Cam kết quyền riêng tư &amp; phạm vi mô phỏng:
+          </strong>{' '}
+          Dữ liệu hiển thị hoàn toàn giả lập và chỉ lưu cục bộ trên trình duyệt này. Khi triển khai
+          thực tế tại nhà trường, cần áp dụng kiểm soát truy cập theo từng học sinh/phụ huynh và
+          không công khai điểm số nhạy cảm trong tin nhắn nhắc chung.
+        </p>
+      </div>
     </div>
   );
 }

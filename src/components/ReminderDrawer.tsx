@@ -9,6 +9,7 @@ import {
   RotateCcw,
   ShieldAlert,
   Sparkles,
+  WifiOff,
   X,
 } from 'lucide-react';
 import {
@@ -97,6 +98,7 @@ export function ReminderDrawer({
   const [variantIndex, setVariantIndex] = useState(0);
   const [isRefining, setIsRefining] = useState(false);
   const [refineMeta, setRefineMeta] = useState<RefineMetaState | null>(null);
+  const [forceOfflineDemo, setForceOfflineDemo] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -251,6 +253,7 @@ export function ReminderDrawer({
       teacherNote: teacherNote.trim() || undefined,
       parentMessage: parentMessageQuote || undefined,
       variantIndex,
+      forceOffline: forceOfflineDemo,
       signal: controller.signal,
     });
 
@@ -497,6 +500,22 @@ export function ReminderDrawer({
                   <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   Thử chèn lỗi để test Guardrail
                 </button>
+
+                <button
+                  type="button"
+                  data-testid="toggle-offline-fallback-demo"
+                  aria-pressed={forceOfflineDemo}
+                  onClick={() => setForceOfflineDemo((prev) => !prev)}
+                  title="Bật để trình diễn đường demo Offline không cần API/LLM"
+                  className={`inline-flex min-h-[32px] w-full items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-semibold transition-colors sm:w-auto cursor-pointer ${
+                    forceOfflineDemo
+                      ? 'border-amber-300 bg-[#FFFBEB] text-[#B45309]'
+                      : 'border-[#E6E2D6] bg-[#FFFFFF] text-[#4B5563] hover:bg-[#F7F5EE]'
+                  }`}
+                >
+                  <WifiOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{forceOfflineDemo ? 'Đang thử Offline' : 'Thử Offline Fallback'}</span>
+                </button>
               </div>
 
               <button
@@ -505,7 +524,7 @@ export function ReminderDrawer({
                 className="inline-flex min-h-[32px] w-full items-center justify-center gap-1 rounded-xl border border-[#E6E2D6] bg-[#FFFFFF] px-2.5 py-1 text-xs font-medium text-[#4B5563] transition-colors hover:bg-[#F7F5EE] hover:text-[#1F2937] sm:w-auto cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                Khôi phục mẫu gốc
+                {hasContent && !passedAllGates ? 'Làm sạch về mẫu an toàn' : 'Khôi phục mẫu gốc'}
               </button>
             </div>
 

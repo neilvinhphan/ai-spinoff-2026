@@ -17,5 +17,5 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src/main.tsx", "src/App.tsx", "src/tracker"]
+  "include": ["src/main.tsx", "src/App.tsx", "src/module", "src/scaling-demo"]
 }

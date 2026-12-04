@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, X } from 'lucide-react';
+import { BatchReminderModal } from './components/BatchReminderModal';
 import { ClassComparisonBar, type WorkspaceTab } from './components/ClassComparisonBar';
 import { ClassOverviewTable } from './components/ClassOverviewTable';
 import { FilterBar } from './components/FilterBar';
@@ -60,6 +61,7 @@ export default function App() {
     createMockSlip,
     confirmSlip,
     logReminder,
+    logBatchReminders,
     resetMockData,
   } = useTrackerStore();
 
@@ -72,7 +74,14 @@ export default function App() {
   const [highlightedStudentId, setHighlightedStudentId] = useState<string | null>(null);
   const [viewingMessageSlip, setViewingMessageSlip] = useState<StudentSlip | null>(null);
   const [reminderDrawerSlipId, setReminderDrawerSlipId] = useState<string | null>(null);
+  const [selectedPendingIds, setSelectedPendingIds] = useState<string[]>([]);
+  const [batchReminderOpen, setBatchReminderOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSelectedPendingIds([]);
+    setBatchReminderOpen(false);
+  }, [activeClassId, activeBatchId, filterStatus]);
 
   useEffect(() => {
     if (!highlightedStudentId) return;
@@ -108,7 +117,12 @@ export default function App() {
   };
 
   const handleBackToTeacher = (highlightId?: string) => {
-    if (highlightId && (filterStatus === 'CREATED_PENDING' || filterStatus === 'OVERDUE_72H')) {
+    if (
+      highlightId &&
+      (filterStatus === 'CREATED_PENDING' ||
+        filterStatus === 'OVERDUE_72H' ||
+        filterStatus === 'OVERDUE_7D')
+    ) {
       setFilterStatus('ALL');
     }
     setActiveView({ mode: 'teacher' });
@@ -146,6 +160,8 @@ export default function App() {
     setHighlightedStudentId(null);
     setViewingMessageSlip(null);
     setReminderDrawerSlipId(null);
+    setSelectedPendingIds([]);
+    setBatchReminderOpen(false);
     if (typeof window !== 'undefined' && window.location.search) {
       window.history.replaceState(null, '', window.location.pathname);
     }
@@ -250,10 +266,14 @@ export default function App() {
               />
             ) : (
               <>
-                {/* 4 thẻ KPI */}
-                <KpiSummaryCards kpi={kpi} />
+                {/* 4 thẻ KPI (bấm lọc 1 chạm) */}
+                <KpiSummaryCards
+                  kpi={kpi}
+                  activeFilter={filterStatus}
+                  onSelectFilter={setFilterStatus}
+                />
 
-                {/* Bộ lọc 1 chạm + Quá hạn >72h + Dải nối Business */}
+                {/* Bộ lọc 1 chạm + Quá hạn >72h / >7 ngày + Dải nối Business */}
                 <FilterBar
                   kpi={kpi}
                   operationalImpact={operationalImpact}
@@ -263,11 +283,21 @@ export default function App() {
                   onSearchChange={setSearchQuery}
                 />
 
-                {/* Danh sách học sinh kèm Nhật ký sổ gọn & Phân trang > 20 HS */}
+                {/* Danh sách học sinh kèm Nhắc hàng loạt, Nhật ký sổ gọn & Phân trang > 20 HS */}
                 <StudentTable
                   slips={filteredSlips}
                   resetPageKey={`${activeClassId}:${activeBatchId}:${filterStatus}:${searchQuery}`}
                   highlightedStudentId={highlightedStudentId}
+                  selectedPendingIds={selectedPendingIds}
+                  onToggleSelectPending={(studentId) =>
+                    setSelectedPendingIds((prev) =>
+                      prev.includes(studentId)
+                        ? prev.filter((id) => id !== studentId)
+                        : [...prev, studentId],
+                    )
+                  }
+                  onSelectPendingBatch={setSelectedPendingIds}
+                  onOpenBatchReminder={() => setBatchReminderOpen(true)}
                   onOpenParentView={handleOpenParentView}
                   onCreateMockSlip={handleCreateMockSlip}
                   onOpenReminderDrawer={(slip) => setReminderDrawerSlipId(slip.id)}
@@ -293,6 +323,28 @@ export default function App() {
           logReminder(studentId, payload);
         }}
         onNotify={(msg) => setToastMessage(msg)}
+      />
+
+      {/* Modal mô phỏng nhắc hàng loạt kèm Guardrail 3 chốt */}
+      <BatchReminderModal
+        isOpen={batchReminderOpen}
+        slips={filteredSlips.filter(
+          (s) => s.status === 'CREATED_PENDING' && selectedPendingIds.includes(s.id),
+        )}
+        batch={activeBatch}
+        onClose={() => setBatchReminderOpen(false)}
+        onConfirm={({ studentIds, messageTemplate, tone }) => {
+          logBatchReminders(studentIds, {
+            messageTemplate,
+            examTitle: activeBatch.title,
+            tone,
+          });
+          setSelectedPendingIds([]);
+          setBatchReminderOpen(false);
+          setToastMessage(
+            `Đã ghi nhận mô phỏng nhắc cho ${studentIds.length} phiếu chờ xác nhận (không gửi tin thật)`,
+          );
+        }}
       />
 
       {/* Modal xem chi tiết lời nhắn phụ huynh */}
