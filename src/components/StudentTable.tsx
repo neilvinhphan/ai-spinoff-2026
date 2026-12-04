@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   BellRing,
@@ -16,7 +16,14 @@ import {
   HeartHandshake,
   SquareArrowOutUpRight,
 } from 'lucide-react';
-import type { KpiStats, OperationalImpact, SlipStatus, StudentSlip } from '../types/tracker';
+import { isOverduePendingSlip } from '../hooks/useTrackerStore';
+import type {
+  FilterStatus,
+  KpiStats,
+  OperationalImpact,
+  SlipStatus,
+  StudentSlip,
+} from '../types/tracker';
 
 function buildParallelParentUrl(slip: StudentSlip): string {
   const params = new URLSearchParams({
@@ -33,13 +40,19 @@ export interface StudentTableProps {
   slips: StudentSlip[];
   kpi: KpiStats;
   operationalImpact: OperationalImpact;
+  filterStatus: FilterStatus;
+  selectedIds: string[];
   resetPageKey: string;
   highlightedStudentId: string | null;
   isSplitActive: boolean;
   activeSplitSlipId: string | null;
+  onToggleSelectSlip: (studentId: string) => void;
+  onSetSelectedIds: (ids: string[]) => void;
+  onOpenBatchReminder: () => void;
   onOpenParentView: (studentId: string) => void;
   onOpenSplitForStudent: (studentId: string) => void;
   onCreateMockSlip: (studentId: string) => void;
+  onCreateBatchMockSlips: () => void;
   onOpenReminderDrawer: (slip: StudentSlip) => void;
   onViewMessage: (slip: StudentSlip) => void;
   onResetFilters: () => void;
@@ -383,18 +396,25 @@ export function StudentTable({
   slips,
   kpi,
   operationalImpact,
+  filterStatus,
+  selectedIds,
   resetPageKey,
   highlightedStudentId,
   isSplitActive,
   activeSplitSlipId,
+  onToggleSelectSlip,
+  onSetSelectedIds,
+  onOpenBatchReminder,
   onOpenParentView,
   onOpenSplitForStudent,
   onCreateMockSlip,
+  onCreateBatchMockSlips,
   onOpenReminderDrawer,
   onViewMessage,
   onResetFilters,
 }: StudentTableProps) {
   const [currentPage, setCurrentPage] = useState(1);
+  const selectAllRef = useRef<HTMLInputElement | null>(null);
 
   const totalPages = Math.max(1, Math.ceil(slips.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
@@ -407,6 +427,46 @@ export function StudentTable({
   const visibleSlips =
     slips.length > PAGE_SIZE ? slips.slice(startIdx, startIdx + PAGE_SIZE) : slips;
 
+  const visiblePendingSlips = visibleSlips.filter(
+    (slip) => slip.status === 'CREATED_PENDING',
+  );
+  const overdueInList = slips.filter(isOverduePendingSlip);
+  const selectedIdSet = new Set(selectedIds);
+  const allVisiblePendingSelected =
+    visiblePendingSlips.length > 0 &&
+    visiblePendingSlips.every((slip) => selectedIdSet.has(slip.id));
+  const someVisiblePendingSelected =
+    !allVisiblePendingSelected &&
+    visiblePendingSlips.some((slip) => selectedIdSet.has(slip.id));
+
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = someVisiblePendingSelected;
+    }
+  }, [someVisiblePendingSelected]);
+
+  const handleToggleSelectAllVisible = () => {
+    if (allVisiblePendingSelected) {
+      const visiblePendingIdSet = new Set(visiblePendingSlips.map((s) => s.id));
+      onSetSelectedIds(selectedIds.filter((id) => !visiblePendingIdSet.has(id)));
+    } else {
+      const nextSet = new Set(selectedIds);
+      for (const slip of visiblePendingSlips) {
+        nextSet.add(slip.id);
+      }
+      onSetSelectedIds(Array.from(nextSet));
+    }
+  };
+
+  const handleSelectOverdue = () => {
+    onSetSelectedIds(overdueInList.map((slip) => slip.id));
+  };
+
+  const showToolbar =
+    visiblePendingSlips.length > 0 ||
+    overdueInList.length > 0 ||
+    kpi.notCreated > 0;
+
   const {
     znsAllPendingCostVnd,
     znsOverdueOnlyCostVnd,
@@ -415,144 +475,250 @@ export function StudentTable({
   } = operationalImpact;
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#E6E2D6]/75 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
-      {slips.length === 0 ? (
-        <div className="px-6 py-10 text-center">
-          <p className="text-sm font-medium text-[#1E293B]">
-            Không có học sinh nào khớp với bộ lọc hiện tại.
-          </p>
-          <button
-            type="button"
-            onClick={onResetFilters}
-            className="mt-3 inline-flex min-h-[38px] items-center rounded-xl bg-[#1F6E65] px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#185850] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
-          >
-            Xem tất cả học sinh
-          </button>
-        </div>
-      ) : (
-        <div className="divide-y divide-[#E6E2D6]/60">
-          {visibleSlips.map((slip) => {
-            const isHighlighted = slip.id === highlightedStudentId;
-            const isSplitSelected = isSplitActive && activeSplitSlipId === slip.id;
-            const isNotCreated = slip.status === 'NOT_CREATED';
+    <div className="space-y-2">
+      <div className="overflow-hidden rounded-2xl border border-[#E6E2D6]/75 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+        {showToolbar ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6E2D6]/60 bg-[#FAF9F6]/70 px-4 py-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {visiblePendingSlips.length > 0 ? (
+                <label className="inline-flex cursor-pointer select-none items-center gap-2 text-xs font-medium text-slate-700">
+                  <input
+                    ref={selectAllRef}
+                    type="checkbox"
+                    data-testid="select-all-pending-checkbox"
+                    checked={allVisiblePendingSelected}
+                    onChange={handleToggleSelectAllVisible}
+                    className="h-4 w-4 cursor-pointer rounded border-stone-300 accent-[#1F6E65]"
+                  />
+                  <span>Chọn phiếu chờ ({visiblePendingSlips.length})</span>
+                </label>
+              ) : null}
 
-            return (
-              <article
-                key={slip.id}
-                data-testid={`student-row-${slip.id}`}
-                className={`group flex flex-col gap-2 px-4 py-2.5 transition-colors md:flex-row md:items-center md:justify-between md:gap-4 ${
-                  isHighlighted
-                    ? 'animate-tlcb-highlight'
-                    : isSplitSelected
-                      ? 'bg-[#F0FDF9]/75 ring-1 ring-inset ring-[#1F6E65]/25'
-                      : isNotCreated
-                        ? 'opacity-75 hover:bg-[#FAF9F6]/80 hover:opacity-100'
-                        : 'hover:bg-[#FAF9F6]/80'
+              {overdueInList.length > 0 ? (
+                <button
+                  type="button"
+                  data-testid="select-overdue-72h-btn"
+                  onClick={handleSelectOverdue}
+                  className="inline-flex min-h-[28px] items-center gap-1 rounded-lg bg-[#FFFBEB] px-2.5 py-0.5 text-xs font-semibold text-[#B45309] ring-1 ring-[#FDE68A] transition-colors hover:bg-amber-100/70 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
+                >
+                  <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span>Chọn quá hạn &gt; 72h ({overdueInList.length})</span>
+                </button>
+              ) : null}
+            </div>
+
+            {kpi.notCreated > 0 ? (
+              <button
+                type="button"
+                data-testid="batch-create-slips-btn"
+                onClick={onCreateBatchMockSlips}
+                className={`inline-flex min-h-[30px] items-center gap-1.5 rounded-xl px-3 py-1 text-xs font-semibold transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer ${
+                  filterStatus === 'NOT_CREATED'
+                    ? 'bg-[#1F6E65] text-white shadow-xs hover:bg-[#185850]'
+                    : 'border border-[#1F6E65]/40 bg-white text-[#1F6E65] hover:bg-[#1F6E65]/5'
                 }`}
               >
-                {/* Khối thông tin bên trái */}
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="text-sm font-semibold text-[#1E293B]">
-                      {slip.studentName}
-                    </span>
-                    <span className="text-xs text-slate-500">
-                      {slip.studentCode} · {slip.parentName}
-                    </span>
-                    <StatusBadge status={slip.status} />
-                    <OverdueBadge slip={slip} />
-                  </div>
+                <FilePlus2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>+ Tạo tất cả phiếu chưa tạo ({kpi.notCreated})</span>
+              </button>
+            ) : null}
+          </div>
+        ) : null}
 
-                  {slip.status === 'CONFIRMED' ? (
-                    <div className="space-y-0.5">
-                      <button
-                        type="button"
-                        onClick={() => onViewMessage(slip)}
-                        title="Bấm để xem đầy đủ lời nhắn của phụ huynh"
-                        className="inline-block max-w-2xl rounded-xl bg-[#ECFDF5]/75 px-3 py-1.5 text-left text-xs leading-relaxed text-[#065F46] ring-1 ring-[#A7F3D0]/60 transition-colors hover:bg-[#ECFDF5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
-                      >
-                        <span className="line-clamp-2">
-                          {slip.parentMessage
-                            ? `“${slip.parentMessage}”`
-                            : 'Phụ huynh đã xác nhận (không kèm lời nhắn).'}
-                        </span>
-                      </button>
-                      <SmoothMiniLog slip={slip} />
-                    </div>
-                  ) : slip.status === 'CREATED_PENDING' ? (
-                    <SmoothMiniLog slip={slip} />
-                  ) : null}
-                </div>
-
-                {/* Hành động bên phải */}
-                <div className="shrink-0">
-                  <RowActions
-                    slip={slip}
-                    isSplitSelected={isSplitSelected}
-                    onOpenParentView={onOpenParentView}
-                    onOpenSplitForStudent={onOpenSplitForStudent}
-                    onCreateMockSlip={onCreateMockSlip}
-                    onOpenReminderDrawer={onOpenReminderDrawer}
-                  />
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Phân trang tự động khi lớp > 20 HS */}
-      {totalPages > 1 ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E6E2D6]/60 bg-[#FAF9F6]/60 px-4 py-2 text-xs tabular-nums text-slate-500">
-          <span>
-            Hiển thị {startIdx + 1}–{Math.min(startIdx + PAGE_SIZE, slips.length)} / {slips.length}{' '}
-            học sinh
-          </span>
-          <div className="flex items-center gap-1.5">
+        {slips.length === 0 ? (
+          <div className="px-6 py-10 text-center">
+            <p className="text-sm font-medium text-[#1E293B]">
+              Không có học sinh nào khớp với bộ lọc hiện tại.
+            </p>
             <button
               type="button"
-              disabled={safePage <= 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-white px-2.5 py-1 font-medium text-[#1E293B] ring-1 ring-stone-200/80 transition-colors hover:bg-stone-100 active:scale-[0.98] disabled:opacity-40 sm:min-h-[28px] cursor-pointer disabled:cursor-not-allowed"
+              onClick={onResetFilters}
+              className="mt-3 inline-flex min-h-[38px] items-center rounded-xl bg-[#1F6E65] px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#185850] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
             >
-              <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Trước</span>
-            </button>
-            <span className="px-2 font-semibold text-[#1E293B]">
-              Trang {safePage}/{totalPages}
-            </span>
-            <button
-              type="button"
-              disabled={safePage >= totalPages}
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-white px-2.5 py-1 font-medium text-[#1E293B] ring-1 ring-stone-200/80 transition-colors hover:bg-stone-100 active:scale-[0.98] disabled:opacity-40 sm:min-h-[28px] cursor-pointer disabled:cursor-not-allowed"
-            >
-              <span>Sau</span>
-              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+              Xem tất cả học sinh
             </button>
           </div>
-        </div>
-      ) : null}
+        ) : (
+          <div className="divide-y divide-[#E6E2D6]/60">
+            {visibleSlips.map((slip) => {
+              const isHighlighted = slip.id === highlightedStudentId;
+              const isSplitSelected = isSplitActive && activeSplitSlipId === slip.id;
+              const isNotCreated = slip.status === 'NOT_CREATED';
+              const isPending = slip.status === 'CREATED_PENDING';
+              const isSelected = isPending && selectedIdSet.has(slip.id);
 
-      {/* Dải Insight ZNS & Thời gian tiết kiệm ở chân card danh sách */}
-      {kpi.createdPending > 0 ? (
+              return (
+                <article
+                  key={slip.id}
+                  data-testid={`student-row-${slip.id}`}
+                  className={`group flex flex-col gap-2 px-4 py-2.5 transition-colors md:flex-row md:items-center md:justify-between md:gap-4 ${
+                    isHighlighted
+                      ? 'animate-tlcb-highlight'
+                      : isSplitSelected
+                        ? 'bg-[#F0FDF9]/75 ring-1 ring-inset ring-[#1F6E65]/25'
+                        : isSelected
+                          ? 'bg-[#F0FDF9]/60'
+                          : isNotCreated
+                            ? 'opacity-75 hover:bg-[#FAF9F6]/80 hover:opacity-100'
+                            : 'hover:bg-[#FAF9F6]/80'
+                  }`}
+                >
+                  {/* Khối thông tin bên trái */}
+                  <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                    {isPending ? (
+                      <label className="mt-0.5 flex shrink-0 cursor-pointer items-center">
+                        <input
+                          type="checkbox"
+                          data-testid={`select-slip-${slip.id}`}
+                          checked={isSelected}
+                          onChange={() => onToggleSelectSlip(slip.id)}
+                          aria-label={`Chọn ${slip.studentName}`}
+                          className="h-4 w-4 cursor-pointer rounded border-stone-300 accent-[#1F6E65]"
+                        />
+                      </label>
+                    ) : null}
+
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="text-sm font-semibold text-[#1E293B]">
+                          {slip.studentName}
+                        </span>
+                        <span className="text-xs text-slate-500">
+                          {slip.studentCode} · {slip.parentName}
+                        </span>
+                        <StatusBadge status={slip.status} />
+                        <OverdueBadge slip={slip} />
+                      </div>
+
+                      {slip.status === 'CONFIRMED' ? (
+                        <div className="space-y-0.5">
+                          <button
+                            type="button"
+                            onClick={() => onViewMessage(slip)}
+                            title="Bấm để xem đầy đủ lời nhắn của phụ huynh"
+                            className="inline-block max-w-2xl rounded-xl bg-[#ECFDF5]/75 px-3 py-1.5 text-left text-xs leading-relaxed text-[#065F46] ring-1 ring-[#A7F3D0]/60 transition-colors hover:bg-[#ECFDF5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
+                          >
+                            <span className="line-clamp-2">
+                              {slip.parentMessage
+                                ? `“${slip.parentMessage}”`
+                                : 'Phụ huynh đã xác nhận (không kèm lời nhắn).'}
+                            </span>
+                          </button>
+                          <SmoothMiniLog slip={slip} />
+                        </div>
+                      ) : slip.status === 'CREATED_PENDING' ? (
+                        <SmoothMiniLog slip={slip} />
+                      ) : null}
+                    </div>
+                  </div>
+
+                  {/* Hành động bên phải */}
+                  <div className="shrink-0">
+                    <RowActions
+                      slip={slip}
+                      isSplitSelected={isSplitSelected}
+                      onOpenParentView={onOpenParentView}
+                      onOpenSplitForStudent={onOpenSplitForStudent}
+                      onCreateMockSlip={onCreateMockSlip}
+                      onOpenReminderDrawer={onOpenReminderDrawer}
+                    />
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Phân trang tự động khi lớp > 20 HS */}
+        {totalPages > 1 ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E6E2D6]/60 bg-[#FAF9F6]/60 px-4 py-2 text-xs tabular-nums text-slate-500">
+            <span>
+              Hiển thị {startIdx + 1}–{Math.min(startIdx + PAGE_SIZE, slips.length)} / {slips.length}{' '}
+              học sinh
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-white px-2.5 py-1 font-medium text-[#1E293B] ring-1 ring-stone-200/80 transition-colors hover:bg-stone-100 active:scale-[0.98] disabled:opacity-40 sm:min-h-[28px] cursor-pointer disabled:cursor-not-allowed"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Trước</span>
+              </button>
+              <span className="px-2 font-semibold text-[#1E293B]">
+                Trang {safePage}/{totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-white px-2.5 py-1 font-medium text-[#1E293B] ring-1 ring-stone-200/80 transition-colors hover:bg-stone-100 active:scale-[0.98] disabled:opacity-40 sm:min-h-[28px] cursor-pointer disabled:cursor-not-allowed"
+              >
+                <span>Sau</span>
+                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Dải Insight ZNS & Thời gian tiết kiệm ở chân card danh sách */}
+        {kpi.createdPending > 0 ? (
+          <div
+            data-testid="operational-impact-strip"
+            aria-label="Ước tính Zalo ZNS và thời gian tiết kiệm"
+            className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[#1F6E65]/15 bg-[#F0FDF9]/75 px-4 py-2 text-xs tabular-nums text-slate-600"
+          >
+            <Calculator className="h-3.5 w-3.5 shrink-0 text-[#1F6E65]" aria-hidden="true" />
+            <span>
+              ZNS quá hạn (&gt;72h):{' '}
+              <strong className="font-semibold text-[#1F6E65]">
+                {VND_FORMATTER.format(znsOverdueOnlyCostVnd)}đ
+              </strong>{' '}
+              (tiết kiệm <strong className="font-semibold text-[#047857]">{znsSavingPercent}%</strong>{' '}
+              vs {VND_FORMATTER.format(znsAllPendingCostVnd)}đ) · Tiết kiệm{' '}
+              <strong className="font-semibold text-[#1F6E65]">
+                ~{estimatedSavedMinutes} phút/đợt
+              </strong>
+            </span>
+          </div>
+        ) : null}
+      </div>
+
+      {/* Thanh thao tác nổi khi chọn checkbox phiếu chờ */}
+      {selectedIds.length > 0 ? (
         <div
-          data-testid="operational-impact-strip"
-          aria-label="Ước tính Zalo ZNS và thời gian tiết kiệm"
-          className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[#1F6E65]/15 bg-[#F0FDF9]/75 px-4 py-2 text-xs tabular-nums text-slate-600"
+          data-testid="batch-action-bar"
+          role="region"
+          aria-label="Thao tác nhắc hàng loạt"
+          className="animate-toast-up sticky bottom-3 z-30 flex flex-col gap-2 rounded-2xl bg-[#1F6E65] px-4 py-2.5 text-white shadow-lg ring-1 ring-white/15 sm:flex-row sm:items-center sm:justify-between"
         >
-          <Calculator className="h-3.5 w-3.5 shrink-0 text-[#1F6E65]" aria-hidden="true" />
-          <span>
-            ZNS quá hạn (&gt;72h):{' '}
-            <strong className="font-semibold text-[#1F6E65]">
-              {VND_FORMATTER.format(znsOverdueOnlyCostVnd)}đ
-            </strong>{' '}
-            (tiết kiệm <strong className="font-semibold text-[#047857]">{znsSavingPercent}%</strong>{' '}
-            vs {VND_FORMATTER.format(znsAllPendingCostVnd)}đ) · Tiết kiệm{' '}
-            <strong className="font-semibold text-[#1F6E65]">
-              ~{estimatedSavedMinutes} phút/đợt
+          <p className="text-xs font-medium tabular-nums sm:text-[13px]">
+            Đã chọn <strong className="font-bold">{selectedIds.length}</strong> phiếu chờ · Ước tính ZNS:{' '}
+            <strong className="font-bold">
+              {VND_FORMATTER.format(selectedIds.length * 250)}đ
             </strong>
-          </span>
+          </p>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="clear-selection-btn"
+              onClick={() => onSetSelectedIds([])}
+              className="inline-flex min-h-[34px] items-center justify-center rounded-xl bg-white/10 px-3 py-1 text-xs font-medium text-white transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 cursor-pointer"
+            >
+              Bỏ chọn
+            </button>
+            <button
+              type="button"
+              data-testid="open-batch-reminder-btn"
+              onClick={onOpenBatchReminder}
+              className="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-xl bg-white px-3.5 py-1 text-xs font-bold text-[#1F6E65] shadow-xs transition-colors hover:bg-emerald-50 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/75 cursor-pointer"
+            >
+              <BellRing className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Soạn nhắc hàng loạt ({selectedIds.length})</span>
+            </button>
+          </div>
         </div>
       ) : null}
     </div>

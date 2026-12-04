@@ -4,6 +4,7 @@ import {
   BookOpen,
   FileText,
   GraduationCap,
+  Inbox,
   LayoutGrid,
   Library,
   Settings,
@@ -23,10 +24,12 @@ export interface FocusedSidebarProps {
   activeClassId: string;
   activeBatchId: string;
   workspaceTab: WorkspaceTab;
+  unrepliedMessageCount: number;
   mobileOpen: boolean;
   onCloseMobile: () => void;
   onBackToOriginalApp: () => void;
   onSelectOverview: () => void;
+  onSelectInbox: () => void;
   onSelectClass: (classId: string) => void;
   onSelectBatch: (batchId: string) => void;
 }
@@ -72,10 +75,12 @@ interface SidebarContentProps {
   activeClassId: string;
   activeBatchId: string;
   workspaceTab: WorkspaceTab;
+  unrepliedMessageCount: number;
   isMobileDrawer: boolean;
   onAfterSelect?: () => void;
   onBackToOriginalApp: () => void;
   onSelectOverview: () => void;
+  onSelectInbox: () => void;
   onSelectClass: (classId: string) => void;
   onSelectBatch: (batchId: string) => void;
 }
@@ -201,10 +206,12 @@ function SidebarContent({
   activeClassId,
   activeBatchId,
   workspaceTab,
+  unrepliedMessageCount,
   isMobileDrawer,
   onAfterSelect,
   onBackToOriginalApp,
   onSelectOverview,
+  onSelectInbox,
   onSelectClass,
   onSelectBatch,
 }: SidebarContentProps) {
@@ -233,8 +240,8 @@ function SidebarContent({
             </button>
           </div>
 
-          {/* Nút Tổng quan các lớp */}
-          <div className="mt-3">
+          {/* Nút Tổng quan các lớp & Lời nhắn PH */}
+          <div className="mt-3 space-y-1">
             <button
               type="button"
               data-testid={isMobileDrawer ? undefined : 'tab-class-overview'}
@@ -259,6 +266,40 @@ function SidebarContent({
               ) : (
                 <span className="shrink-0 rounded-full bg-[#ECFDF5] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[#047857]">
                   100%
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              data-testid={isMobileDrawer ? undefined : 'tab-parent-inbox'}
+              onClick={() => {
+                onSelectInbox();
+                onAfterSelect?.();
+              }}
+              className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer ${
+                workspaceTab === 'inbox'
+                  ? 'bg-[#E6F4F1] font-semibold text-[#1F6E65]'
+                  : 'font-medium text-slate-700 hover:bg-[#FAF9F6] hover:text-[#1E293B]'
+              }`}
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <Inbox className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">Lời nhắn PH</span>
+              </span>
+              {unrepliedMessageCount > 0 ? (
+                <span
+                  data-testid={isMobileDrawer ? undefined : 'sidebar-inbox-badge'}
+                  className="shrink-0 rounded-full bg-[#FFFBEB] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[#B45309]"
+                >
+                  {unrepliedMessageCount}
+                </span>
+              ) : (
+                <span
+                  data-testid={isMobileDrawer ? undefined : 'sidebar-inbox-badge'}
+                  className="shrink-0 rounded-full bg-[#ECFDF5] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[#047857]"
+                >
+                  0
                 </span>
               )}
             </button>
@@ -358,10 +399,12 @@ export function FocusedSidebar({
   activeClassId,
   activeBatchId,
   workspaceTab,
+  unrepliedMessageCount,
   mobileOpen,
   onCloseMobile,
   onBackToOriginalApp,
   onSelectOverview,
+  onSelectInbox,
   onSelectClass,
   onSelectBatch,
 }: FocusedSidebarProps) {
@@ -398,9 +441,11 @@ export function FocusedSidebar({
             activeClassId={activeClassId}
             activeBatchId={activeBatchId}
             workspaceTab={workspaceTab}
+            unrepliedMessageCount={unrepliedMessageCount}
             isMobileDrawer={false}
             onBackToOriginalApp={onBackToOriginalApp}
             onSelectOverview={onSelectOverview}
+            onSelectInbox={onSelectInbox}
             onSelectClass={onSelectClass}
             onSelectBatch={onSelectBatch}
           />
@@ -445,10 +490,12 @@ export function FocusedSidebar({
                 activeClassId={activeClassId}
                 activeBatchId={activeBatchId}
                 workspaceTab={workspaceTab}
+                unrepliedMessageCount={unrepliedMessageCount}
                 isMobileDrawer
                 onAfterSelect={onCloseMobile}
                 onBackToOriginalApp={onBackToOriginalApp}
                 onSelectOverview={onSelectOverview}
+                onSelectInbox={onSelectInbox}
                 onSelectClass={onSelectClass}
                 onSelectBatch={onSelectBatch}
               />

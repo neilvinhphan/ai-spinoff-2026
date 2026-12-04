@@ -1,4 +1,7 @@
-import { buildLocalRefinedMessage } from '../data/messageTemplates';
+import {
+  buildLocalBatchRefinedMessage,
+  buildLocalRefinedMessage,
+} from '../data/messageTemplates';
 import type {
   GuardrailCheck,
   MessageTone,
@@ -226,6 +229,7 @@ export interface RefineReminderParams {
   teacherNote?: string;
   parentMessage?: string;
   variantIndex?: number;
+  isBatch?: boolean;
   apiConfig?: AiApiConfig;
   fetchImpl?: typeof fetch;
   signal?: AbortSignal;
@@ -271,14 +275,21 @@ function buildLocalFallbackResult(
   params: RefineReminderParams,
   fallbackReason: RefineFallbackReason,
 ): RefineMessageResult {
-  const local = buildLocalRefinedMessage({
-    scenario: params.scenario,
-    tone: params.tone,
-    studentName: params.studentName,
-    examTitle: params.examTitle,
-    parentName: params.parentName,
-    variantIndex: params.variantIndex,
-  });
+  const local = params.isBatch
+    ? buildLocalBatchRefinedMessage({
+        scenario: params.scenario,
+        tone: params.tone,
+        examTitle: params.examTitle,
+        variantIndex: params.variantIndex,
+      })
+    : buildLocalRefinedMessage({
+        scenario: params.scenario,
+        tone: params.tone,
+        studentName: params.studentName,
+        examTitle: params.examTitle,
+        parentName: params.parentName,
+        variantIndex: params.variantIndex,
+      });
 
   const finalText = appendSafeTeacherNote(
     local.text,

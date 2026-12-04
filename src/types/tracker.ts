@@ -4,12 +4,13 @@
  */
 export type SlipStatus = 'NOT_CREATED' | 'CREATED_PENDING' | 'CONFIRMED';
 
-export type WorkspaceTab = 'class' | 'overview';
+export type WorkspaceTab = 'class' | 'overview' | 'inbox';
 
 export type FilterStatus = 'ALL' | SlipStatus | 'OVERDUE_72H';
 
 export type ReminderScenario = 'REMIND_1' | 'REMIND_2' | 'THANK_YOU';
 export type MessageTone = 'neutral' | 'warm' | 'concise';
+export type ReminderTone = MessageTone;
 
 export interface ClassRoom {
   id: string;

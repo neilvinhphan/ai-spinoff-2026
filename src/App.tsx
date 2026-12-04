@@ -12,6 +12,10 @@ import { ClassOverviewTable } from './components/ClassOverviewTable';
 import { FilterBar } from './components/FilterBar';
 import { FocusedSidebar } from './components/FocusedSidebar';
 import { HeaderBar } from './components/HeaderBar';
+import {
+  isUnrepliedParentMessageSlip,
+  ParentMessagesInbox,
+} from './components/ParentMessagesInbox';
 import { ParentSlipView } from './components/ParentSlipView';
 import { ReminderDrawer } from './components/ReminderDrawer';
 import { Step3ResultsView } from './components/Step3ResultsView';
@@ -31,6 +35,10 @@ import type {
 
 type ActiveView = { mode: 'teacher' } | { mode: 'parent'; studentId: string };
 type BatchSubView = 'step3' | 'branch3b' | 'step4';
+type ReminderDrawerState =
+  | { mode: 'closed' }
+  | { mode: 'single'; slipId: string }
+  | { mode: 'batch'; slipIds: string[]; batchId: string };
 
 function getInitialActiveView(slips: readonly StudentSlip[]): ActiveView {
   if (typeof window === 'undefined') return { mode: 'teacher' };
@@ -52,7 +60,10 @@ function getInitialActiveView(slips: readonly StudentSlip[]): ActiveView {
 function getInitialWorkspaceTab(): WorkspaceTab {
   if (typeof window === 'undefined') return 'class';
   const params = new URLSearchParams(window.location.search);
-  return params.get('tab') === 'overview' ? 'overview' : 'class';
+  const tabParam = params.get('tab');
+  if (tabParam === 'overview') return 'overview';
+  if (tabParam === 'inbox') return 'inbox';
+  return 'class';
 }
 
 function getInitialBatchSubView(): BatchSubView {
@@ -85,8 +96,10 @@ export default function App() {
     filteredSlips,
     getSlipById,
     createMockSlip,
+    createBatchMockSlips,
     confirmSlip,
     logReminder,
+    logBatchReminder,
     resetMockData,
   } = useTrackerStore();
 
@@ -103,7 +116,10 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [highlightedStudentId, setHighlightedStudentId] = useState<string | null>(null);
   const [viewingMessageSlip, setViewingMessageSlip] = useState<StudentSlip | null>(null);
-  const [reminderDrawerSlipId, setReminderDrawerSlipId] = useState<string | null>(null);
+  const [selectedSlipIds, setSelectedSlipIds] = useState<string[]>([]);
+  const [reminderDrawer, setReminderDrawer] = useState<ReminderDrawerState>({
+    mode: 'closed',
+  });
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const batchKpiMap = useMemo<Record<string, KpiStats>>(() => {
@@ -119,6 +135,21 @@ export default function App() {
   const activeBatchSlips = useMemo(
     () => slips.filter((slip) => slip.batchId === activeBatch.id),
     [slips, activeBatch.id],
+  );
+
+  const validSelectedIds = useMemo(() => {
+    if (selectedSlipIds.length === 0) return [];
+    const pendingSet = new Set(
+      activeBatchSlips
+        .filter((slip) => slip.status === 'CREATED_PENDING')
+        .map((slip) => slip.id),
+    );
+    return selectedSlipIds.filter((id) => pendingSet.has(id));
+  }, [selectedSlipIds, activeBatchSlips]);
+
+  const unrepliedMessageCount = useMemo(
+    () => slips.filter(isUnrepliedParentMessageSlip).length,
+    [slips],
   );
 
   useEffect(() => {
@@ -160,14 +191,17 @@ export default function App() {
     Boolean(activeSplitSlip);
 
   const isFocusedMode =
-    isParentView || workspaceTab === 'overview' || batchSubView === 'step4';
+    isParentView ||
+    workspaceTab === 'overview' ||
+    workspaceTab === 'inbox' ||
+    batchSubView === 'step4';
 
   const handleOpenParentView = (studentId: string) => {
     if (isSplitActive) {
       setSplitSlipId(studentId);
       return;
     }
-    setReminderDrawerSlipId(null);
+    setReminderDrawer({ mode: 'closed' });
     setActiveView({ mode: 'parent', studentId });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -187,6 +221,7 @@ export default function App() {
 
   const handleSelectClassFromSidebar = (classId: string) => {
     selectClass(classId, 'ALL');
+    setSelectedSlipIds([]);
     setWorkspaceTab('class');
     setActiveView({ mode: 'teacher' });
     setSplitSlipId(null);
@@ -195,6 +230,7 @@ export default function App() {
 
   const handleSelectBatchFromSidebar = (batchId: string) => {
     selectBatch(batchId, 'ALL');
+    setSelectedSlipIds([]);
     setWorkspaceTab('class');
     setActiveView({ mode: 'teacher' });
     setSplitSlipId(null);
@@ -205,6 +241,15 @@ export default function App() {
     setActiveView({ mode: 'teacher' });
     setWorkspaceTab('overview');
     setSplitSlipId(null);
+    setSelectedSlipIds([]);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSelectInbox = () => {
+    setActiveView({ mode: 'teacher' });
+    setWorkspaceTab('inbox');
+    setSplitSlipId(null);
+    setSelectedSlipIds([]);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -213,6 +258,7 @@ export default function App() {
     setWorkspaceTab('class');
     setBatchSubView('step3');
     setSplitSlipId(null);
+    setSelectedSlipIds([]);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -222,6 +268,7 @@ export default function App() {
     batchId?: string,
   ) => {
     selectClass(classId, initialFilter, batchId);
+    setSelectedSlipIds([]);
     setWorkspaceTab('class');
     setBatchSubView('step4');
     setSplitSlipId(null);
@@ -229,7 +276,7 @@ export default function App() {
   };
 
   const handleOpenSplitForStudent = (studentId: string) => {
-    setReminderDrawerSlipId(null);
+    setReminderDrawer({ mode: 'closed' });
     setActiveView({ mode: 'teacher' });
     setWorkspaceTab('class');
     setBatchSubView('step4');
@@ -251,7 +298,7 @@ export default function App() {
       return;
     }
 
-    setReminderDrawerSlipId(null);
+    setReminderDrawer({ mode: 'closed' });
     setActiveView({ mode: 'teacher' });
     setWorkspaceTab('class');
     setBatchSubView('step4');
@@ -261,6 +308,32 @@ export default function App() {
   const handleCreateMockSlip = (studentId: string) => {
     createMockSlip(studentId);
     setToastMessage('Đã tạo phiếu — chuyển sang Chờ xác nhận');
+  };
+
+  const handleCreateBatchMockSlips = () => {
+    const notCreatedCount = activeBatchSlips.filter(
+      (slip) => slip.status === 'NOT_CREATED',
+    ).length;
+    if (notCreatedCount === 0) return;
+    createBatchMockSlips(activeBatch.id);
+    setToastMessage(`Đã tạo ${notCreatedCount} phiếu — chuyển sang Chờ xác nhận`);
+  };
+
+  const handleToggleSelectSlip = (studentId: string) => {
+    setSelectedSlipIds((prev) =>
+      prev.includes(studentId)
+        ? prev.filter((id) => id !== studentId)
+        : [...prev, studentId],
+    );
+  };
+
+  const handleOpenBatchReminder = () => {
+    if (validSelectedIds.length === 0) return;
+    setReminderDrawer({
+      mode: 'batch',
+      slipIds: validSelectedIds,
+      batchId: activeBatch.id,
+    });
   };
 
   const handleConfirmSlip = (studentId: string, parentMessage: string) => {
@@ -280,7 +353,8 @@ export default function App() {
     setMobileMenuOpen(false);
     setHighlightedStudentId(null);
     setViewingMessageSlip(null);
-    setReminderDrawerSlipId(null);
+    setSelectedSlipIds([]);
+    setReminderDrawer({ mode: 'closed' });
     if (typeof window !== 'undefined' && window.location.search) {
       window.history.replaceState(null, '', window.location.pathname);
     }
@@ -350,6 +424,11 @@ export default function App() {
     ? getBatchById(activeParentSlip.batchId)
     : activeBatch;
 
+  const activeParentBatchSlips = useMemo(
+    () => slips.filter((slip) => slip.batchId === activeParentBatch.id),
+    [slips, activeParentBatch.id],
+  );
+
   const activeSplitClassRoom = activeSplitSlip
     ? MOCK_CLASSES.find((cls) => cls.id === activeSplitSlip.classId) ?? activeClass
     : activeClass;
@@ -358,13 +437,30 @@ export default function App() {
     ? getBatchById(activeSplitSlip.batchId)
     : activeBatch;
 
-  const activeDrawerSlip = reminderDrawerSlipId
-    ? getSlipById(reminderDrawerSlipId) ?? null
-    : null;
+  const activeDrawerSlip =
+    reminderDrawer.mode === 'single' ? getSlipById(reminderDrawer.slipId) ?? null : null;
 
-  const activeDrawerBatch = activeDrawerSlip
-    ? getBatchById(activeDrawerSlip.batchId)
-    : activeBatch;
+  const activeDrawerBatchSlips = useMemo(() => {
+    if (reminderDrawer.mode !== 'batch') return undefined;
+    return reminderDrawer.slipIds
+      .map((id) => getSlipById(id))
+      .filter(
+        (slip): slip is StudentSlip =>
+          Boolean(slip && slip.status === 'CREATED_PENDING'),
+      );
+  }, [reminderDrawer, getSlipById]);
+
+  const isDrawerOpen =
+    (reminderDrawer.mode === 'single' && Boolean(activeDrawerSlip)) ||
+    (reminderDrawer.mode === 'batch' &&
+      Boolean(activeDrawerBatchSlips && activeDrawerBatchSlips.length > 0));
+
+  const activeDrawerBatch =
+    reminderDrawer.mode === 'batch'
+      ? getBatchById(reminderDrawer.batchId)
+      : activeDrawerSlip
+        ? getBatchById(activeDrawerSlip.batchId)
+        : activeBatch;
 
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-[#1E293B]">
@@ -388,10 +484,12 @@ export default function App() {
           activeClassId={activeClassId}
           activeBatchId={activeBatchId}
           workspaceTab={workspaceTab}
+          unrepliedMessageCount={unrepliedMessageCount}
           mobileOpen={mobileMenuOpen}
           onCloseMobile={() => setMobileMenuOpen(false)}
           onBackToOriginalApp={handleBackToOriginalApp}
           onSelectOverview={handleSelectOverview}
+          onSelectInbox={handleSelectInbox}
           onSelectClass={handleSelectClassFromSidebar}
           onSelectBatch={handleSelectBatchFromSidebar}
         />
@@ -403,8 +501,23 @@ export default function App() {
               classRoom={activeParentClassRoom}
               batch={activeParentBatch}
               slip={activeParentSlip}
+              batchSlips={activeParentBatchSlips}
+              onSwitchStudent={(studentId) => setActiveView({ mode: 'parent', studentId })}
               onConfirm={handleConfirmSlip}
               onBackToTeacher={handleBackToTeacher}
+            />
+          ) : workspaceTab === 'inbox' ? (
+            <ParentMessagesInbox
+              slips={slips}
+              classes={MOCK_CLASSES}
+              batches={MOCK_BATCHES}
+              onReplyWithAi={(slip) =>
+                setReminderDrawer({ mode: 'single', slipId: slip.id })
+              }
+              onOpenParentSlip={(slip) => {
+                selectBatch(slip.batchId, 'ALL');
+                handleOpenParentView(slip.id);
+              }}
             />
           ) : workspaceTab === 'overview' ? (
             <div className="animate-fade-in space-y-3">
@@ -572,6 +685,7 @@ export default function App() {
                   batch={activeBatch}
                   slips={activeBatchSlips}
                   onCreateMockSlip={handleCreateMockSlip}
+                  onCreateBatchMockSlips={handleCreateBatchMockSlips}
                   onBackToStep3={() => setBatchSubView('step3')}
                   onGoToStep4={() => setBatchSubView('step4')}
                   onNotify={(msg) => setToastMessage(msg)}
@@ -599,14 +713,22 @@ export default function App() {
                       slips={filteredSlips}
                       kpi={kpi}
                       operationalImpact={operationalImpact}
+                      filterStatus={filterStatus}
+                      selectedIds={validSelectedIds}
                       resetPageKey={`${activeClassId}:${activeBatchId}:${filterStatus}:${searchQuery}`}
                       highlightedStudentId={highlightedStudentId}
                       isSplitActive={isSplitActive}
                       activeSplitSlipId={activeSplitSlip?.id ?? null}
+                      onToggleSelectSlip={handleToggleSelectSlip}
+                      onSetSelectedIds={setSelectedSlipIds}
+                      onOpenBatchReminder={handleOpenBatchReminder}
                       onOpenParentView={handleOpenParentView}
                       onOpenSplitForStudent={handleOpenSplitForStudent}
                       onCreateMockSlip={handleCreateMockSlip}
-                      onOpenReminderDrawer={(slip) => setReminderDrawerSlipId(slip.id)}
+                      onCreateBatchMockSlips={handleCreateBatchMockSlips}
+                      onOpenReminderDrawer={(slip) =>
+                        setReminderDrawer({ mode: 'single', slipId: slip.id })
+                      }
                       onViewMessage={(slip) => setViewingMessageSlip(slip)}
                       onResetFilters={() => {
                         setFilterStatus('ALL');
@@ -654,12 +776,17 @@ export default function App() {
 
       {/* Drawer soạn lời nhắn + Kiểm tra an toàn */}
       <ReminderDrawer
-        isOpen={Boolean(activeDrawerSlip)}
+        isOpen={isDrawerOpen}
         slip={activeDrawerSlip}
+        batchSlips={activeDrawerBatchSlips}
         batch={activeDrawerBatch}
-        onClose={() => setReminderDrawerSlipId(null)}
+        onClose={() => setReminderDrawer({ mode: 'closed' })}
         onLogReminder={(studentId, payload) => {
           logReminder(studentId, payload);
+        }}
+        onLogBatchReminder={(slipIds, payload) => {
+          logBatchReminder(slipIds, payload);
+          setSelectedSlipIds([]);
         }}
         onNotify={(msg) => setToastMessage(msg)}
       />

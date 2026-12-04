@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowDownWideNarrow, ArrowRight, Search, X } from 'lucide-react';
 import type { ClassKpiSummary, FilterStatus, KpiStats } from '../types/tracker';
+import { normalizeVi } from '../utils/textUtils';
 
 function sortClassSummariesByPriority(
   summaries: readonly ClassKpiSummary[],
@@ -38,13 +39,13 @@ export function ClassOverviewTable({
 
   const filteredSummaries = useMemo(() => {
     const sorted = sortClassSummariesByPriority(classSummaries);
-    const q = query.trim().toLowerCase();
+    const q = normalizeVi(query);
     if (!q) return sorted;
     return sorted.filter(
       ({ classRoom, batches }) =>
-        classRoom.name.toLowerCase().includes(q) ||
-        classRoom.id.toLowerCase().includes(q) ||
-        batches.some((batch) => batch.title.toLowerCase().includes(q)),
+        normalizeVi(classRoom.name).includes(q) ||
+        normalizeVi(classRoom.id).includes(q) ||
+        batches.some((batch) => normalizeVi(batch.title).includes(q)),
     );
   }, [classSummaries, query]);
 

@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   BellRing,
   CheckCircle2,
+  ChevronDown,
   FileText,
   GraduationCap,
   MessageSquarePlus,
@@ -20,6 +21,8 @@ interface ParentSlipViewProps {
   classRoom: ClassRoom;
   batch: GradingBatch;
   slip: StudentSlip;
+  batchSlips?: readonly StudentSlip[];
+  onSwitchStudent?: (studentId: string) => void;
   onConfirm: (studentId: string, parentMessage: string) => void;
   onBackToTeacher: (highlightStudentId?: string) => void;
   isSplit?: boolean;
@@ -30,6 +33,8 @@ export function ParentSlipView({
   classRoom,
   batch,
   slip,
+  batchSlips,
+  onSwitchStudent,
   onConfirm,
   onBackToTeacher,
   isSplit = false,
@@ -42,6 +47,10 @@ export function ParentSlipView({
 
   const isConfirmed = slip.status === 'CONFIRMED';
   const numericScore = parseNumericScore(slip.scoreSummary);
+  const switchableSlips = (batchSlips ?? []).filter(
+    (item) => item.status !== 'NOT_CREATED',
+  );
+  const showStudentSwitcher = switchableSlips.length > 1 && Boolean(onSwitchStudent);
   const previousMessage = slip.parentMessage?.trim() ?? '';
   const isClearingPreviousMessage =
     isConfirmed &&
@@ -69,7 +78,7 @@ export function ParentSlipView({
           : 'animate-view-enter mx-auto w-full max-w-lg space-y-3'
       }
     >
-      {/* Thanh quay lại + pill góc nhìn phụ huynh */}
+      {/* Thanh quay lại + chọn nhanh học sinh + pill góc nhìn phụ huynh */}
       {!isSplit ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button
@@ -81,9 +90,34 @@ export function ParentSlipView({
             <span>Quay lại bảng Giáo viên</span>
           </button>
 
-          <span className="inline-flex items-center rounded-full bg-[#FFFBEB] px-2.5 py-1 text-[11px] font-medium text-[#B45309] ring-1 ring-[#FDE68A]">
-            Góc nhìn Phụ huynh
-          </span>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {showStudentSwitcher ? (
+              <div className="relative min-w-0 max-w-full">
+                <select
+                  data-testid="parent-student-switcher"
+                  aria-label="Đổi nhanh học sinh"
+                  value={slip.id}
+                  onChange={(e) => onSwitchStudent?.(e.target.value)}
+                  className="min-h-[36px] max-w-[235px] appearance-none truncate rounded-xl bg-white py-1 pl-3 pr-7 text-xs font-medium text-[#1E293B] ring-1 ring-[#E6E2D6] shadow-xs transition-colors hover:ring-stone-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
+                >
+                  {switchableSlips.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.studentName} ({item.studentCode}) ·{' '}
+                      {item.status === 'CONFIRMED' ? 'Đã xác nhận' : 'Chờ xác nhận'}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
+                />
+              </div>
+            ) : null}
+
+            <span className="inline-flex shrink-0 items-center rounded-full bg-[#FFFBEB] px-2.5 py-1 text-[11px] font-medium text-[#B45309] ring-1 ring-[#FDE68A]">
+              Góc nhìn Phụ huynh
+            </span>
+          </div>
         </div>
       ) : null}
 

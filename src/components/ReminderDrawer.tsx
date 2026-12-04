@@ -13,6 +13,7 @@ import {
 import {
   getDefaultScenarioForSlip,
   getTemplateByScenarioAndTone,
+  renderBatchMessageTemplate,
   renderMessageTemplate,
   SCENARIO_OPTIONS,
   TONE_OPTIONS,
@@ -42,11 +43,15 @@ export interface LogReminderPayload {
 export interface ReminderDrawerProps {
   isOpen: boolean;
   slip: StudentSlip | null;
+  batchSlips?: StudentSlip[];
   batch: GradingBatch;
   onClose: () => void;
   onLogReminder: (studentId: string, payload?: LogReminderPayload) => void;
+  onLogBatchReminder?: (slipIds: string[], payload: LogReminderPayload) => void;
   onNotify?: (message: string) => void;
 }
+
+const VND_FORMATTER = new Intl.NumberFormat('vi-VN');
 
 interface StatusBadgeStyle {
   label: string;
@@ -79,15 +84,20 @@ interface RefineMetaState {
 export function ReminderDrawer({
   isOpen,
   slip,
+  batchSlips,
   batch,
   onClose,
   onLogReminder,
+  onLogBatchReminder,
   onNotify,
 }: ReminderDrawerProps) {
   const examTitle = batch.title;
   const titleId = useId();
   const textareaId = useId();
   const teacherNoteId = useId();
+
+  const isBatchMode = Boolean(batchSlips && batchSlips.length > 0);
+  const batchSlipIdsKey = (batchSlips ?? []).map((s) => s.id).join(',');
 
   const [scenario, setScenario] = useState<ReminderScenario>('REMIND_1');
   const [tone, setTone] = useState<MessageTone>('neutral');
@@ -114,7 +124,8 @@ export function ReminderDrawer({
     : !passedAllGates
       ? 'Không thể sao chép khi nội dung chưa đạt đủ 3 tiêu chí an toàn'
       : undefined;
-  const canLogReminder = hasContent && passedAllGates && Boolean(slip);
+  const canLogReminder =
+    hasContent && passedAllGates && (isBatchMode || Boolean(slip));
 
   useEffect(() => {
     abortControllerRef.current?.abort();
@@ -124,7 +135,23 @@ export function ReminderDrawer({
     setCopied(false);
     setTeacherNote('');
 
-    if (!isOpen || !slip) {
+    if (!isOpen) {
+      return;
+    }
+
+    if (isBatchMode && batchSlips && batchSlips.length > 0) {
+      const allRemindedOnce = batchSlips.every((s) => s.reminderCount >= 1);
+      const defaultScenario: ReminderScenario = allRemindedOnce ? 'REMIND_2' : 'REMIND_1';
+      const defaultTone: MessageTone = 'neutral';
+
+      setScenario(defaultScenario);
+      setTone(defaultTone);
+      setVariantIndex(0);
+      setDraftText(renderBatchMessageTemplate(defaultScenario, defaultTone, examTitle));
+      return;
+    }
+
+    if (!slip) {
       return;
     }
 
@@ -142,7 +169,7 @@ export function ReminderDrawer({
         parentName: slip.parentName,
       }),
     );
-  }, [isOpen, slip, examTitle]);
+  }, [isOpen, slip, isBatchMode, batchSlipIdsKey, examTitle]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -170,25 +197,36 @@ export function ReminderDrawer({
     };
   }, []);
 
-  if (!isOpen || !slip) {
+  if (!isOpen || (!slip && !isBatchMode)) {
     return null;
   }
 
-  const statusBadge = STATUS_BADGE_MAP[slip.status];
-  const nextReminderCount = slip.reminderCount + 1;
-  const parentMessageQuote = slip.parentMessage?.trim();
+  const activeBatchSlips = isBatchMode && batchSlips ? batchSlips : [];
+  const batchCount = activeBatchSlips.length;
+  const statusBadge = slip ? STATUS_BADGE_MAP[slip.status] : STATUS_BADGE_MAP.CREATED_PENDING;
+  const nextReminderCount = slip ? slip.reminderCount + 1 : 1;
+  const parentMessageQuote = !isBatchMode ? slip?.parentMessage?.trim() : undefined;
 
   const isScenarioDisabled = (optionValue: ReminderScenario): boolean => {
-    if (slip.status === 'CREATED_PENDING') {
+    if (isBatchMode) {
       return optionValue === 'THANK_YOU';
     }
-    if (slip.status === 'CONFIRMED') {
+    if (slip?.status === 'CREATED_PENDING') {
+      return optionValue === 'THANK_YOU';
+    }
+    if (slip?.status === 'CONFIRMED') {
       return optionValue !== 'THANK_YOU';
     }
     return optionValue === 'THANK_YOU';
   };
 
   const applyTemplate = (nextScenario: ReminderScenario, nextTone: MessageTone) => {
+    if (isBatchMode) {
+      setDraftText(renderBatchMessageTemplate(nextScenario, nextTone, examTitle));
+      setRefineMeta(null);
+      return;
+    }
+    if (!slip) return;
     const template = getTemplateByScenarioAndTone(nextScenario, nextTone);
     setDraftText(
       renderMessageTemplate(template.content, {
@@ -238,18 +276,31 @@ export function ReminderDrawer({
 
     setIsRefining(true);
 
-    const result = await refineReminderMessage({
-      studentName: slip.studentName,
-      examTitle,
-      parentName: slip.parentName,
-      scenario,
-      tone,
-      currentDraft: draftText,
-      teacherNote: teacherNote.trim() || undefined,
-      parentMessage: parentMessageQuote || undefined,
-      variantIndex,
-      signal: controller.signal,
-    });
+    const result = isBatchMode
+      ? await refineReminderMessage({
+          isBatch: true,
+          studentName: `nhóm ${batchCount} học sinh (${batch.classId})`,
+          parentName: 'Quý phụ huynh',
+          examTitle,
+          scenario,
+          tone,
+          currentDraft: draftText,
+          teacherNote: teacherNote.trim() || undefined,
+          variantIndex,
+          signal: controller.signal,
+        })
+      : await refineReminderMessage({
+          studentName: slip!.studentName,
+          examTitle,
+          parentName: slip!.parentName,
+          scenario,
+          tone,
+          currentDraft: draftText,
+          teacherNote: teacherNote.trim() || undefined,
+          parentMessage: parentMessageQuote || undefined,
+          variantIndex,
+          signal: controller.signal,
+        });
 
     if (controller.signal.aborted) {
       return;
@@ -291,6 +342,24 @@ export function ReminderDrawer({
     }
 
     const trimmedMessage = draftText.trim();
+    if (isBatchMode) {
+      onLogBatchReminder?.(
+        activeBatchSlips.map((s) => s.id),
+        {
+          message: trimmedMessage,
+          scenario,
+          tone,
+        },
+      );
+      onNotify?.(`Đã lưu lời nhắc hàng loạt cho ${batchCount} phụ huynh`);
+      onClose();
+      return;
+    }
+
+    if (!slip) {
+      return;
+    }
+
     onLogReminder(slip.id, {
       message: trimmedMessage,
       scenario,
@@ -306,8 +375,9 @@ export function ReminderDrawer({
     onClose();
   };
 
-  const primaryActionLabel =
-    scenario === 'THANK_YOU' && slip.status === 'CONFIRMED'
+  const primaryActionLabel = isBatchMode
+    ? `Lưu lời nhắc cho ${batchCount} PH`
+    : scenario === 'THANK_YOU' && slip?.status === 'CONFIRMED'
       ? 'Lưu phản hồi'
       : `Lưu lời nhắc lần ${nextReminderCount}`;
 
@@ -349,7 +419,9 @@ export function ReminderDrawer({
                 id={titleId}
                 className="truncate text-sm font-semibold text-slate-900 sm:text-[15px]"
               >
-                Nhắn phụ huynh · {slip.studentName}
+                {isBatchMode
+                  ? `Nhắc hàng loạt · ${batchCount} phụ huynh`
+                  : `Nhắn phụ huynh · ${slip?.studentName ?? ''}`}
               </h2>
             </div>
             <button
@@ -365,49 +437,79 @@ export function ReminderDrawer({
 
         {/* Nội dung gọn trên 1280×720 */}
         <div className="flex-1 space-y-2 overflow-y-auto overscroll-contain px-4 py-2.5 sm:px-5">
-          {/* Thông tin học sinh */}
-          <section className="rounded-2xl border border-[#E6E2D6]/75 bg-white p-2.5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-sm font-semibold text-slate-900">
-                    {slip.studentName}
-                  </span>
-                  <span className="rounded-md bg-stone-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-500">
-                    {slip.studentCode}
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-[11px] tabular-nums text-slate-500">
-                    <Clock className="h-3 w-3 text-[#1F6E65]" aria-hidden="true" />
-                    Đã nhắc: <strong className="text-slate-900">{slip.reminderCount}</strong>
-                    {slip.lastRemindedAt ? ` (${slip.lastRemindedAt})` : ''}
-                  </span>
-                </div>
-                <p className="mt-0.5 truncate text-[11px] text-slate-500">
-                  {slip.parentName} · {batch.title} ({batch.gradedAt})
+          {/* Thông tin học sinh hoặc nhóm phụ huynh */}
+          {isBatchMode ? (
+            <section
+              data-testid="batch-reminder-summary"
+              className="rounded-2xl border border-[#1F6E65]/25 bg-white p-2.5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-[#1F6E65] tabular-nums">
+                  Đang soạn nhắc chung cho {batchCount} phụ huynh · Ước tính ZNS:{' '}
+                  {VND_FORMATTER.format(batchCount * 250)}đ
                 </p>
+                <span className="inline-flex shrink-0 items-center rounded-full bg-[#FFFBEB] px-2.5 py-0.5 text-[11px] font-medium text-[#B45309]">
+                  Chờ xác nhận
+                </span>
               </div>
-              <span
-                className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${statusBadge.className}`}
-              >
-                {statusBadge.label}
-              </span>
-            </div>
-
-            {slip.status === 'CONFIRMED' && parentMessageQuote ? (
-              <div
-                data-testid="drawer-parent-quote"
-                className="mt-2 flex items-start gap-2 rounded-xl bg-[#ECFDF5]/75 px-2.5 py-1.5 text-[11px] text-[#047857]"
-              >
-                <MessageSquareQuote className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <div className="min-w-0">
-                  <span className="font-semibold">
-                    Lời nhắn phụ huynh:
+              <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                {batch.title} ({batch.gradedAt})
+              </p>
+              <div className="mt-1.5 flex max-h-16 flex-wrap gap-1 overflow-y-auto">
+                {activeBatchSlips.map((item) => (
+                  <span
+                    key={item.id}
+                    className="rounded-md bg-[#FAF9F6] px-1.5 py-0.5 text-[11px] font-medium text-slate-700 ring-1 ring-stone-200/80"
+                  >
+                    {item.studentName}
                   </span>
-                  <p className="mt-0.5 line-clamp-2 text-slate-900">“{parentMessageQuote}”</p>
-                </div>
+                ))}
               </div>
-            ) : null}
-          </section>
+            </section>
+          ) : slip ? (
+            <section className="rounded-2xl border border-[#E6E2D6]/75 bg-white p-2.5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-sm font-semibold text-slate-900">
+                      {slip.studentName}
+                    </span>
+                    <span className="rounded-md bg-stone-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-500">
+                      {slip.studentCode}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[11px] tabular-nums text-slate-500">
+                      <Clock className="h-3 w-3 text-[#1F6E65]" aria-hidden="true" />
+                      Đã nhắc: <strong className="text-slate-900">{slip.reminderCount}</strong>
+                      {slip.lastRemindedAt ? ` (${slip.lastRemindedAt})` : ''}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                    {slip.parentName} · {batch.title} ({batch.gradedAt})
+                  </p>
+                </div>
+                <span
+                  className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${statusBadge.className}`}
+                >
+                  {statusBadge.label}
+                </span>
+              </div>
+
+              {slip.status === 'CONFIRMED' && parentMessageQuote ? (
+                <div
+                  data-testid="drawer-parent-quote"
+                  className="mt-2 flex items-start gap-2 rounded-xl bg-[#ECFDF5]/75 px-2.5 py-1.5 text-[11px] text-[#047857]"
+                >
+                  <MessageSquareQuote className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <span className="font-semibold">
+                      Lời nhắn phụ huynh:
+                    </span>
+                    <p className="mt-0.5 line-clamp-2 text-slate-900">“{parentMessageQuote}”</p>
+                  </div>
+                </div>
+              ) : null}
+            </section>
+          ) : null}
 
           {/* Kịch bản, Giọng văn & Tinh chỉnh AI */}
           <section className="space-y-2 rounded-2xl border border-[#E6E2D6]/75 bg-white p-2.5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
@@ -416,9 +518,11 @@ export function ReminderDrawer({
                 const active = scenario === option.value;
                 const disabled = isScenarioDisabled(option.value);
                 const disabledTitle = disabled
-                  ? slip.status === 'CONFIRMED'
-                    ? 'Phiếu đã xác nhận, chỉ sử dụng kịch bản cảm ơn'
-                    : 'Chỉ dùng kịch bản cảm ơn khi phụ huynh đã xác nhận phiếu'
+                  ? isBatchMode
+                    ? 'Chỉ dùng kịch bản cảm ơn khi phụ huynh đã xác nhận phiếu'
+                    : slip?.status === 'CONFIRMED'
+                      ? 'Phiếu đã xác nhận, chỉ sử dụng kịch bản cảm ơn'
+                      : 'Chỉ dùng kịch bản cảm ơn khi phụ huynh đã xác nhận phiếu'
                   : undefined;
                 return (
                   <button
@@ -590,6 +694,7 @@ export function ReminderDrawer({
               </button>
               <button
                 type="button"
+                data-testid="drawer-submit-reminder-btn"
                 onClick={handleLogReminder}
                 disabled={!canLogReminder}
                 className="inline-flex min-h-[34px] whitespace-nowrap items-center justify-center gap-1.5 rounded-xl bg-[#1F6E65] px-4 py-1 text-xs font-semibold text-white shadow-xs transition-all hover:bg-[#185850] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 disabled:cursor-not-allowed disabled:bg-stone-200 disabled:text-slate-400 disabled:shadow-none cursor-pointer"

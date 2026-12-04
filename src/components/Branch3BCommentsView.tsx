@@ -16,6 +16,7 @@ interface Branch3BCommentsViewProps {
   batch: GradingBatch;
   slips: StudentSlip[];
   onCreateMockSlip: (studentId: string) => void;
+  onCreateBatchMockSlips: () => void;
   onBackToStep3: () => void;
   onGoToStep4: () => void;
   onNotify: (message: string) => void;
@@ -44,6 +45,7 @@ export function Branch3BCommentsView({
   batch,
   slips,
   onCreateMockSlip,
+  onCreateBatchMockSlips,
   onBackToStep3,
   onGoToStep4,
   onNotify,
@@ -51,6 +53,7 @@ export function Branch3BCommentsView({
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const estimatedTotalCostVnd = slips.length * TEACHER_X_UNIT_COST_VND;
+  const notCreatedCount = slips.filter((s) => s.status === 'NOT_CREATED').length;
 
   const handleCopyZalo = async (slip: StudentSlip) => {
     const scoreLine = slip.scoreSummary ?? '8.0/10 – Đạt yêu cầu kiến thức trọng tâm';
@@ -91,6 +94,18 @@ export function Branch3BCommentsView({
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {notCreatedCount > 0 ? (
+            <button
+              type="button"
+              data-testid="branch3b-batch-create-slips-btn"
+              onClick={onCreateBatchMockSlips}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#1F6E65]/40 bg-white px-3 py-1.5 text-xs font-semibold text-[#1F6E65] transition-colors hover:bg-[#1F6E65]/5 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
+            >
+              <FilePlus2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>+ Tạo tất cả phiếu chưa tạo ({notCreatedCount})</span>
+            </button>
+          ) : null}
+
           <button
             type="button"
             data-testid="branch3b-back-step3-btn"

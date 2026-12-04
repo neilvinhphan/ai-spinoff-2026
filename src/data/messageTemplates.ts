@@ -219,3 +219,99 @@ export function buildLocalRefinedMessage(params: BuildLocalRefinedMessageParams)
     nextVariantIndex: (currentIndex + 1) % variants.length,
   };
 }
+
+type BatchScenario = Exclude<ReminderScenario, 'THANK_YOU'>;
+
+export const BATCH_MESSAGE_TEMPLATES: Record<
+  BatchScenario,
+  Record<MessageTone, string>
+> = {
+  REMIND_1: {
+    neutral:
+      'Kính chào Quý phụ huynh, phiếu kết quả {{examTitle}} của các em hiện đã được tạo trên hệ thống. Khi thu xếp được thời gian, mời gia đình xem nhận xét chi tiết và bấm xác nhận giúp cô/thầy nắm thông tin đồng hành cùng các em. Trân trọng cảm ơn.',
+    concise:
+      'Chào Quý phụ huynh, phiếu {{examTitle}} đã được tạo xong. Nhờ gia đình xem nhận xét và bấm xác nhận khi thuận tiện để lớp cập nhật theo dõi. Cảm ơn Quý phụ huynh.',
+    warm:
+      'Cô/thầy mến chào Quý phụ huynh, phiếu nhận xét {{examTitle}} của các em hiện đã sẵn sàng. Gia đình mình dành ít phút xem nội dung trao đổi và bấm xác nhận để cô/thầy yên tâm phối hợp hỗ trợ các em nhé.',
+  },
+  REMIND_2: {
+    neutral:
+      'Kính chào Quý phụ huynh, cô/thầy xin phép nhắc lại nhẹ nhàng về phiếu {{examTitle}} hiện vẫn đang ở trạng thái chờ xác nhận. Mong gia đình hỗ trợ xem nhận xét và bấm xác nhận khi thuận tiện để lớp hoàn tất tổng hợp kế hoạch ôn tập tiếp theo. Xin cảm ơn.',
+    concise:
+      'Chào Quý phụ huynh, phiếu {{examTitle}} của các em vẫn đang chờ xác nhận. Nhờ gia đình xem nhận xét và bấm xác nhận khi rảnh để cô/thầy hoàn tất tổng hợp lớp nhé.',
+    warm:
+      'Cô/thầy chào Quý phụ huynh, có thể mấy hôm nay gia đình mình bận rộn nên chưa kịp thao tác xác nhận phiếu {{examTitle}}. Khi nào thuận tiện, phụ huynh xem qua nhận xét và bấm xác nhận giúp cô/thầy để cùng hỗ trợ các em tốt hơn nhé.',
+  },
+};
+
+export const LOCAL_BATCH_REFINEMENT_VARIANTS: Record<
+  BatchScenario,
+  Record<MessageTone, readonly string[]>
+> = {
+  REMIND_1: {
+    neutral: [
+      'Kính chào Quý phụ huynh, phiếu kết quả {{examTitle}} đã được tạo để gia đình tiện theo dõi tiến độ học tập của các em. Kính nhờ phụ huynh xem phần nhận xét và bấm xác nhận khi thuận tiện. Trân trọng cảm ơn.',
+      'Kính gửi Quý phụ huynh, cô/thầy thông tin tới các gia đình rằng phiếu {{examTitle}} hiện đã sẵn sàng. Rất mong phụ huynh dành ít phút xem qua nhận xét và xác nhận để lớp kịp cập nhật đồng hành cùng các em.',
+    ],
+    concise: [
+      'Chào Quý phụ huynh, phiếu {{examTitle}} đã được tạo. Nhờ gia đình xem nhận xét và bấm xác nhận khi tiện giúp cô/thầy nhé.',
+      'Chào Quý phụ huynh, mời gia đình xem nhận xét {{examTitle}} và bấm xác nhận để lớp tổng hợp thông tin hỗ trợ các em. Cảm ơn Quý phụ huynh.',
+    ],
+    warm: [
+      'Cô/thầy mến chào Quý phụ huynh, phiếu {{examTitle}} của các em đã được chuẩn bị xong phần nhận xét chi tiết. Gia đình mình xem qua và bấm xác nhận lúc rảnh để cô/thầy cùng phối hợp động viên các em nhé.',
+      'Chào Quý phụ huynh, cô/thầy vừa tạo xong phiếu {{examTitle}} kèm một số gợi ý học tập nhẹ nhàng. Nhờ các gia đình xem và xác nhận để mình cùng đồng hành với các em trong chặng tới nha.',
+    ],
+  },
+  REMIND_2: {
+    neutral: [
+      'Kính chào Quý phụ huynh, phiếu {{examTitle}} của các em hiện vẫn đang chờ xác nhận trên bảng theo dõi. Khi có thời gian, kính nhờ gia đình xem qua phần nhận xét và bấm xác nhận để cô/thầy hoàn tất rà soát lớp. Xin cảm ơn.',
+      'Kính gửi Quý phụ huynh, cô/thầy xin phép nhắc lại nhẹ nhàng về phiếu {{examTitle}} đang ở trạng thái chờ xác nhận. Sự phản hồi của gia đình sẽ giúp lớp chủ động hơn trong việc sắp xếp nội dung ôn tập phù hợp cho các em.',
+    ],
+    concise: [
+      'Chào Quý phụ huynh, cô/thầy nhắc nhẹ phiếu {{examTitle}} vẫn đang chờ xác nhận. Nhờ các gia đình bấm xác nhận khi thu xếp được thời gian nhé.',
+      'Chào Quý phụ huynh, phiếu {{examTitle}} hiện vẫn chưa có xác nhận từ gia đình. Rất mong phụ huynh xem nhận xét và xác nhận giúp lớp ạ.',
+    ],
+    warm: [
+      'Cô/thầy chào Quý phụ huynh, chắc mấy ngày qua các gia đình khá bận nên phiếu {{examTitle}} vẫn đang chờ xác nhận. Lúc nào rảnh, phụ huynh ghé xem nhận xét và bấm xác nhận giúp cô/thầy nhé.',
+      'Mến chào Quý phụ huynh, cô/thầy xin phép nhắn lại nhẹ nhàng để gia đình không bỏ sót phiếu {{examTitle}}. Phụ huynh xem qua nhận xét và xác nhận khi thuận tiện để lớp cùng hỗ trợ các em chu đáo hơn ạ.',
+    ],
+  },
+};
+
+export function renderBatchMessageTemplate(
+  scenario: ReminderScenario,
+  tone: MessageTone,
+  examTitle: string,
+): string {
+  const safeScenario: BatchScenario = scenario === 'REMIND_2' ? 'REMIND_2' : 'REMIND_1';
+  const safeExamTitle = examTitle.trim() || 'Đợt kiểm tra';
+  return BATCH_MESSAGE_TEMPLATES[safeScenario][tone]
+    .replaceAll('{{examTitle}}', safeExamTitle)
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+export function buildLocalBatchRefinedMessage(params: {
+  scenario: ReminderScenario;
+  tone: MessageTone;
+  examTitle: string;
+  variantIndex?: number;
+}): {
+  text: string;
+  nextVariantIndex: number;
+} {
+  const safeScenario: BatchScenario = params.scenario === 'REMIND_2' ? 'REMIND_2' : 'REMIND_1';
+  const safeExamTitle = params.examTitle.trim() || 'Đợt kiểm tra';
+  const variants = LOCAL_BATCH_REFINEMENT_VARIANTS[safeScenario][params.tone];
+  const currentIndex = Math.max(0, params.variantIndex ?? 0);
+  const chosenTemplate = variants[currentIndex % variants.length];
+  const text = chosenTemplate
+    .replaceAll('{{examTitle}}', safeExamTitle)
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+
+  return {
+    text,
+    nextVariantIndex: (currentIndex + 1) % variants.length,
+  };
+}

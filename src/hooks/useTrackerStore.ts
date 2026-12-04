@@ -20,6 +20,7 @@ import type {
   StudentSlip,
   ZnsEstimate,
 } from '../types/tracker';
+import { normalizeVi } from '../utils/textUtils';
 
 export const LEGACY_STORAGE_KEY = 'tlcb_feedback_tracker_v1';
 export const STORAGE_KEY = 'tlcb_feedback_tracker_v2';
@@ -471,6 +472,32 @@ export function useTrackerStore() {
     [persistAndBroadcast],
   );
 
+  const createBatchMockSlips = useCallback(
+    (batchId: string) => {
+      const now = formatTimestamp();
+      setSlips((prev) => {
+        let changed = false;
+        const next = prev.map((slip) => {
+          if (slip.batchId !== batchId || slip.status !== 'NOT_CREATED') return slip;
+          changed = true;
+          return {
+            ...slip,
+            status: 'CREATED_PENDING' as const,
+            createdAt: slip.createdAt ?? now,
+            daysSinceCreated: 0,
+            scoreSummary: slip.scoreSummary ?? DEFAULT_MOCK_SCORE_SUMMARY,
+            teacherNote: slip.teacherNote ?? DEFAULT_MOCK_TEACHER_NOTE,
+          };
+        });
+        if (changed) {
+          persistAndBroadcast(next, 'SLIPS_UPDATED');
+        }
+        return changed ? next : prev;
+      });
+    },
+    [persistAndBroadcast],
+  );
+
   const confirmSlip = useCallback(
     (studentId: string, parentMessage: string) => {
       const trimmedMessage = parentMessage.trim();
@@ -539,6 +566,49 @@ export function useTrackerStore() {
         });
         persistAndBroadcast(next, 'SLIPS_UPDATED');
         return next;
+      });
+    },
+    [persistAndBroadcast],
+  );
+
+  const logBatchReminder = useCallback(
+    (slipIds: string[], payload: LogReminderInput) => {
+      if (slipIds.length === 0) return;
+      const idSet = new Set(slipIds);
+      const now = formatTimestamp();
+      const rawMsg = payload.message.trim();
+      const preview = rawMsg.length > 60 ? `${rawMsg.slice(0, 60)}…` : rawMsg;
+
+      setSlips((prev) => {
+        let changed = false;
+        const next = prev.map((slip) => {
+          if (!idSet.has(slip.id) || slip.status !== 'CREATED_PENDING') return slip;
+          changed = true;
+          const nextRound = slip.reminderCount + 1;
+          const reminderLog: ReminderLogItem = {
+            round: nextRound,
+            timestamp: now,
+            tone: payload.tone,
+            scenario:
+              payload.scenario === 'THANK_YOU'
+                ? nextRound >= 2
+                  ? 'REMIND_2'
+                  : 'REMIND_1'
+                : payload.scenario,
+            preview,
+            message: rawMsg || undefined,
+          };
+          return {
+            ...slip,
+            reminderCount: nextRound,
+            lastRemindedAt: now,
+            reminderLogs: [...slip.reminderLogs, reminderLog],
+          };
+        });
+        if (changed) {
+          persistAndBroadcast(next, 'SLIPS_UPDATED');
+        }
+        return changed ? next : prev;
       });
     },
     [persistAndBroadcast],
@@ -652,7 +722,7 @@ export function useTrackerStore() {
   const deferredSearchQuery = useDeferredValue(searchQuery);
 
   const filteredSlips = useMemo(() => {
-    const normalizedQuery = deferredSearchQuery.trim().toLowerCase();
+    const normalizedQuery = normalizeVi(deferredSearchQuery);
     return activeBatchSlips.filter((slip) => {
       if (filterStatus === 'OVERDUE_72H') {
         if (!isOverduePendingSlip(slip)) return false;
@@ -661,9 +731,9 @@ export function useTrackerStore() {
       }
       if (!normalizedQuery) return true;
       return (
-        slip.studentName.toLowerCase().includes(normalizedQuery) ||
-        slip.studentCode.toLowerCase().includes(normalizedQuery) ||
-        slip.parentName.toLowerCase().includes(normalizedQuery)
+        normalizeVi(slip.studentName).includes(normalizedQuery) ||
+        normalizeVi(slip.studentCode).includes(normalizedQuery) ||
+        normalizeVi(slip.parentName).includes(normalizedQuery)
       );
     });
   }, [activeBatchSlips, filterStatus, deferredSearchQuery]);
@@ -694,8 +764,10 @@ export function useTrackerStore() {
     filteredSlips,
     getSlipById,
     createMockSlip,
+    createBatchMockSlips,
     confirmSlip,
     logReminder,
+    logBatchReminder,
     resetMockData,
   };
 }

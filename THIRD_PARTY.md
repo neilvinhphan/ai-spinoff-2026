@@ -2,7 +2,7 @@
 
 - **Dự án:** Parent Feedback Tracker — Module Theo dõi Phản hồi Phụ huynh (Spin-off *Trợ lý chấm bài*, Đề 08)
 - **Đội thực hiện:** ComeForFood (Tech Lead: Vinh · Tech Support Data/AI & QA: Tờ rung)
-- **Cập nhật lần cuối:** 04/12/2026 (Milestone Đợt UI-3)
+- **Cập nhật lần cuối:** 04/12/2026 (Milestone Hybrid Highlights · Tiền Deploy)
 
 Tài liệu này tổng hợp đầy đủ toàn bộ thư viện mã nguồn mở, phông chữ, community skills, API AI và công cụ hỗ trợ phát triển/kiểm thử sử dụng trong dự án, đồng bộ với **Google Sheet S5** theo quy định của Ban Tổ Chức.
 
