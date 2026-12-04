@@ -1,11 +1,9 @@
 import { useMemo, useState } from 'react';
 import {
   ArrowRight,
-  BarChart3,
   CheckCircle2,
   Clock,
   FileQuestion,
-  MessageSquareQuote,
   Sparkles,
 } from 'lucide-react';
 import type {
@@ -25,7 +23,7 @@ interface Step3ResultsViewProps {
   kpi: KpiStats;
   onCreateMockSlip: (studentId: string) => void;
   onGoToStep4: () => void;
-  onGoToBranch3B: () => void;
+  onGoToBranch3B?: () => void;
   onNotify: (message: string) => void;
 }
 
@@ -57,7 +55,7 @@ export function Step3ResultsView({
   kpi,
   onCreateMockSlip,
   onGoToStep4,
-  onGoToBranch3B,
+  onGoToBranch3B: _onGoToBranch3B,
   onNotify,
 }: Step3ResultsViewProps) {
   const [selectedSlipId, setSelectedSlipId] = useState<string | null>(null);
@@ -67,42 +65,19 @@ export function Step3ResultsView({
     [slips, selectedSlipId],
   );
 
-  const scoreStats = useMemo(() => {
-    const scores: number[] = [];
-    let highCount = 0;
-    let midCount = 0;
-    let needsSupportCount = 0;
-    let ungradedCount = 0;
-
-    for (const slip of slips) {
-      const score = parseNumericScore(slip.scoreSummary);
-      if (score === null) {
-        ungradedCount += 1;
-        continue;
+  // Sắp xếp danh sách kết quả theo điểm từ cao xuống thấp (phiếu chưa có điểm xếp cuối)
+  const sortedSlips = useMemo(() => {
+    return [...slips].sort((a, b) => {
+      const scoreA = parseNumericScore(a.scoreSummary);
+      const scoreB = parseNumericScore(b.scoreSummary);
+      if (scoreA === null && scoreB === null) {
+        return a.studentCode.localeCompare(b.studentCode);
       }
-      scores.push(score);
-      if (score >= 8.5) highCount += 1;
-      else if (score >= 7.0) midCount += 1;
-      else needsSupportCount += 1;
-    }
-
-    const avg =
-      scores.length > 0
-        ? (scores.reduce((sum, val) => sum + val, 0) / scores.length).toFixed(1)
-        : '—';
-    const max = scores.length > 0 ? Math.max(...scores).toFixed(1) : '—';
-    const min = scores.length > 0 ? Math.min(...scores).toFixed(1) : '—';
-
-    return {
-      gradedCount: scores.length,
-      avg,
-      max,
-      min,
-      highCount,
-      midCount,
-      needsSupportCount,
-      ungradedCount,
-    };
+      if (scoreA === null) return 1;
+      if (scoreB === null) return -1;
+      if (scoreB !== scoreA) return scoreB - scoreA;
+      return a.studentCode.localeCompare(b.studentCode);
+    });
   }, [slips]);
 
   return (
@@ -118,11 +93,12 @@ export function Step3ResultsView({
           </h2>
           <p className="text-xs leading-relaxed text-slate-600 tabular-nums">
             <strong>{kpi.createdTotal}/{kpi.total}</strong> phiếu · {kpi.confirmed} xác nhận ·{' '}
-            {kpi.createdPending} chờ
+            {kpi.createdPending} chờ · Điểm cao đến thấp
           </p>
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {/* Tạm ẩn nút Nhận xét màu vàng
           <button
             type="button"
             onClick={onGoToBranch3B}
@@ -131,6 +107,7 @@ export function Step3ResultsView({
             <MessageSquareQuote className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Nhận xét</span>
           </button>
+          */}
 
           <button
             type="button"
@@ -145,50 +122,13 @@ export function Step3ResultsView({
         </div>
       </section>
 
-      {/* Dải tóm tắt phổ điểm tính trực tiếp từ batchSlips */}
-      <section
-        aria-label="Tóm tắt phổ điểm"
-        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E6E2D6]/75 bg-white px-4 py-3 shadow-[0_1px_3px_rgba(15,23,42,0.05)] tabular-nums"
-      >
-        <div className="flex flex-wrap items-center gap-3 text-xs">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-[#1E293B]">
-            <BarChart3 className="h-4 w-4 text-[#1F6E65]" aria-hidden="true" />
-            <span>Phổ điểm ({scoreStats.gradedCount}/{slips.length}):</span>
-          </span>
-          <span className="text-slate-600">
-            TB <strong className="text-[#1F6E65]">{scoreStats.avg}</strong>
-          </span>
-          <span className="text-stone-300" aria-hidden="true">
-            ·
-          </span>
-          <span className="text-slate-600">
-            Cao <strong>{scoreStats.max}</strong> · Thấp <strong>{scoreStats.min}</strong>
-          </span>
-        </div>
+      {/* Tạm ẩn dải tóm tắt phổ điểm theo yêu cầu
+      ...
+      */}
 
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium">
-          <span className="rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[#047857]">
-            ≥8.5: {scoreStats.highCount}
-          </span>
-          <span className="rounded-full bg-[#E6F4F1] px-2.5 py-0.5 text-[#1F6E65]">
-            7.0–8.4: {scoreStats.midCount}
-          </span>
-          {scoreStats.needsSupportCount > 0 ? (
-            <span className="rounded-full bg-[#FFFBEB] px-2.5 py-0.5 text-[#B45309]">
-              &lt;7.0: {scoreStats.needsSupportCount}
-            </span>
-          ) : null}
-          {scoreStats.ungradedCount > 0 ? (
-            <span className="rounded-full bg-[#F3F4F6] px-2.5 py-0.5 text-[#4B5563]">
-              Chưa tạo: {scoreStats.ungradedCount}
-            </span>
-          ) : null}
-        </div>
-      </section>
-
-      {/* Lưới thẻ điểm học sinh */}
+      {/* Lưới thẻ điểm học sinh (sắp xếp từ cao xuống thấp) */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-        {slips.map((slip) => {
+        {sortedSlips.map((slip) => {
           const score = parseNumericScore(slip.scoreSummary);
           const statusMeta = STATUS_PILL_MAP[slip.status];
           const StatusIcon = statusMeta.Icon;

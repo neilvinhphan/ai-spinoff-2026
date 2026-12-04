@@ -4,10 +4,13 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  MessageSquareQuote,
+  GraduationCap,
+  Inbox,
+  LayoutGrid,
   X,
 } from 'lucide-react';
-import { Branch3BCommentsView } from './components/Branch3BCommentsView';
+// Tạm ẩn nhánh 3B Nhận xét
+// import { Branch3BCommentsView } from './components/Branch3BCommentsView';
 import { ClassOverviewTable } from './components/ClassOverviewTable';
 import { FilterBar } from './components/FilterBar';
 import { FocusedSidebar } from './components/FocusedSidebar';
@@ -74,7 +77,7 @@ function getInitialBatchSubView(): BatchSubView {
   const params = new URLSearchParams(window.location.search);
   const stepParam = params.get('step');
   if (stepParam === 'results') return 'step3';
-  if (stepParam === 'comments') return 'branch3b';
+  // if (stepParam === 'comments') return 'branch3b';
   return 'step4';
 }
 
@@ -504,7 +507,7 @@ export default function App() {
         onResetMockData={handleResetMockData}
       />
 
-      <div className="flex min-h-[calc(100vh-84px)]">
+      <div className="flex min-h-[calc(100vh-56px)]">
         <FocusedSidebar
           isFocusedMode={isFocusedMode}
           isCollapsedForSplit={isSplitActive}
@@ -523,9 +526,14 @@ export default function App() {
           onSelectInbox={handleSelectInbox}
           onSelectClass={handleSelectClassFromSidebar}
           onSelectBatch={handleSelectBatchFromSidebar}
+          onResetMockData={handleResetMockData}
         />
 
-        <main className="min-w-0 flex-1 px-3 py-2.5 sm:px-6 lg:px-7">
+        <main
+          className={`min-w-0 flex-1 px-3 py-2.5 sm:px-6 lg:px-7 ${
+            isParentView ? 'pb-8 lg:pb-14' : 'pb-24 lg:pb-14'
+          }`}
+        >
           {isParentView && activeParentSlip ? (
             <ParentSlipView
               key={activeParentSlip.id}
@@ -638,11 +646,11 @@ export default function App() {
                       data-testid="workflow-context-bar"
                       className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-stone-100/90 p-0.5"
                     >
-                      <span className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-medium text-[#047857]">
+                      <span className="hidden sm:inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-medium text-[#047857]">
                         <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span>Đề bài</span>
                       </span>
-                      <span className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-medium text-[#047857]">
+                      <span className="hidden sm:inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-medium text-[#047857]">
                         <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span>Chấm bài</span>
                       </span>
@@ -685,6 +693,7 @@ export default function App() {
                       </button>
                     </nav>
 
+                    {/* Tạm ẩn nút Nhận xét màu vàng
                     <button
                       type="button"
                       data-testid="branch-3b-btn"
@@ -701,8 +710,44 @@ export default function App() {
                       <MessageSquareQuote className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>Nhận xét</span>
                     </button>
+                    */}
                   </div>
                 </div>
+
+                {/* Dải KPI Tỷ lệ xác nhận tích hợp gọn trong thẻ Đợt chấm */}
+                {batchSubView === 'step4' ? (
+                  <div className="mt-2 flex flex-col gap-1.5 border-t border-stone-100 pt-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 tabular-nums">
+                      <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                        Tỷ lệ xác nhận
+                      </span>
+                      <span
+                        data-testid="kpi-confirmation-rate"
+                        className="text-lg font-bold leading-none tracking-tight text-[#1F6E65] sm:text-xl"
+                      >
+                        {kpi.confirmationRate}%
+                      </span>
+                      <span className="text-xs font-medium text-slate-600">
+                        {kpi.confirmed}/{kpi.createdTotal} phiếu đã tạo
+                      </span>
+                      {kpi.notCreated > 0 ? (
+                        <span className="hidden sm:inline-flex rounded-full bg-[#F3F4F6] px-2 py-0.5 text-[11px] font-medium text-[#4B5563]">
+                          {kpi.notCreated} chưa tạo
+                        </span>
+                      ) : null}
+                    </div>
+
+                    <div
+                      aria-hidden="true"
+                      className="h-1.5 w-full overflow-hidden rounded-full bg-[#E6E2D6]/75 sm:h-2 sm:w-44 md:w-56"
+                    >
+                      <div
+                        className="h-full rounded-full bg-[#1F6E65] transition-[width] duration-500 ease-out"
+                        style={{ width: `${kpi.confirmationRate}%` }}
+                      />
+                    </div>
+                  </div>
+                ) : null}
               </section>
 
               {/* Nội dung theo bước */}
@@ -714,10 +759,11 @@ export default function App() {
                   kpi={kpi}
                   onCreateMockSlip={handleCreateMockSlip}
                   onGoToStep4={() => setBatchSubView('step4')}
-                  onGoToBranch3B={() => setBatchSubView('branch3b')}
                   onNotify={(msg) => setToastMessage(msg)}
                 />
-              ) : batchSubView === 'branch3b' ? (
+              ) : (
+                /* Tạm ẩn nhánh 3B Nhận xét
+                batchSubView === 'branch3b' ? (
                 <Branch3BCommentsView
                   classRoom={activeClass}
                   batch={activeBatch}
@@ -729,6 +775,7 @@ export default function App() {
                   onNotify={(msg) => setToastMessage(msg)}
                 />
               ) : (
+                */
                 <div
                   key={`${activeClassId}:${activeBatchId}`}
                   className={`animate-fade-in ${
@@ -895,11 +942,83 @@ export default function App() {
           role="status"
           aria-live="polite"
           data-testid="app-toast"
-          className="animate-toast-up fixed inset-x-4 bottom-4 z-50 flex items-center gap-2 rounded-xl bg-[#1F6E65] px-4 py-2.5 text-sm font-medium text-white shadow-lg sm:left-auto sm:right-4 sm:max-w-md"
+          className="animate-toast-up fixed inset-x-3 bottom-[72px] z-50 flex items-center gap-2 rounded-xl bg-[#1F6E65] px-4 py-2.5 text-sm font-medium text-white shadow-lg sm:left-auto sm:right-4 sm:max-w-md lg:bottom-14"
         >
           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-200" aria-hidden="true" />
           <span>{toastMessage}</span>
         </div>
+      ) : null}
+
+      {/* Thanh điều hướng dưới cùng thân thiện 1 tay cho Mobile (< lg) */}
+      {!isParentView ? (
+        <nav
+          data-testid="mobile-bottom-nav"
+          aria-label="Điều hướng nhanh trên di động"
+          className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-stone-200/90 bg-white/95 backdrop-blur-md lg:hidden"
+        >
+          <button
+            type="button"
+            data-testid="mobile-nav-class"
+            onClick={() => {
+              if (workspaceTab !== 'class') {
+                setWorkspaceTab('class');
+                setSplitSlipId(null);
+              } else {
+                setMobileMenuOpen(true);
+              }
+            }}
+            className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-2 py-1 text-[11px] transition-colors cursor-pointer ${
+              workspaceTab === 'class'
+                ? 'font-semibold text-[#1F6E65]'
+                : 'font-medium text-slate-500 hover:text-[#1E293B]'
+            }`}
+          >
+            <GraduationCap className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="max-w-full truncate">{activeClass.name}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="mobile-nav-overview"
+            onClick={handleSelectOverview}
+            className={`relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-2 py-1 text-[11px] transition-colors cursor-pointer ${
+              workspaceTab === 'overview'
+                ? 'font-semibold text-[#1F6E65]'
+                : 'font-medium text-slate-500 hover:text-[#1E293B]'
+            }`}
+          >
+            <div className="relative">
+              <LayoutGrid className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {overallKpi.createdPending > 0 ? (
+                <span className="absolute -right-3.5 -top-1.5 rounded-full bg-[#FFFBEB] px-1 text-[9px] font-bold tabular-nums text-[#B45309] ring-1 ring-[#FDE68A]">
+                  {overallKpi.createdPending}
+                </span>
+              ) : null}
+            </div>
+            <span>Tổng quan</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="mobile-nav-inbox"
+            onClick={handleSelectInbox}
+            className={`relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-2 py-1 text-[11px] transition-colors cursor-pointer ${
+              workspaceTab === 'inbox'
+                ? 'font-semibold text-[#1F6E65]'
+                : 'font-medium text-slate-500 hover:text-[#1E293B]'
+            }`}
+          >
+            <div className="relative">
+              <Inbox className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {unrepliedMessageCount > 0 ? (
+                <span className="absolute -right-3 -top-1.5 rounded-full bg-[#FFFBEB] px-1 text-[9px] font-bold tabular-nums text-[#B45309] ring-1 ring-[#FDE68A]">
+                  {unrepliedMessageCount}
+                </span>
+              ) : null}
+            </div>
+            <span>Lời nhắn PH</span>
+          </button>
+        </nav>
       ) : null}
     </div>
   );

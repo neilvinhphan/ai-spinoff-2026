@@ -8,6 +8,7 @@ import {
   Inbox,
   LayoutGrid,
   Library,
+  RotateCcw,
   Settings,
   Wallet,
   X,
@@ -33,6 +34,7 @@ export interface FocusedSidebarProps {
   onSelectInbox: () => void;
   onSelectClass: (classId: string) => void;
   onSelectBatch: (batchId: string) => void;
+  onResetMockData?: () => void;
 }
 
 const DISABLED_ORIGINAL_MENU_ITEMS = [
@@ -84,6 +86,7 @@ interface SidebarContentProps {
   onSelectInbox: () => void;
   onSelectClass: (classId: string) => void;
   onSelectBatch: (batchId: string) => void;
+  onResetMockData?: () => void;
 }
 
 function ClassBatchTree({
@@ -155,7 +158,12 @@ function ClassBatchTree({
                 <button
                   type="button"
                   data-testid={isMobileDrawer ? undefined : `class-tab-${cls.id}`}
+                  aria-expanded={isExpanded}
                   onClick={() => {
+                    if (isExpanded) {
+                      toggleClassExpand(cls.id);
+                      return;
+                    }
                     setExpandedClassIds((prev) => ({ ...prev, [cls.id]: true }));
                     onSelectClass(cls.id);
                     onAfterSelect?.();
@@ -449,9 +457,15 @@ export function FocusedSidebar({
   onSelectInbox,
   onSelectClass,
   onSelectBatch,
+  onResetMockData,
 }: FocusedSidebarProps) {
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+
   useEffect(() => {
-    if (!mobileOpen) return;
+    if (!mobileOpen) {
+      setConfirmResetOpen(false);
+      return;
+    }
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         onCloseMobile();
@@ -542,6 +556,46 @@ export function FocusedSidebar({
                 onSelectBatch={onSelectBatch}
               />
             </div>
+
+            {onResetMockData ? (
+              <div className="border-t border-[#EFE7D6] bg-[#FBF8F1] px-3.5 py-2.5 text-[11px] font-medium text-[#8A5A12]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate">Dữ liệu giả lập</span>
+                  {confirmResetOpen ? (
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onResetMockData();
+                          setConfirmResetOpen(false);
+                          onCloseMobile();
+                        }}
+                        className="rounded-full bg-[#1F6E65] px-2 py-0.5 text-[11px] font-semibold text-white cursor-pointer"
+                      >
+                        Xác nhận
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmResetOpen(false)}
+                        className="rounded-full px-2 py-0.5 text-[11px] font-medium text-[#8A5A12] cursor-pointer"
+                      >
+                        Hủy
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      data-testid="mobile-reset-mock-btn"
+                      onClick={() => setConfirmResetOpen(true)}
+                      className="inline-flex shrink-0 items-center gap-1 font-semibold underline decoration-[#8A5A12]/50 underline-offset-2 cursor-pointer"
+                    >
+                      <RotateCcw className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span>Đặt lại mẫu</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : null}
           </aside>
         </div>
       ) : null}

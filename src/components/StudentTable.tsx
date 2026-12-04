@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   BellRing,
-  Calculator,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -341,7 +340,13 @@ function getReminderButtonLabel(reminderCount: number): string {
 }
 
 const DESKTOP_ACTION_GRID_CLASS =
-  'flex flex-wrap items-center gap-1.5 md:grid md:grid-cols-[98px_112px_32px] md:items-center xl:grid-cols-[98px_112px_32px_32px]';
+  'grid w-full grid-cols-2 gap-2 md:w-auto md:grid-cols-[98px_112px_32px] md:items-center md:gap-1.5 xl:grid-cols-[98px_112px_32px_32px]';
+
+const CONFIRMED_ACTION_GRID_CLASS =
+  'flex w-full items-center gap-2 md:w-auto md:grid md:grid-cols-[98px_112px_32px] md:items-center md:gap-1.5 xl:grid-cols-[98px_112px_32px_32px]';
+
+const NOT_CREATED_ACTION_GRID_CLASS =
+  'w-full md:w-auto md:grid md:grid-cols-[98px_112px_32px] md:items-center md:gap-1.5 xl:grid-cols-[98px_112px_32px_32px]';
 
 function RowActions({
   slip,
@@ -368,7 +373,7 @@ function RowActions({
         <button
           type="button"
           onClick={() => onOpenParentView(slip.id)}
-          className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl bg-[#1F6E65] px-3 py-1 text-xs font-semibold text-white whitespace-nowrap shadow-xs transition-colors hover:bg-[#185850] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 md:col-start-1 md:min-h-[32px] md:w-full cursor-pointer"
+          className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#1F6E65] px-3 py-1 text-xs font-semibold text-white whitespace-nowrap shadow-xs transition-colors hover:bg-[#185850] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 md:col-start-1 md:min-h-[32px] cursor-pointer"
         >
           <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>Phiếu PH</span>
@@ -380,7 +385,7 @@ function RowActions({
             data-testid={`system-remind-btn-${slip.id}`}
             onClick={() => onTriggerSystemReminder(slip)}
             title="Gửi thông báo nhắc tự động từ Hệ thống (1 chạm, không gây áp lực)"
-            className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl bg-[#FFFBEB] px-2.5 py-1 text-xs font-medium tabular-nums text-[#B45309] whitespace-nowrap ring-1 ring-[#FDE68A] transition-colors hover:bg-amber-100/70 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 md:col-start-2 md:min-h-[32px] md:w-full cursor-pointer"
+            className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#FFFBEB] px-2.5 py-1 text-xs font-medium tabular-nums text-[#B45309] whitespace-nowrap ring-1 ring-[#FDE68A] transition-colors hover:bg-amber-100/70 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 md:col-start-2 md:min-h-[32px] cursor-pointer"
           >
             <BellRing className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{getReminderButtonLabel(slip.reminderCount)}</span>
@@ -391,7 +396,7 @@ function RowActions({
             data-testid={`remind-btn-${slip.id}`}
             onClick={() => onOpenReminderDrawer(slip)}
             title="Soạn lời nhắc phụ huynh"
-            className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl bg-stone-100/80 px-2.5 py-1 text-xs font-medium text-slate-700 whitespace-nowrap transition-colors hover:bg-stone-200/70 hover:text-[#1E293B] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 md:col-start-2 md:min-h-[32px] md:w-full cursor-pointer"
+            className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl bg-stone-100/80 px-2.5 py-1 text-xs font-medium text-slate-700 whitespace-nowrap transition-colors hover:bg-stone-200/70 hover:text-[#1E293B] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 md:col-start-2 md:min-h-[32px] cursor-pointer"
           >
             <BellRing className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{getReminderButtonLabel(slip.reminderCount)}</span>
@@ -421,7 +426,7 @@ function RowActions({
           data-testid={`open-parallel-tab-${slip.id}`}
           title="Mở tab PH song song"
           aria-label={`Mở tab PH song song cho ${slip.studentName}`}
-          className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-stone-100 hover:text-[#1F6E65] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 md:col-start-3 xl:col-start-4 md:min-h-[32px] md:min-w-[32px]"
+          className="hidden md:inline-flex md:col-start-3 xl:col-start-4 min-h-[32px] min-w-[32px] items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-stone-100 hover:text-[#1F6E65] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35"
         >
           <SquareArrowOutUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         </a>
@@ -431,11 +436,11 @@ function RowActions({
 
   if (slip.status === 'CONFIRMED') {
     return (
-      <div className={DESKTOP_ACTION_GRID_CLASS}>
+      <div className={CONFIRMED_ACTION_GRID_CLASS}>
         <button
           type="button"
           onClick={() => onOpenReminderDrawer(slip)}
-          className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl bg-[#ECFDF5] px-3 py-1 text-xs font-semibold text-[#047857] whitespace-nowrap ring-1 ring-[#A7F3D0]/80 transition-colors hover:bg-emerald-100/70 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 md:col-start-2 md:min-h-[32px] md:w-full cursor-pointer"
+          className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#ECFDF5] px-3 py-1 text-xs font-semibold text-[#047857] whitespace-nowrap ring-1 ring-[#A7F3D0]/80 transition-colors hover:bg-emerald-100/70 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 md:flex-none md:col-start-2 md:min-h-[32px] md:w-full cursor-pointer"
         >
           <HeartHandshake className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>Phản hồi</span>
@@ -446,7 +451,7 @@ function RowActions({
           onClick={() => onOpenParentView(slip.id)}
           title="Xem phiếu phụ huynh"
           aria-label={`Xem phiếu của ${slip.studentName}`}
-          className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-stone-100 hover:text-[#1F6E65] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 md:col-start-3 xl:col-start-4 md:min-h-[32px] md:min-w-[32px] cursor-pointer"
+          className="inline-flex min-h-[38px] min-w-[40px] items-center justify-center rounded-xl text-slate-500 ring-1 ring-[#E6E2D6]/90 transition-colors hover:bg-stone-100 hover:text-[#1F6E65] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 md:col-start-3 xl:col-start-4 md:min-h-[32px] md:min-w-[32px] md:text-slate-400 md:ring-0 cursor-pointer"
         >
           <Eye className="h-4 w-4 shrink-0" aria-hidden="true" />
         </button>
@@ -455,11 +460,11 @@ function RowActions({
   }
 
   return (
-    <div className={DESKTOP_ACTION_GRID_CLASS}>
+    <div className={NOT_CREATED_ACTION_GRID_CLASS}>
       <button
         type="button"
         onClick={() => onCreateMockSlip(slip.id)}
-        className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border border-[#1F6E65]/40 bg-white px-3 py-1 text-xs font-semibold text-[#1F6E65] whitespace-nowrap transition-colors hover:bg-[#1F6E65]/5 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 md:col-start-2 md:min-h-[32px] md:w-full cursor-pointer"
+        className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#1F6E65]/40 bg-white px-3 py-1 text-xs font-semibold text-[#1F6E65] whitespace-nowrap transition-colors hover:bg-[#1F6E65]/5 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 md:col-start-2 md:min-h-[32px] cursor-pointer"
       >
         <FilePlus2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>Tạo phiếu</span>
@@ -473,7 +478,7 @@ const PAGE_SIZE = 20;
 export function StudentTable({
   slips,
   kpi,
-  operationalImpact,
+  operationalImpact: _operationalImpact,
   filterStatus,
   selectedIds,
   resetPageKey,
@@ -553,6 +558,7 @@ export function StudentTable({
     overdueInList.length > 0 ||
     kpi.notCreated > 0;
 
+  /* Tạm ẩn dải tính toán ZNS ở chân bảng theo yêu cầu
   const {
     overduePendingCount,
     znsAllPendingCostVnd,
@@ -560,12 +566,13 @@ export function StudentTable({
     znsSavingPercent,
     estimatedSavedMinutes,
   } = operationalImpact;
+  */
 
   return (
     <div className="space-y-2">
       <div className="overflow-hidden rounded-2xl border border-[#E6E2D6]/75 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
         {showToolbar ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6E2D6]/60 bg-[#FAF9F6]/70 px-4 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6E2D6]/60 bg-[#FAF9F6]/70 px-3 py-2 sm:px-4">
             <div className="flex flex-wrap items-center gap-2">
               {visiblePendingSlips.length > 0 ? (
                 <label className="inline-flex cursor-pointer select-none items-center gap-2 text-xs font-medium text-slate-700">
@@ -638,7 +645,7 @@ export function StudentTable({
                 <article
                   key={slip.id}
                   data-testid={`student-row-${slip.id}`}
-                  className={`group flex flex-col gap-2 px-4 py-2.5 transition-colors md:flex-row md:items-center md:justify-between md:gap-4 ${
+                  className={`group flex flex-col gap-2 px-3 py-2 transition-colors sm:px-4 md:flex-row md:items-center md:justify-between md:gap-4 md:py-2.5 ${
                     isHighlighted
                       ? 'animate-tlcb-highlight'
                       : isSplitSelected
@@ -735,7 +742,7 @@ export function StudentTable({
           </div>
         ) : null}
 
-        {/* Dải Insight ZNS & Thời gian tiết kiệm ở chân card danh sách */}
+        {/* Tạm ẩn dải Insight ZNS & Thời gian tiết kiệm ở chân card danh sách
         {kpi.createdPending > 0 ? (
           <div
             data-testid="operational-impact-strip"
@@ -769,6 +776,7 @@ export function StudentTable({
             )}
           </div>
         ) : null}
+        */}
       </div>
 
       {/* Thanh thao tác nổi khi chọn checkbox phiếu chờ */}
@@ -777,7 +785,7 @@ export function StudentTable({
           data-testid="batch-action-bar"
           role="region"
           aria-label="Thao tác nhắc hàng loạt"
-          className="animate-toast-up sticky bottom-3 z-30 flex flex-col gap-2 rounded-2xl bg-[#1F6E65] px-4 py-2.5 text-white shadow-lg ring-1 ring-white/15 sm:flex-row sm:items-center sm:justify-between"
+          className="animate-toast-up sticky bottom-[66px] z-30 flex flex-col gap-2 rounded-2xl bg-[#1F6E65] px-4 py-2.5 text-white shadow-lg ring-1 ring-white/15 sm:flex-row sm:items-center sm:justify-between lg:bottom-12"
         >
           <p className="text-xs font-medium tabular-nums sm:text-[13px]">
             Đã chọn <strong className="font-bold">{selectedIds.length}</strong> phiếu · ZNS ~
