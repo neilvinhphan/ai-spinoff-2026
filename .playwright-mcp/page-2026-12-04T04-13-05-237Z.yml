@@ -1,0 +1,127 @@
+- generic [ref=e3]:
+  - generic [ref=e5]:
+    - generic [ref=e6]: Bản mô phỏng dữ liệu giả lập · Không gửi tin thật
+    - button "Khôi phục mẫu" [ref=e7] [cursor=pointer]
+  - banner [ref=e8]:
+    - generic [ref=e9]:
+      - generic [ref=e10]: Trợ lý chấm bài
+      - generic [ref=e18]:
+        - button "Chia đôi 2 vai" [ref=e19] [cursor=pointer]
+        - generic "Số dư ví mẫu (mô phỏng)" [ref=e23]: 17.928đ
+        - generic [ref=e28]: Giáo viên
+        - button "Reset dữ liệu mẫu" [ref=e35] [cursor=pointer]
+  - generic [ref=e40]:
+    - complementary "Thanh điều hướng lớp học" [ref=e41]:
+      - generic [ref=e646]:
+        - navigation "Điều hướng Trợ lý chấm bài" [ref=e647]:
+          - button "Lớp học" [ref=e648] [cursor=pointer]
+          - generic "Thuộc sản phẩm gốc" [ref=e653]:
+            - button "Kho đề & Đáp án" [disabled]
+          - generic "Thuộc sản phẩm gốc" [ref=e654]:
+            - button "KHGD / KHBD" [disabled]
+          - generic "Thuộc sản phẩm gốc" [ref=e655]:
+            - button "Kho sách & Tài liệu" [disabled]
+          - generic "Thuộc sản phẩm gốc" [ref=e656]:
+            - button "Giải đề nhanh" [disabled]
+          - generic "Thuộc sản phẩm gốc" [ref=e657]:
+            - button "Ví & Chi phí" [disabled]
+          - generic "Thuộc sản phẩm gốc" [ref=e658]:
+            - button "Cài đặt" [disabled]
+        - generic [ref=e660]:
+          - paragraph [ref=e661]: Danh sách lớp
+          - generic [ref=e662]:
+            - generic [ref=e663]:
+              - button "Lớp 5A1 (Mẫu Checklist) 1 chờ" [ref=e664] [cursor=pointer]:
+                - generic [ref=e665]: Lớp 5A1 (Mẫu Checklist)
+                - generic [ref=e666]: 1 chờ
+              - generic [ref=e667]:
+                - button "Kiểm tra Giữa kỳ I – Môn Toán 02/12/2026 1 chờ" [ref=e668] [cursor=pointer]:
+                  - generic [ref=e669]:
+                    - paragraph [ref=e670]: Kiểm tra Giữa kỳ I – Môn Toán
+                    - paragraph [ref=e671]: 02/12/2026
+                  - generic [ref=e672]: 1 chờ
+                - button "Kiểm tra 15 phút – Tuần 10 25/11/2026 100%" [ref=e673] [cursor=pointer]:
+                  - generic [ref=e674]:
+                    - paragraph [ref=e675]: Kiểm tra 15 phút – Tuần 10
+                    - paragraph [ref=e676]: 25/11/2026
+                  - generic [ref=e677]: 100%
+            - generic [ref=e678]:
+              - button "Lớp 5A2 (Sĩ số thực tế) 16 chờ" [ref=e679] [cursor=pointer]:
+                - generic [ref=e680]: Lớp 5A2 (Sĩ số thực tế)
+                - generic [ref=e681]: 16 chờ
+              - button "Kiểm tra Giữa kỳ I – Môn Toán 02/12/2026 16 chờ" [ref=e683] [cursor=pointer]:
+                - generic [ref=e684]:
+                  - paragraph [ref=e685]: Kiểm tra Giữa kỳ I – Môn Toán
+                  - paragraph [ref=e686]: 02/12/2026
+                - generic [ref=e687]: 16 chờ
+    - main [ref=e97]:
+      - generic [ref=e98]:
+        - region "Thông tin đợt chấm và tiến trình 4 bước" [ref=e99]:
+          - generic [ref=e100]:
+            - generic [ref=e101]:
+              - button "Lớp 5A1 (Mẫu Checklist)" [ref=e102] [cursor=pointer]
+              - generic [aria-hidden] [ref=e106]: ·
+              - generic [ref=e107]: Môn Toán · 02/12/2026
+              - combobox "Chọn đợt chấm" [ref=e109] [cursor=pointer]:
+                - option "Kiểm tra Giữa kỳ I – Môn Toán (02/12/2026)" [selected]
+                - option "Kiểm tra 15 phút – Tuần 10 (25/11/2026)"
+            - button "Nhận xét (Nhánh 3B)" [ref=e110] [cursor=pointer]
+          - generic [ref=e116]:
+            - heading "Kiểm tra Giữa kỳ I – Môn Toán" [level=1] [ref=e117]
+            - navigation "Tiến trình quy trình Trợ lý chấm bài" [ref=e118]:
+              - generic [ref=e119]: Đề bài
+              - generic [ref=e123]: Chấm bài
+              - button "Kết quả (Bước 3)" [ref=e127] [cursor=pointer]
+              - button "Phản hồi PH (Bước 4)" [ref=e128] [cursor=pointer]
+        - generic [ref=e688]:
+          - region "Điều hướng Nhánh 3B Nhận xét bài" [ref=e689]:
+            - generic [ref=e690]:
+              - generic [ref=e691]: Nhánh 3B · Nhận xét bài làm (v1.15.12)
+              - heading "Nhận xét chi tiết · Lớp 5A1 (Mẫu Checklist) (3 học sinh)" [level=2] [ref=e697]
+              - paragraph [ref=e698]: Sao chép nhanh nhận xét sang Zalo hoặc chuyển sang Bước 4 để theo dõi phản hồi phụ huynh.
+            - generic [ref=e699]:
+              - button "Quay lại Bước 3" [ref=e700] [cursor=pointer]
+              - button "Sang Bước 4 · Phản hồi PH" [ref=e704] [cursor=pointer]
+          - generic [ref=e711]:
+            - generic [ref=e716]:
+              - text: "Ước tính chi phí Teacher X (mô phỏng):"
+              - strong [ref=e717]: 150đ/bài × 3 HS = 450đ
+            - generic [ref=e718]: "Số dư ví mẫu: 17.928đ · Không trừ tiền thật"
+          - generic [ref=e719]:
+            - article [ref=e720]:
+              - generic [ref=e721]:
+                - generic [ref=e722]:
+                  - generic [ref=e723]:
+                    - heading "Nguyễn Minh An (Mẫu)" [level=3] [ref=e724]
+                    - paragraph [ref=e725]: HS001 · Phụ huynh em Minh An (Mẫu)
+                  - generic [ref=e726]:
+                    - generic [ref=e727]: 8.5đ
+                    - generic [ref=e728]: Chờ xác nhận
+                - paragraph [ref=e729]: Con nắm chắc phần phân số và trình bày rõ ràng. Cần đọc kỹ hơn yêu cầu ở câu giải toán có lời văn để tránh sót đơn vị.
+              - button "Đã chép" [active] [ref=e773] [cursor=pointer]
+            - article [ref=e736]:
+              - generic [ref=e737]:
+                - generic [ref=e738]:
+                  - generic [ref=e739]:
+                    - heading "Trần Gia Bảo (Mẫu)" [level=3] [ref=e740]
+                    - paragraph [ref=e741]: HS002 · Phụ huynh em Gia Bảo (Mẫu)
+                  - generic [ref=e742]:
+                    - generic [ref=e743]: 9.0đ
+                    - generic [ref=e744]: Đã xác nhận
+                - paragraph [ref=e745]: Con tính toán cẩn thận, tư duy tốt ở câu vận dụng. Cô khen tinh thần tự giác học tập của con.
+              - button "Copy Zalo" [ref=e747] [cursor=pointer]
+            - article [ref=e752]:
+              - generic [ref=e753]:
+                - generic [ref=e754]:
+                  - generic [ref=e755]:
+                    - heading "Lê Thảo Chi (Mẫu)" [level=3] [ref=e756]
+                    - paragraph [ref=e757]: HS003 · Phụ huynh em Thảo Chi (Mẫu)
+                  - generic [ref=e758]:
+                    - generic [ref=e759]: —
+                    - generic [ref=e760]: Chưa tạo phiếu
+                - paragraph [ref=e761]: Chưa tạo phiếu cho học sinh này. Bấm “+ Tạo phiếu mẫu” để bổ sung nhận xét mẫu.
+              - generic [ref=e762]:
+                - button "+ Tạo phiếu mẫu" [ref=e763] [cursor=pointer]
+                - button "Copy Zalo" [ref=e768] [cursor=pointer]
+  - status [ref=e776]:
+    - generic [ref=e780]: Đã sao chép nhận xét Zalo của Nguyễn Minh An (Mẫu)

@@ -1,0 +1,498 @@
+- generic [ref=e3]:
+  - generic [ref=e5]:
+    - generic [ref=e6]: Bản mô phỏng dữ liệu giả lập · Không gửi tin thật
+    - button "Khôi phục mẫu" [ref=e7] [cursor=pointer]
+  - banner [ref=e8]:
+    - generic [ref=e9]:
+      - generic [ref=e10]: Trợ lý chấm bài
+      - generic [ref=e18]:
+        - button "Chia đôi 2 vai" [ref=e19] [cursor=pointer]
+        - generic "Số dư ví mẫu (mô phỏng)" [ref=e23]: 17.928đ
+        - generic [ref=e28]: Giáo viên
+        - button "Reset dữ liệu mẫu" [ref=e35] [cursor=pointer]
+  - generic [ref=e40]:
+    - complementary "Thanh điều hướng lớp học" [ref=e41]:
+      - generic [ref=e781]:
+        - generic [ref=e782]:
+          - button "Quay lại Trợ lý chấm bài" [ref=e783] [cursor=pointer]
+          - paragraph [ref=e787]: Không gian tập trung · Bước 4
+        - button "Tổng quan các lớp 16 chờ" [ref=e1098] [cursor=pointer]:
+          - generic [ref=e790]: Tổng quan các lớp
+          - generic [ref=e797]: 16 chờ
+        - generic [ref=e799]:
+          - paragraph [ref=e800]: Danh sách lớp
+          - generic [ref=e801]:
+            - generic [ref=e802]:
+              - button "Lớp 5A1 (Mẫu Checklist) 100%" [ref=e1099] [cursor=pointer]:
+                - generic [ref=e804]: Lớp 5A1 (Mẫu Checklist)
+                - generic [ref=e805]: 100%
+              - generic [ref=e806]:
+                - button "Kiểm tra Giữa kỳ I – Môn Toán 02/12/2026 100%" [ref=e1100] [cursor=pointer]:
+                  - generic [ref=e808]:
+                    - paragraph [ref=e809]: Kiểm tra Giữa kỳ I – Môn Toán
+                    - paragraph [ref=e810]: 02/12/2026
+                  - generic [ref=e811]: 100%
+                - button "Kiểm tra 15 phút – Tuần 10 25/11/2026 100%" [ref=e812] [cursor=pointer]:
+                  - generic [ref=e813]:
+                    - paragraph [ref=e814]: Kiểm tra 15 phút – Tuần 10
+                    - paragraph [ref=e815]: 25/11/2026
+                  - generic [ref=e816]: 100%
+            - generic [ref=e817]:
+              - button "Lớp 5A2 (Sĩ số thực tế) 16 chờ" [active] [ref=e818] [cursor=pointer]:
+                - generic [ref=e819]: Lớp 5A2 (Sĩ số thực tế)
+                - generic [ref=e820]: 16 chờ
+              - button "Kiểm tra Giữa kỳ I – Môn Toán 02/12/2026 16 chờ" [ref=e822] [cursor=pointer]:
+                - generic [ref=e823]:
+                  - paragraph [ref=e824]: Kiểm tra Giữa kỳ I – Môn Toán
+                  - paragraph [ref=e825]: 02/12/2026
+                - generic [ref=e826]: 16 chờ
+        - generic [ref=e828]:
+          - generic [ref=e829]: Ví & Chi phí · 17.928đ
+          - paragraph [ref=e834]: "Ước tính Zalo ZNS: 250đ/tin (giả định)"
+    - main [ref=e97]:
+      - generic [ref=e98]:
+        - region "Thông tin đợt chấm và tiến trình 4 bước" [ref=e99]:
+          - generic [ref=e100]:
+            - generic [ref=e101]:
+              - button "Lớp 5A2 (Sĩ số thực tế)" [ref=e1101] [cursor=pointer]
+              - generic [aria-hidden] [ref=e106]: ·
+              - generic [ref=e107]: Môn Toán · 02/12/2026
+              - combobox "Chọn đợt chấm" [ref=e109] [cursor=pointer]:
+                - option "Kiểm tra Giữa kỳ I – Môn Toán (02/12/2026)" [selected]
+            - button "Nhận xét (Nhánh 3B)" [ref=e110] [cursor=pointer]
+          - generic [ref=e116]:
+            - heading "Kiểm tra Giữa kỳ I – Môn Toán" [level=1] [ref=e117]
+            - navigation "Tiến trình quy trình Trợ lý chấm bài" [ref=e118]:
+              - generic [ref=e119]: Đề bài
+              - generic [ref=e123]: Chấm bài
+              - button "Kết quả (Bước 3)" [ref=e127] [cursor=pointer]
+              - button "Phản hồi PH (Bước 4)" [ref=e128] [cursor=pointer]
+        - generic [ref=e1103]:
+          - region "Tổng quan xác nhận và bộ lọc" [ref=e1104]:
+            - generic [ref=e1105]:
+              - generic [ref=e1107]:
+                - generic [ref=e1108]: 48%
+                - generic [ref=e1109]: 15/31 phiếu đã tạo
+              - generic [ref=e1112]:
+                - group "Lọc nhanh theo trạng thái" [ref=e1113]:
+                  - button "Tất cả (36)" [pressed] [ref=e1114] [cursor=pointer]
+                  - button "Chờ xác nhận (16)" [ref=e1115] [cursor=pointer]
+                  - button "Quá hạn > 72h (7)" [ref=e1118] [cursor=pointer]
+                  - button "Đã xác nhận (15)" [ref=e1122] [cursor=pointer]
+                  - button "Chưa tạo (5)" [ref=e1123] [cursor=pointer]
+                - searchbox "Tìm theo tên hoặc mã học sinh" [ref=e1125]
+            - paragraph [ref=e1126]:
+              - generic [ref=e1129]: Chỉ tính trên phiếu đã tạo · Đã tạo phiếu không đồng nghĩa với đã gửi hay đã đọc
+          - generic [ref=e1130]:
+            - generic [ref=e1131]:
+              - article [ref=e1132]:
+                - generic [ref=e1133]:
+                  - generic [ref=e1134]:
+                    - generic [ref=e1135]: Phạm Đức Khang (Mẫu)
+                    - generic [ref=e1136]: HS101 · Phụ huynh em Đức Khang (Mẫu)
+                    - generic [ref=e1137]: Đã xác nhận
+                  - generic [ref=e1142]:
+                    - button "“Gia đình đã xem phiếu kết quả của con, cảm ơn cô nhiều!”" [ref=e1143] [cursor=pointer]
+                    - generic [ref=e1145]:
+                      - button "Tạo 02/12 · Xác nhận 02/12" [ref=e1146] [cursor=pointer]
+                      - generic [aria-hidden] [ref=e1150]:
+                        - generic [ref=e1152]:
+                          - generic [ref=e1153]: Đã tạo phiếu
+                          - generic [ref=e1156]: 02/12 08:30
+                        - generic [ref=e1158]:
+                          - generic [ref=e1159]: PH xác nhận
+                          - generic [ref=e1162]: 02/12 10:05
+                - generic [ref=e1164]:
+                  - button "Phản hồi / Cảm ơn" [ref=e1165] [cursor=pointer]
+                  - button "Xem phiếu của Phạm Đức Khang (Mẫu)" [ref=e1169] [cursor=pointer]
+              - article [ref=e1173]:
+                - generic [ref=e1174]:
+                  - generic [ref=e1175]:
+                    - generic [ref=e1176]: Vũ Khánh Linh (Mẫu)
+                    - generic [ref=e1177]: HS102 · Phụ huynh em Khánh Linh (Mẫu)
+                    - generic [ref=e1178]: Đã xác nhận
+                  - generic [ref=e1183]:
+                    - button "“Cảm ơn cô đã nhắc! Nhờ cô gợi ý thêm 1–2 dạng bài đổi đơn vị diện tích để cuối tuần gia đình cho con luyện thêm được không ạ?”" [ref=e1184] [cursor=pointer]
+                    - generic [ref=e1186]:
+                      - button "Tạo 29/11 · Đã nhắc 1 lần · Xác nhận 30/11" [ref=e1187] [cursor=pointer]
+                      - generic [aria-hidden] [ref=e1191]:
+                        - generic [ref=e1193]:
+                          - generic [ref=e1194]: Đã tạo phiếu
+                          - generic [ref=e1197]: 29/11 08:30
+                        - generic [ref=e1198]:
+                          - generic [ref=e1199]:
+                            - generic [ref=e1200]: Nhắc lần 1 (mô phỏng)
+                            - generic [ref=e1203]: 30/11 17:10
+                          - paragraph [ref=e1204]: Kính chào Phụ huynh em Khánh Linh (Mẫu), phiếu kết quả Kiểm tra Giữa kỳ I – Môn Toán của em Vũ Khánh Linh (Mẫu) đã được tạo trên hệ thống. Khi thu xếp được thời gian, mời phụ huynh xem nhận xét chi tiết và bấm xác nhận giúp cô/thầy nắm thông tin đồng hành cùng em. Trân trọng cảm ơn.
+                        - generic [ref=e1206]:
+                          - generic [ref=e1207]: PH xác nhận
+                          - generic [ref=e1210]: 30/11 19:20
+                - generic [ref=e1212]:
+                  - button "Phản hồi / Cảm ơn" [ref=e1213] [cursor=pointer]
+                  - button "Xem phiếu của Vũ Khánh Linh (Mẫu)" [ref=e1217] [cursor=pointer]
+              - article [ref=e1221]:
+                - generic [ref=e1222]:
+                  - generic [ref=e1223]:
+                    - generic [ref=e1224]: Đỗ Hoàng Nam (Mẫu)
+                    - generic [ref=e1225]: HS103 · Phụ huynh em Hoàng Nam (Mẫu)
+                    - generic [ref=e1226]: Đã xác nhận
+                  - generic [ref=e1231]:
+                    - button "“Gia đình đã xem phiếu ạ. Cô cho hỏi ở phần hỗn số con thường nhầm bước quy đồng hay bước rút gọn để bố mẹ kèm đúng chỗ ạ?”" [ref=e1232] [cursor=pointer]
+                    - generic [ref=e1234]:
+                      - button "Tạo 02/12 · Xác nhận 02/12" [ref=e1235] [cursor=pointer]
+                      - generic [aria-hidden] [ref=e1239]:
+                        - generic [ref=e1241]:
+                          - generic [ref=e1242]: Đã tạo phiếu
+                          - generic [ref=e1245]: 02/12 08:35
+                        - generic [ref=e1247]:
+                          - generic [ref=e1248]: PH xác nhận
+                          - generic [ref=e1251]: 02/12 14:40
+                - generic [ref=e1253]:
+                  - button "Phản hồi / Cảm ơn" [ref=e1254] [cursor=pointer]
+                  - button "Xem phiếu của Đỗ Hoàng Nam (Mẫu)" [ref=e1258] [cursor=pointer]
+              - article [ref=e1262]:
+                - generic [ref=e1263]:
+                  - generic [ref=e1264]:
+                    - generic [ref=e1265]: Bùi Ngọc Ánh (Mẫu)
+                    - generic [ref=e1266]: HS104 · Phụ huynh em Ngọc Ánh (Mẫu)
+                    - generic [ref=e1267]: Đã xác nhận
+                  - generic [ref=e1272]:
+                    - button "“Cảm ơn thầy/cô đã quan tâm đồng hành cùng con.”" [ref=e1273] [cursor=pointer]
+                    - generic [ref=e1275]:
+                      - button "Tạo 02/12 · Xác nhận 02/12" [ref=e1276] [cursor=pointer]
+                      - generic [aria-hidden] [ref=e1280]:
+                        - generic [ref=e1282]:
+                          - generic [ref=e1283]: Đã tạo phiếu
+                          - generic [ref=e1286]: 02/12 08:40
+                        - generic [ref=e1288]:
+                          - generic [ref=e1289]: PH xác nhận
+                          - generic [ref=e1292]: 02/12 16:15
+                - generic [ref=e1294]:
+                  - button "Phản hồi / Cảm ơn" [ref=e1295] [cursor=pointer]
+                  - button "Xem phiếu của Bùi Ngọc Ánh (Mẫu)" [ref=e1299] [cursor=pointer]
+              - article [ref=e1303]:
+                - generic [ref=e1304]:
+                  - generic [ref=e1305]:
+                    - generic [ref=e1306]: Hoàng Tuấn Anh (Mẫu)
+                    - generic [ref=e1307]: HS105 · Phụ huynh em Tuấn Anh (Mẫu)
+                    - generic [ref=e1308]: Đã xác nhận
+                  - generic [ref=e1313]:
+                    - button "“Gia đình đã nắm nhận xét. Mỗi tối nên cho con luyện tính nhẩm khoảng bao nhiêu phút để không bị quá tải ạ cô?”" [ref=e1314] [cursor=pointer]
+                    - generic [ref=e1316]:
+                      - button "Tạo 02/12 · Xác nhận 02/12" [ref=e1317] [cursor=pointer]
+                      - generic [aria-hidden] [ref=e1321]:
+                        - generic [ref=e1323]:
+                          - generic [ref=e1324]: Đã tạo phiếu
+                          - generic [ref=e1327]: 02/12 08:45
+                        - generic [ref=e1329]:
+                          - generic [ref=e1330]: PH xác nhận
+                          - generic [ref=e1333]: 02/12 20:05
+                - generic [ref=e1335]:
+                  - button "Phản hồi / Cảm ơn" [ref=e1336] [cursor=pointer]
+                  - button "Xem phiếu của Hoàng Tuấn Anh (Mẫu)" [ref=e1340] [cursor=pointer]
+              - article [ref=e1344]:
+                - generic [ref=e1345]:
+                  - generic [ref=e1346]:
+                    - generic [ref=e1347]: Đặng Phương Anh (Mẫu)
+                    - generic [ref=e1348]: HS106 · Phụ huynh em Phương Anh (Mẫu)
+                    - generic [ref=e1349]: Chờ xác nhận
+                    - generic [ref=e1354]: Quá hạn > 72h
+                  - generic [ref=e1359]:
+                    - button "Tạo 28/11 · Đã nhắc 1 lần" [ref=e1360] [cursor=pointer]
+                    - generic [aria-hidden] [ref=e1364]:
+                      - generic [ref=e1366]:
+                        - generic [ref=e1367]: Đã tạo phiếu
+                        - generic [ref=e1370]: 28/11 08:30
+                      - generic [ref=e1371]:
+                        - generic [ref=e1372]:
+                          - generic [ref=e1373]: Nhắc lần 1 (mô phỏng)
+                          - generic [ref=e1376]: 30/11 18:00
+                        - paragraph [ref=e1377]: Kính chào Phụ huynh em Phương Anh (Mẫu), phiếu kết quả Kiểm tra Giữa kỳ I – Môn Toán của em Đặng Phương Anh (Mẫu) đã được tạo trên hệ thống. Khi thu xếp được thời gian, mời phụ huynh xem nhận xét chi tiết và bấm xác nhận giúp cô/thầy nắm thông tin đồng hành cùng em. Trân trọng cảm ơn.
+                - generic [ref=e1379]:
+                  - button "Mở phiếu PH" [ref=e1380] [cursor=pointer]
+                  - button "Nhắc lần 2" [ref=e1386] [cursor=pointer]
+                  - button "Chia đôi 2 vai với Đặng Phương Anh (Mẫu)" [ref=e1393] [cursor=pointer]
+                  - link "Mở tab PH song song cho Đặng Phương Anh (Mẫu)" [ref=e1396] [cursor=pointer]:
+                    - /url: "?class=5A2&batch=batch-5a2-gk1-toan&tab=class&view=parent&student=5a2-06"
+              - article [ref=e1401]:
+                - generic [ref=e1402]:
+                  - generic [ref=e1403]:
+                    - generic [ref=e1404]: Ngô Minh Châu (Mẫu)
+                    - generic [ref=e1405]: HS107 · Phụ huynh em Minh Châu (Mẫu)
+                    - generic [ref=e1406]: Chờ xác nhận
+                    - generic [ref=e1411]: Quá hạn > 7 ngày
+                  - generic [ref=e1415]:
+                    - button "Tạo 24/11 · Đã nhắc 1 lần" [ref=e1416] [cursor=pointer]
+                    - generic [aria-hidden] [ref=e1420]:
+                      - generic [ref=e1422]:
+                        - generic [ref=e1423]: Đã tạo phiếu
+                        - generic [ref=e1426]: 24/11 08:30
+                      - generic [ref=e1427]:
+                        - generic [ref=e1428]:
+                          - generic [ref=e1429]: Nhắc lần 1 (mô phỏng)
+                          - generic [ref=e1432]: 27/11 19:30
+                        - paragraph [ref=e1433]: Cô/thầy mến chào Phụ huynh em Minh Châu (Mẫu), phiếu nhận xét Kiểm tra Giữa kỳ I – Môn Toán của em Ngô Minh Châu (Mẫu) hiện đã sẵn sàng. Gia đình mình dành ít phút xem nội dung trao đổi và bấm xác nhận để cô/thầy yên tâm phối hợp hỗ trợ em nhé.
+                - generic [ref=e1435]:
+                  - button "Mở phiếu PH" [ref=e1436] [cursor=pointer]
+                  - button "Nhắc lần 2" [ref=e1442] [cursor=pointer]
+                  - button "Chia đôi 2 vai với Ngô Minh Châu (Mẫu)" [ref=e1449] [cursor=pointer]
+                  - link "Mở tab PH song song cho Ngô Minh Châu (Mẫu)" [ref=e1452] [cursor=pointer]:
+                    - /url: "?class=5A2&batch=batch-5a2-gk1-toan&tab=class&view=parent&student=5a2-07"
+              - article [ref=e1457]:
+                - generic [ref=e1458]:
+                  - generic [ref=e1459]:
+                    - generic [ref=e1460]: Dương Quang Dũng (Mẫu)
+                    - generic [ref=e1461]: HS108 · Phụ huynh em Quang Dũng (Mẫu)
+                    - generic [ref=e1462]: Chờ xác nhận
+                  - generic [ref=e1467]:
+                    - button "Tạo 02/12 · Chưa nhắc" [ref=e1468] [cursor=pointer]
+                    - generic [ref=e1474]:
+                      - generic [ref=e1475]: Đã tạo phiếu
+                      - generic [ref=e1478]: 02/12 08:50
+                - generic [ref=e1480]:
+                  - button "Mở phiếu PH" [ref=e1481] [cursor=pointer]
+                  - button "Soạn nhắc" [ref=e1487] [cursor=pointer]
+                  - button "Chia đôi 2 vai với Dương Quang Dũng (Mẫu)" [ref=e1494] [cursor=pointer]
+                  - link "Mở tab PH song song cho Dương Quang Dũng (Mẫu)" [ref=e1497] [cursor=pointer]:
+                    - /url: "?class=5A2&batch=batch-5a2-gk1-toan&tab=class&view=parent&student=5a2-08"
+              - article [ref=e1502]:
+                - generic [ref=e1503]:
+                  - generic [ref=e1504]:
+                    - generic [ref=e1505]: Lý Thùy Dương (Mẫu)
+                    - generic [ref=e1506]: HS109 · Phụ huynh em Thùy Dương (Mẫu)
+                    - generic [ref=e1507]: Chờ xác nhận
+                  - generic [ref=e1512]:
+                    - button "Tạo 02/12 · Chưa nhắc" [ref=e1513] [cursor=pointer]
+                    - generic [ref=e1519]:
+                      - generic [ref=e1520]: Đã tạo phiếu
+                      - generic [ref=e1523]: 02/12 08:55
+                - generic [ref=e1525]:
+                  - button "Mở phiếu PH" [ref=e1526] [cursor=pointer]
+                  - button "Soạn nhắc" [ref=e1532] [cursor=pointer]
+                  - button "Chia đôi 2 vai với Lý Thùy Dương (Mẫu)" [ref=e1539] [cursor=pointer]
+                  - link "Mở tab PH song song cho Lý Thùy Dương (Mẫu)" [ref=e1542] [cursor=pointer]:
+                    - /url: "?class=5A2&batch=batch-5a2-gk1-toan&tab=class&view=parent&student=5a2-09"
+              - article [ref=e1547]:
+                - generic [ref=e1548]:
+                  - generic [ref=e1549]:
+                    - generic [ref=e1550]: Trương Hải Đăng (Mẫu)
+                    - generic [ref=e1551]: HS110 · Phụ huynh em Hải Đăng (Mẫu)
+                    - generic [ref=e1552]: Chờ xác nhận
+                  - generic [ref=e1557]:
+                    - button "Tạo 01/12 · Chưa nhắc" [ref=e1558] [cursor=pointer]
+                    - generic [ref=e1564]:
+                      - generic [ref=e1565]: Đã tạo phiếu
+                      - generic [ref=e1568]: 01/12 09:00
+                - generic [ref=e1570]:
+                  - button "Mở phiếu PH" [ref=e1571] [cursor=pointer]
+                  - button "Soạn nhắc" [ref=e1577] [cursor=pointer]
+                  - button "Chia đôi 2 vai với Trương Hải Đăng (Mẫu)" [ref=e1584] [cursor=pointer]
+                  - link "Mở tab PH song song cho Trương Hải Đăng (Mẫu)" [ref=e1587] [cursor=pointer]:
+                    - /url: "?class=5A2&batch=batch-5a2-gk1-toan&tab=class&view=parent&student=5a2-10"
+              - article [ref=e1592]:
+                - generic [ref=e1593]:
+                  - generic [ref=e1594]:
+                    - generic [ref=e1595]: Võ Hương Giang (Mẫu)
+                    - generic [ref=e1596]: HS111 · Phụ huynh em Hương Giang (Mẫu)
+                    - generic [ref=e1597]: Chưa tạo phiếu
+                  - paragraph [ref=e1602]: Chưa tạo phiếu (từ Kết quả / Nhận xét)
+                - button "+ Tạo phiếu mẫu" [ref=e1604] [cursor=pointer]
+              - article [ref=e1609]:
+                - generic [ref=e1610]:
+                  - generic [ref=e1611]:
+                    - generic [ref=e1612]: Phan Gia Hân (Mẫu)
+                    - generic [ref=e1613]: HS112 · Phụ huynh em Gia Hân (Mẫu)
+                    - generic [ref=e1614]: Chưa tạo phiếu
+                  - paragraph [ref=e1619]: Chưa tạo phiếu (từ Kết quả / Nhận xét)
+                - button "+ Tạo phiếu mẫu" [ref=e1621] [cursor=pointer]
+              - article [ref=e1626]:
+                - generic [ref=e1627]:
+                  - generic [ref=e1628]:
+                    - generic [ref=e1629]: Đinh Trung Hiếu (Mẫu)
+                    - generic [ref=e1630]: HS113 · Phụ huynh em Trung Hiếu (Mẫu)
+                    - generic [ref=e1631]: Chờ xác nhận
+                    - generic [ref=e1636]: Quá hạn > 72h
+                  - generic [ref=e1641]:
+                    - button "Tạo 28/11 · Đã nhắc 1 lần" [ref=e1642] [cursor=pointer]
+                    - generic [aria-hidden] [ref=e1646]:
+                      - generic [ref=e1648]:
+                        - generic [ref=e1649]: Đã tạo phiếu
+                        - generic [ref=e1652]: 28/11 08:30
+                      - generic [ref=e1653]:
+                        - generic [ref=e1654]:
+                          - generic [ref=e1655]: Nhắc lần 1 (mô phỏng)
+                          - generic [ref=e1658]: 30/11 18:15
+                        - paragraph [ref=e1659]: Kính chào Phụ huynh em Trung Hiếu (Mẫu), phiếu kết quả Kiểm tra Giữa kỳ I – Môn Toán của em Đinh Trung Hiếu (Mẫu) đã được tạo trên hệ thống. Khi thu xếp được thời gian, mời phụ huynh xem nhận xét chi tiết và bấm xác nhận giúp cô/thầy nắm thông tin đồng hành cùng em. Trân trọng cảm ơn.
+                - generic [ref=e1661]:
+                  - button "Mở phiếu PH" [ref=e1662] [cursor=pointer]
+                  - button "Nhắc lần 2" [ref=e1668] [cursor=pointer]
+                  - button "Chia đôi 2 vai với Đinh Trung Hiếu (Mẫu)" [ref=e1675] [cursor=pointer]
+                  - link "Mở tab PH song song cho Đinh Trung Hiếu (Mẫu)" [ref=e1678] [cursor=pointer]:
+                    - /url: "?class=5A2&batch=batch-5a2-gk1-toan&tab=class&view=parent&student=5a2-13"
+              - article [ref=e1683]:
+                - generic [ref=e1684]:
+                  - generic [ref=e1685]:
+                    - generic [ref=e1686]: Nguyễn Minh Hiếu (Mẫu)
+                    - generic [ref=e1687]: HS114 · Phụ huynh em Minh Hiếu (Mẫu)
+                    - generic [ref=e1688]: Chờ xác nhận
+                    - generic [ref=e1693]: Quá hạn > 7 ngày
+                  - generic [ref=e1697]:
+                    - button "Tạo 28/11 · Đã nhắc 1 lần" [ref=e1698] [cursor=pointer]
+                    - generic [aria-hidden] [ref=e1702]:
+                      - generic [ref=e1704]:
+                        - generic [ref=e1705]: Đã tạo phiếu
+                        - generic [ref=e1708]: 28/11 08:30
+                      - generic [ref=e1709]:
+                        - generic [ref=e1710]:
+                          - generic [ref=e1711]: Nhắc lần 1 (mô phỏng)
+                          - generic [ref=e1714]: 30/11 18:15
+                        - paragraph [ref=e1715]: Kính chào Phụ huynh em Minh Hiếu (Mẫu), phiếu kết quả Kiểm tra Giữa kỳ I – Môn Toán của em Nguyễn Minh Hiếu (Mẫu) đã được tạo trên hệ thống. Khi thu xếp được thời gian, mời phụ huynh xem nhận xét chi tiết và bấm xác nhận giúp cô/thầy nắm thông tin đồng hành cùng em. Trân trọng cảm ơn.
+                - generic [ref=e1717]:
+                  - button "Mở phiếu PH" [ref=e1718] [cursor=pointer]
+                  - button "Nhắc lần 2" [ref=e1724] [cursor=pointer]
+                  - button "Chia đôi 2 vai với Nguyễn Minh Hiếu (Mẫu)" [ref=e1731] [cursor=pointer]
+                  - link "Mở tab PH song song cho Nguyễn Minh Hiếu (Mẫu)" [ref=e1734] [cursor=pointer]:
+                    - /url: "?class=5A2&batch=batch-5a2-gk1-toan&tab=class&view=parent&student=5a2-14"
+              - article [ref=e1739]:
+                - generic [ref=e1740]:
+                  - generic [ref=e1741]:
+                    - generic [ref=e1742]: Trần Ngọc Hoa (Mẫu)
+                    - generic [ref=e1743]: HS115 · Phụ huynh em Ngọc Hoa (Mẫu)
+                    - generic [ref=e1744]: Chờ xác nhận
+                    - generic [ref=e1749]: Quá hạn > 72h
+                  - generic [ref=e1754]:
+                    - button "Tạo 28/11 · Đã nhắc 1 lần" [ref=e1755] [cursor=pointer]
+                    - generic [aria-hidden] [ref=e1759]:
+                      - generic [ref=e1761]:
+                        - generic [ref=e1762]: Đã tạo phiếu
+                        - generic [ref=e1765]: 28/11 08:30
+                      - generic [ref=e1766]:
+                        - generic [ref=e1767]:
+                          - generic [ref=e1768]: Nhắc lần 1 (mô phỏng)
+                          - generic [ref=e1771]: 30/11 18:15
+                        - paragraph [ref=e1772]: Kính chào Phụ huynh em Ngọc Hoa (Mẫu), phiếu kết quả Kiểm tra Giữa kỳ I – Môn Toán của em Trần Ngọc Hoa (Mẫu) đã được tạo trên hệ thống. Khi thu xếp được thời gian, mời phụ huynh xem nhận xét chi tiết và bấm xác nhận giúp cô/thầy nắm thông tin đồng hành cùng em. Trân trọng cảm ơn.
+                - generic [ref=e1774]:
+                  - button "Mở phiếu PH" [ref=e1775] [cursor=pointer]
+                  - button "Nhắc lần 2" [ref=e1781] [cursor=pointer]
+                  - button "Chia đôi 2 vai với Trần Ngọc Hoa (Mẫu)" [ref=e1788] [cursor=pointer]
+                  - link "Mở tab PH song song cho Trần Ngọc Hoa (Mẫu)" [ref=e1791] [cursor=pointer]:
+                    - /url: "?class=5A2&batch=batch-5a2-gk1-toan&tab=class&view=parent&student=5a2-15"
+              - article [ref=e1796]:
+                - generic [ref=e1797]:
+                  - generic [ref=e1798]:
+                    - generic [ref=e1799]: Lê Việt Hoàng (Mẫu)
+                    - generic [ref=e1800]: HS116 · Phụ huynh em Việt Hoàng (Mẫu)
+                    - generic [ref=e1801]: Chờ xác nhận
+                    - generic [ref=e1806]: Quá hạn > 7 ngày
+                  - generic [ref=e1810]:
+                    - button "Tạo 28/11 · Đã nhắc 1 lần" [ref=e1811] [cursor=pointer]
+                    - generic [aria-hidden] [ref=e1815]:
+                      - generic [ref=e1817]:
+                        - generic [ref=e1818]: Đã tạo phiếu
+                        - generic [ref=e1821]: 28/11 08:30
+                      - generic [ref=e1822]:
+                        - generic [ref=e1823]:
+                          - generic [ref=e1824]: Nhắc lần 1 (mô phỏng)
+                          - generic [ref=e1827]: 30/11 18:15
+                        - paragraph [ref=e1828]: Kính chào Phụ huynh em Việt Hoàng (Mẫu), phiếu kết quả Kiểm tra Giữa kỳ I – Môn Toán của em Lê Việt Hoàng (Mẫu) đã được tạo trên hệ thống. Khi thu xếp được thời gian, mời phụ huynh xem nhận xét chi tiết và bấm xác nhận giúp cô/thầy nắm thông tin đồng hành cùng em. Trân trọng cảm ơn.
+                - generic [ref=e1830]:
+                  - button "Mở phiếu PH" [ref=e1831] [cursor=pointer]
+                  - button "Nhắc lần 2" [ref=e1837] [cursor=pointer]
+                  - button "Chia đôi 2 vai với Lê Việt Hoàng (Mẫu)" [ref=e1844] [cursor=pointer]
+                  - link "Mở tab PH song song cho Lê Việt Hoàng (Mẫu)" [ref=e1847] [cursor=pointer]:
+                    - /url: "?class=5A2&batch=batch-5a2-gk1-toan&tab=class&view=parent&student=5a2-16"
+              - article [ref=e1852]:
+                - generic [ref=e1853]:
+                  - generic [ref=e1854]:
+                    - generic [ref=e1855]: Phạm Gia Huy (Mẫu)
+                    - generic [ref=e1856]: HS117 · Phụ huynh em Gia Huy (Mẫu)
+                    - generic [ref=e1857]: Chờ xác nhận
+                    - generic [ref=e1862]: Quá hạn > 72h
+                  - generic [ref=e1867]:
+                    - button "Tạo 28/11 · Đã nhắc 1 lần" [ref=e1868] [cursor=pointer]
+                    - generic [aria-hidden] [ref=e1872]:
+                      - generic [ref=e1874]:
+                        - generic [ref=e1875]: Đã tạo phiếu
+                        - generic [ref=e1878]: 28/11 08:30
+                      - generic [ref=e1879]:
+                        - generic [ref=e1880]:
+                          - generic [ref=e1881]: Nhắc lần 1 (mô phỏng)
+                          - generic [ref=e1884]: 30/11 18:15
+                        - paragraph [ref=e1885]: Kính chào Phụ huynh em Gia Huy (Mẫu), phiếu kết quả Kiểm tra Giữa kỳ I – Môn Toán của em Phạm Gia Huy (Mẫu) đã được tạo trên hệ thống. Khi thu xếp được thời gian, mời phụ huynh xem nhận xét chi tiết và bấm xác nhận giúp cô/thầy nắm thông tin đồng hành cùng em. Trân trọng cảm ơn.
+                - generic [ref=e1887]:
+                  - button "Mở phiếu PH" [ref=e1888] [cursor=pointer]
+                  - button "Nhắc lần 2" [ref=e1894] [cursor=pointer]
+                  - button "Chia đôi 2 vai với Phạm Gia Huy (Mẫu)" [ref=e1901] [cursor=pointer]
+                  - link "Mở tab PH song song cho Phạm Gia Huy (Mẫu)" [ref=e1904] [cursor=pointer]:
+                    - /url: "?class=5A2&batch=batch-5a2-gk1-toan&tab=class&view=parent&student=5a2-17"
+              - article [ref=e1909]:
+                - generic [ref=e1910]:
+                  - generic [ref=e1911]:
+                    - generic [ref=e1912]: Vũ Quỳnh Hương (Mẫu)
+                    - generic [ref=e1913]: HS118 · Phụ huynh em Quỳnh Hương (Mẫu)
+                    - generic [ref=e1914]: Chờ xác nhận
+                  - generic [ref=e1919]:
+                    - button "Tạo 02/12 · Chưa nhắc" [ref=e1920] [cursor=pointer]
+                    - generic [ref=e1926]:
+                      - generic [ref=e1927]: Đã tạo phiếu
+                      - generic [ref=e1930]: 02/12 08:35
+                - generic [ref=e1932]:
+                  - button "Mở phiếu PH" [ref=e1933] [cursor=pointer]
+                  - button "Soạn nhắc" [ref=e1939] [cursor=pointer]
+                  - button "Chia đôi 2 vai với Vũ Quỳnh Hương (Mẫu)" [ref=e1946] [cursor=pointer]
+                  - link "Mở tab PH song song cho Vũ Quỳnh Hương (Mẫu)" [ref=e1949] [cursor=pointer]:
+                    - /url: "?class=5A2&batch=batch-5a2-gk1-toan&tab=class&view=parent&student=5a2-18"
+              - article [ref=e1954]:
+                - generic [ref=e1955]:
+                  - generic [ref=e1956]:
+                    - generic [ref=e1957]: Đỗ Mạnh Hùng (Mẫu)
+                    - generic [ref=e1958]: HS119 · Phụ huynh em Mạnh Hùng (Mẫu)
+                    - generic [ref=e1959]: Chờ xác nhận
+                  - generic [ref=e1964]:
+                    - button "Tạo 02/12 · Chưa nhắc" [ref=e1965] [cursor=pointer]
+                    - generic [ref=e1971]:
+                      - generic [ref=e1972]: Đã tạo phiếu
+                      - generic [ref=e1975]: 02/12 08:36
+                - generic [ref=e1977]:
+                  - button "Mở phiếu PH" [ref=e1978] [cursor=pointer]
+                  - button "Soạn nhắc" [ref=e1984] [cursor=pointer]
+                  - button "Chia đôi 2 vai với Đỗ Mạnh Hùng (Mẫu)" [ref=e1991] [cursor=pointer]
+                  - link "Mở tab PH song song cho Đỗ Mạnh Hùng (Mẫu)" [ref=e1994] [cursor=pointer]:
+                    - /url: "?class=5A2&batch=batch-5a2-gk1-toan&tab=class&view=parent&student=5a2-19"
+              - article [ref=e1999]:
+                - generic [ref=e2000]:
+                  - generic [ref=e2001]:
+                    - generic [ref=e2002]: Bùi Bảo Khánh (Mẫu)
+                    - generic [ref=e2003]: HS120 · Phụ huynh em Bảo Khánh (Mẫu)
+                    - generic [ref=e2004]: Chờ xác nhận
+                  - generic [ref=e2009]:
+                    - button "Tạo 02/12 · Chưa nhắc" [ref=e2010] [cursor=pointer]
+                    - generic [ref=e2016]:
+                      - generic [ref=e2017]: Đã tạo phiếu
+                      - generic [ref=e2020]: 02/12 08:37
+                - generic [ref=e2022]:
+                  - button "Mở phiếu PH" [ref=e2023] [cursor=pointer]
+                  - button "Soạn nhắc" [ref=e2029] [cursor=pointer]
+                  - button "Chia đôi 2 vai với Bùi Bảo Khánh (Mẫu)" [ref=e2036] [cursor=pointer]
+                  - link "Mở tab PH song song cho Bùi Bảo Khánh (Mẫu)" [ref=e2039] [cursor=pointer]:
+                    - /url: "?class=5A2&batch=batch-5a2-gk1-toan&tab=class&view=parent&student=5a2-20"
+            - generic [ref=e2044]:
+              - generic [ref=e2045]: Hiển thị 1–20 / 36 học sinh
+              - generic [ref=e2046]:
+                - button "Trước" [disabled] [ref=e2047]
+                - generic [ref=e2051]: Trang 1/2
+                - button "Sau" [ref=e2052] [cursor=pointer]
+            - generic "Ước tính Zalo ZNS và thời gian tiết kiệm" [ref=e2056]:
+              - generic [ref=e2057]:
+                - generic [ref=e2058]: "Zalo ZNS (250đ/tin giả định):"
+                - generic [ref=e2062]:
+                  - text: Toàn bộ 16 phiếu chờ =
+                  - strong [ref=e2063]: 4.000đ
+                - generic [aria-hidden] [ref=e2064]: ·
+                - generic [ref=e2065]:
+                  - text: Chỉ nhắc quá hạn >72h (7 phiếu) =
+                  - strong [ref=e2066]: 1.750đ
+                  - strong [ref=e2067]: (tiết kiệm 56%)
+              - generic [ref=e2072]:
+                - text: "Tiết kiệm rà soát:"
+                - strong [ref=e2073]: ~111 phút/đợt

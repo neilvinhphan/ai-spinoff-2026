@@ -11,8 +11,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import type { ClassRoom, GradingBatch, KpiStats } from '../types/tracker';
-import type { WorkspaceTab } from './ClassComparisonBar';
+import type { ClassRoom, GradingBatch, KpiStats, WorkspaceTab } from '../types/tracker';
 
 export interface FocusedSidebarProps {
   isFocusedMode: boolean;

@@ -4,19 +4,17 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  Info,
   MessageSquareQuote,
-  Sparkles,
   X,
 } from 'lucide-react';
-import type { WorkspaceTab } from './components/ClassComparisonBar';
+import { Branch3BCommentsView } from './components/Branch3BCommentsView';
 import { ClassOverviewTable } from './components/ClassOverviewTable';
-import { FilterBar, OperationalImpactStrip } from './components/FilterBar';
+import { FilterBar } from './components/FilterBar';
 import { FocusedSidebar } from './components/FocusedSidebar';
 import { HeaderBar } from './components/HeaderBar';
-import { KpiSummaryCards } from './components/KpiSummaryCards';
 import { ParentSlipView } from './components/ParentSlipView';
 import { ReminderDrawer } from './components/ReminderDrawer';
+import { Step3ResultsView } from './components/Step3ResultsView';
 import { StudentTable } from './components/StudentTable';
 import { MOCK_BATCHES, MOCK_CLASSES } from './data/mockData';
 import {
@@ -24,7 +22,12 @@ import {
   getBatchById,
   useTrackerStore,
 } from './hooks/useTrackerStore';
-import type { FilterStatus, KpiStats, StudentSlip } from './types/tracker';
+import type {
+  FilterStatus,
+  KpiStats,
+  StudentSlip,
+  WorkspaceTab,
+} from './types/tracker';
 
 type ActiveView = { mode: 'teacher' } | { mode: 'parent'; studentId: string };
 type BatchSubView = 'step3' | 'branch3b' | 'step4';
@@ -225,6 +228,14 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleOpenSplitForStudent = (studentId: string) => {
+    setReminderDrawerSlipId(null);
+    setActiveView({ mode: 'teacher' });
+    setWorkspaceTab('class');
+    setBatchSubView('step4');
+    setSplitSlipId((prev) => (prev === studentId ? null : studentId));
+  };
+
   const handleToggleSplitView = () => {
     if (isSplitActive) {
       setSplitSlipId(null);
@@ -254,6 +265,9 @@ export default function App() {
 
   const handleConfirmSlip = (studentId: string, parentMessage: string) => {
     confirmSlip(studentId, parentMessage);
+    if (isSplitActive) {
+      setHighlightedStudentId(studentId);
+    }
     setToastMessage('Đã ghi nhận xác nhận từ phiếu phụ huynh');
   };
 
@@ -382,7 +396,7 @@ export default function App() {
           onSelectBatch={handleSelectBatchFromSidebar}
         />
 
-        <main className="min-w-0 flex-1 px-3 py-4 sm:px-6 lg:px-7">
+        <main className="min-w-0 flex-1 px-3 py-2.5 sm:px-6 lg:px-7">
           {isParentView && activeParentSlip ? (
             <ParentSlipView
               key={activeParentSlip.id}
@@ -417,11 +431,11 @@ export default function App() {
               />
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-2">
               {/* Đầu bài cố định của Đợt chấm */}
               <section
                 aria-label="Thông tin đợt chấm và tiến trình 4 bước"
-                className="rounded-2xl bg-white px-4 py-3 ring-1 ring-stone-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
+                className="rounded-2xl border border-[#E6E2D6]/75 bg-white px-4 py-2 shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
@@ -447,7 +461,7 @@ export default function App() {
                         aria-label="Chọn đợt chấm"
                         value={activeBatch.id}
                         onChange={(e) => handleSelectBatchFromSidebar(e.target.value)}
-                        className="min-h-[30px] max-w-[230px] appearance-none truncate rounded-lg bg-[#FAF9F6] py-1 pl-2.5 pr-7 text-xs font-medium text-[#1E293B] ring-1 ring-stone-200/80 transition-colors hover:ring-stone-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
+                        className="min-h-[28px] max-w-[230px] appearance-none truncate rounded-lg bg-[#FAF9F6] py-0.5 pl-2.5 pr-7 text-xs font-medium text-[#1E293B] ring-1 ring-stone-200/80 transition-colors hover:ring-stone-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
                       >
                         {classBatches.map((batch) => (
                           <option key={batch.id} value={batch.id}>
@@ -469,7 +483,7 @@ export default function App() {
                       setSplitSlipId(null);
                       setBatchSubView('branch3b');
                     }}
-                    className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-xl px-3 py-1 text-xs font-semibold transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B45309]/35 cursor-pointer ${
+                    className={`inline-flex min-h-[28px] items-center gap-1.5 rounded-xl px-2.5 py-0.5 text-xs font-semibold transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B45309]/35 cursor-pointer ${
                       batchSubView === 'branch3b'
                         ? 'bg-[#D97706] text-white shadow-xs'
                         : 'bg-[#FFFBEB] text-[#B45309] ring-1 ring-[#FDE68A] hover:bg-amber-100/70'
@@ -480,8 +494,8 @@ export default function App() {
                   </button>
                 </div>
 
-                <div className="mt-2.5 flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
-                  <h1 className="text-lg font-bold tracking-tight text-[#1E293B] sm:text-xl text-pretty">
+                <div className="mt-1.5 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+                  <h1 className="text-base font-bold tracking-tight text-[#1E293B] sm:text-lg text-pretty">
                     {activeBatch.title}
                   </h1>
 
@@ -489,13 +503,13 @@ export default function App() {
                   <nav
                     aria-label="Tiến trình quy trình Trợ lý chấm bài"
                     data-testid="workflow-context-bar"
-                    className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-stone-100/90 p-1"
+                    className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-stone-100/90 p-0.5"
                   >
-                    <span className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-[#047857]">
+                    <span className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-medium text-[#047857]">
                       <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>Đề bài</span>
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-[#047857]">
+                    <span className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-medium text-[#047857]">
                       <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>Chấm bài</span>
                     </span>
@@ -508,7 +522,7 @@ export default function App() {
                         setSplitSlipId(null);
                         setBatchSubView('step3');
                       }}
-                      className={`inline-flex min-h-[30px] items-center rounded-lg px-2.5 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer ${
+                      className={`inline-flex min-h-[28px] items-center rounded-lg px-2.5 py-0.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer ${
                         batchSubView === 'step3'
                           ? 'bg-white font-semibold text-[#1F6E65] shadow-xs'
                           : 'font-medium text-slate-600 hover:text-[#1E293B]'
@@ -522,7 +536,7 @@ export default function App() {
                       data-testid="step-pill-step4"
                       aria-current={batchSubView === 'step4' ? 'step' : undefined}
                       onClick={() => setBatchSubView('step4')}
-                      className={`inline-flex min-h-[30px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer ${
+                      className={`inline-flex min-h-[28px] items-center gap-1.5 rounded-lg px-2.5 py-0.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer ${
                         batchSubView === 'step4'
                           ? 'bg-[#1F6E65] font-semibold text-white shadow-xs'
                           : 'font-medium text-slate-600 hover:text-[#1E293B]'
@@ -542,128 +556,55 @@ export default function App() {
 
               {/* Nội dung theo bước */}
               {batchSubView === 'step3' ? (
-                <section
-                  key={`step3-${activeBatch.id}`}
-                  className="animate-fade-in rounded-2xl bg-white p-5 ring-1 ring-stone-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
-                >
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="space-y-1.5">
-                      <span className="inline-flex items-center rounded-full bg-[#E6F4F1] px-2.5 py-0.5 text-[11px] font-semibold text-[#1F6E65]">
-                        Bước 3 · Bảng kết quả chấm bài (v1.15.12)
-                      </span>
-                      <h2 className="text-base font-bold text-[#1E293B]">
-                        {activeClass.name} · {activeBatch.title}
-                      </h2>
-                      <p className="text-xs leading-relaxed text-slate-600 tabular-nums">
-                        Tổng sĩ số giả lập: <strong>{kpi.total}</strong> học sinh · Đã tạo{' '}
-                        <strong>{kpi.createdTotal}</strong> phiếu kết quả ({kpi.confirmed} đã xác
-                        nhận, {kpi.createdPending} chờ xác nhận). Bảng điểm chi tiết Bước 3 sẽ được
-                        hoàn thiện ở Đợt UI-2.
-                      </p>
-                    </div>
-
-                    <div className="flex shrink-0 flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setBatchSubView('branch3b')}
-                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#FFFBEB] px-3.5 py-1.5 text-xs font-semibold text-[#B45309] ring-1 ring-[#FDE68A] transition-colors hover:bg-amber-100/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B45309]/35 cursor-pointer"
-                      >
-                        <MessageSquareQuote className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Nhận xét (Nhánh 3B)</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setBatchSubView('step4')}
-                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#1F6E65] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#185850] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
-                      >
-                        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Sang Bước 4 · Phản hồi PH</span>
-                      </button>
-                    </div>
-                  </div>
-                </section>
+                <Step3ResultsView
+                  classRoom={activeClass}
+                  batch={activeBatch}
+                  slips={activeBatchSlips}
+                  kpi={kpi}
+                  onCreateMockSlip={handleCreateMockSlip}
+                  onGoToStep4={() => setBatchSubView('step4')}
+                  onGoToBranch3B={() => setBatchSubView('branch3b')}
+                  onNotify={(msg) => setToastMessage(msg)}
+                />
               ) : batchSubView === 'branch3b' ? (
-                <section
-                  key={`branch3b-${activeBatch.id}`}
-                  className="animate-fade-in rounded-2xl bg-white p-5 ring-1 ring-amber-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
-                >
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="space-y-1.5">
-                      <span className="inline-flex items-center rounded-full bg-[#FFFBEB] px-2.5 py-0.5 text-[11px] font-semibold text-[#B45309] ring-1 ring-[#FDE68A]">
-                        Nhánh 3B · Nhận xét bài làm (v1.15.12)
-                      </span>
-                      <h2 className="text-base font-bold text-[#1E293B]">
-                        Nhận xét &amp; góp ý cho {activeClass.name}
-                      </h2>
-                      <p className="text-xs leading-relaxed text-slate-600">
-                        Không gian chỉnh sửa nhận xét chi tiết từng học sinh của nhánh 3B sẽ được
-                        dựng đầy đủ ở Đợt UI-2. Thầy/cô có thể chuyển sang Bước 4 để theo dõi xác
-                        nhận từ phụ huynh.
-                      </p>
-                    </div>
-
-                    <div className="flex shrink-0 flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setBatchSubView('step3')}
-                        className="inline-flex min-h-[38px] items-center rounded-xl bg-stone-100 px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-stone-200/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
-                      >
-                        Quay lại Kết quả (Bước 3)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setBatchSubView('step4')}
-                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#1F6E65] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#185850] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
-                      >
-                        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Sang Bước 4 · Phản hồi PH</span>
-                      </button>
-                    </div>
-                  </div>
-                </section>
+                <Branch3BCommentsView
+                  classRoom={activeClass}
+                  batch={activeBatch}
+                  slips={activeBatchSlips}
+                  onCreateMockSlip={handleCreateMockSlip}
+                  onBackToStep3={() => setBatchSubView('step3')}
+                  onGoToStep4={() => setBatchSubView('step4')}
+                  onNotify={(msg) => setToastMessage(msg)}
+                />
               ) : (
                 <div
                   key={`${activeClassId}:${activeBatchId}`}
                   className={`animate-fade-in ${
                     isSplitActive
-                      ? 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_420px]'
+                      ? 'flex flex-col gap-4 xl:flex-row xl:items-start'
                       : ''
                   }`}
                 >
-                  <div className="min-w-0 space-y-2.5">
-                    {/* Thanh hợp nhất: Tiến độ xác nhận + Bộ lọc 1 chạm + Tìm kiếm */}
-                    <div className="space-y-1.5 rounded-2xl bg-white px-3.5 py-2.5 ring-1 ring-stone-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
-                      <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-3">
-                        <KpiSummaryCards kpi={kpi} />
-                        <div
-                          className="hidden h-5 w-px shrink-0 bg-stone-200 lg:block"
-                          aria-hidden="true"
-                        />
-                        <FilterBar
-                          kpi={kpi}
-                          operationalImpact={operationalImpact}
-                          filterStatus={filterStatus}
-                          onSelectFilter={setFilterStatus}
-                          searchQuery={searchQuery}
-                          onSearchChange={setSearchQuery}
-                        />
-                      </div>
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <FilterBar
+                      kpi={kpi}
+                      operationalImpact={operationalImpact}
+                      filterStatus={filterStatus}
+                      onSelectFilter={setFilterStatus}
+                      searchQuery={searchQuery}
+                      onSearchChange={setSearchQuery}
+                    />
 
-                      <p className="flex items-center gap-1.5 border-t border-stone-100 pt-1.5 text-[11px] text-slate-500">
-                        <Info className="h-3.5 w-3.5 shrink-0 text-[#1F6E65]" aria-hidden="true" />
-                        <span>
-                          Lưu ý: Đã tạo phiếu không đồng nghĩa với đã gửi hay đã đọc. Học sinh chưa
-                          tạo phiếu không tính vào mẫu số tỷ lệ.
-                        </span>
-                      </p>
-                    </div>
-
-                    {/* Bảng danh sách học sinh */}
                     <StudentTable
                       slips={filteredSlips}
+                      kpi={kpi}
+                      operationalImpact={operationalImpact}
                       resetPageKey={`${activeClassId}:${activeBatchId}:${filterStatus}:${searchQuery}`}
                       highlightedStudentId={highlightedStudentId}
+                      isSplitActive={isSplitActive}
+                      activeSplitSlipId={activeSplitSlip?.id ?? null}
                       onOpenParentView={handleOpenParentView}
+                      onOpenSplitForStudent={handleOpenSplitForStudent}
                       onCreateMockSlip={handleCreateMockSlip}
                       onOpenReminderDrawer={(slip) => setReminderDrawerSlipId(slip.id)}
                       onViewMessage={(slip) => setViewingMessageSlip(slip)}
@@ -672,37 +613,22 @@ export default function App() {
                         setSearchQuery('');
                       }}
                     />
-
-                    {/* Thanh ước tính vận hành mỏng dưới bảng */}
-                    <OperationalImpactStrip kpi={kpi} operationalImpact={operationalImpact} />
                   </div>
 
-                  {/* Khung Chia đôi 2 vai: Màn hình Phụ huynh song song */}
+                  {/* Khung Chia đôi 2 vai: Màn hình Phụ huynh sticky bên phải */}
                   {isSplitActive && activeSplitSlip ? (
                     <aside
                       aria-label="Khung mô phỏng phụ huynh song song"
                       data-testid="split-parent-pane"
-                      className="animate-fade-in rounded-2xl border border-stone-200/80 bg-white/70 p-3 xl:sticky xl:top-20"
+                      className="animate-fade-in w-full xl:sticky xl:top-[68px] xl:w-[390px] xl:shrink-0"
                     >
-                      <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-stone-200/70 pb-2">
-                        <span className="text-xs font-semibold text-[#1F6E65]">
-                          Góc nhìn Phụ huynh · {activeSplitSlip.studentName}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setSplitSlipId(null)}
-                          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-slate-500 transition-colors hover:bg-stone-100 hover:text-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
-                        >
-                          <X className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Đóng</span>
-                        </button>
-                      </div>
-
                       <ParentSlipView
                         key={activeSplitSlip.id}
                         classRoom={activeSplitClassRoom}
                         batch={activeSplitBatch}
                         slip={activeSplitSlip}
+                        isSplit
+                        onCloseSplit={() => setSplitSlipId(null)}
                         onConfirm={handleConfirmSlip}
                         onBackToTeacher={(highlightId) => {
                           if (highlightId) {

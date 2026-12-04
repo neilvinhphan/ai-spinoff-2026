@@ -1,0 +1,192 @@
+- generic [ref=e3]:
+  - generic [ref=e5]:
+    - generic [ref=e6]: Bản mô phỏng dữ liệu giả lập · Không gửi tin thật
+    - button "Khôi phục mẫu" [ref=e7] [cursor=pointer]
+  - banner [ref=e8]:
+    - generic [ref=e9]:
+      - generic [ref=e10]: Trợ lý chấm bài
+      - generic [ref=e18]:
+        - button "Chia đôi 2 vai" [pressed] [ref=e19] [cursor=pointer]
+        - generic "Số dư ví mẫu (mô phỏng)" [ref=e23]: 17.928đ
+        - generic [ref=e28]: Giáo viên
+        - button "Reset dữ liệu mẫu" [ref=e35] [cursor=pointer]
+  - generic [ref=e40]:
+    - generic:
+      - generic:
+        - generic:
+          - button:
+            - generic: Quay lại Trợ lý chấm bài
+          - paragraph: Không gian tập trung · Bước 4
+        - generic:
+          - button:
+            - generic: Tổng quan các lớp
+            - generic: 17 chờ
+        - generic:
+          - generic:
+            - paragraph: Danh sách lớp
+            - generic:
+              - generic:
+                - button:
+                  - generic: Lớp 5A1 (Mẫu Checklist)
+                  - generic: 1 chờ
+                - generic:
+                  - button:
+                    - generic:
+                      - paragraph: Kiểm tra Giữa kỳ I – Môn Toán
+                      - paragraph: 02/12/2026
+                    - generic: 1 chờ
+                  - button:
+                    - generic:
+                      - paragraph: Kiểm tra 15 phút – Tuần 10
+                      - paragraph: 25/11/2026
+                    - generic: 100%
+              - generic:
+                - button:
+                  - generic: Lớp 5A2 (Sĩ số thực tế)
+                  - generic: 16 chờ
+                - generic:
+                  - button:
+                    - generic:
+                      - paragraph: Kiểm tra Giữa kỳ I – Môn Toán
+                      - paragraph: 02/12/2026
+                    - generic: 16 chờ
+        - generic:
+          - generic:
+            - generic: Ví & Chi phí · 17.928đ
+            - paragraph: "Ước tính Zalo ZNS: 250đ/tin (giả định)"
+    - main [ref=e97]:
+      - generic [ref=e98]:
+        - region "Thông tin đợt chấm và tiến trình 4 bước" [ref=e99]:
+          - generic [ref=e100]:
+            - generic [ref=e101]:
+              - button "Lớp 5A1 (Mẫu Checklist)" [ref=e102] [cursor=pointer]
+              - generic [aria-hidden] [ref=e106]: ·
+              - generic [ref=e107]: Môn Toán · 02/12/2026
+              - combobox "Chọn đợt chấm" [ref=e109] [cursor=pointer]:
+                - option "Kiểm tra Giữa kỳ I – Môn Toán (02/12/2026)" [selected]
+                - option "Kiểm tra 15 phút – Tuần 10 (25/11/2026)"
+            - button "Nhận xét (Nhánh 3B)" [ref=e110] [cursor=pointer]
+          - generic [ref=e116]:
+            - heading "Kiểm tra Giữa kỳ I – Môn Toán" [level=1] [ref=e117]
+            - navigation "Tiến trình quy trình Trợ lý chấm bài" [ref=e118]:
+              - generic [ref=e119]: Đề bài
+              - generic [ref=e123]: Chấm bài
+              - button "Kết quả (Bước 3)" [ref=e127] [cursor=pointer]
+              - button "Phản hồi PH (Bước 4)" [ref=e128] [cursor=pointer]
+        - generic [ref=e835]:
+          - generic [ref=e836]:
+            - region "Tổng quan xác nhận và bộ lọc" [ref=e837]:
+              - generic [ref=e838]:
+                - generic [ref=e840]:
+                  - generic [ref=e841]: 50%
+                  - generic [ref=e842]: 1/2 phiếu đã tạo
+                - generic [ref=e845]:
+                  - group "Lọc nhanh theo trạng thái" [ref=e846]:
+                    - button "Tất cả (3)" [pressed] [ref=e847] [cursor=pointer]
+                    - button "Chờ xác nhận (1)" [ref=e848] [cursor=pointer]
+                    - button "Đã xác nhận (1)" [ref=e851] [cursor=pointer]
+                    - button "Chưa tạo (1)" [ref=e852] [cursor=pointer]
+                  - searchbox "Tìm theo tên hoặc mã học sinh" [ref=e854]
+              - paragraph [ref=e855]:
+                - generic [ref=e858]: Chỉ tính trên phiếu đã tạo · Đã tạo phiếu không đồng nghĩa với đã gửi hay đã đọc
+            - generic [ref=e859]:
+              - generic [ref=e860]:
+                - article [ref=e861]:
+                  - generic [ref=e862]:
+                    - generic [ref=e863]:
+                      - generic [ref=e864]: Nguyễn Minh An (Mẫu)
+                      - generic [ref=e865]: HS001 · Phụ huynh em Minh An (Mẫu)
+                      - generic [ref=e866]: Chờ xác nhận
+                    - generic [ref=e871]:
+                      - button "Tạo 02/12 · Chưa nhắc" [ref=e872] [cursor=pointer]
+                      - generic [ref=e878]:
+                        - generic [ref=e879]: Đã tạo phiếu
+                        - generic [ref=e882]: 02/12 08:30
+                  - generic [ref=e884]:
+                    - button "Mở phiếu PH" [ref=e885] [cursor=pointer]
+                    - button "Soạn nhắc" [ref=e891] [cursor=pointer]
+                    - button "Chia đôi 2 vai với Nguyễn Minh An (Mẫu)" [pressed] [ref=e898] [cursor=pointer]
+                    - link "Mở tab PH song song cho Nguyễn Minh An (Mẫu)" [ref=e901] [cursor=pointer]:
+                      - /url: "?class=5A1&batch=batch-5a1-gk1-toan&tab=class&view=parent&student=5a1-01"
+                - article [ref=e906]:
+                  - generic [ref=e907]:
+                    - generic [ref=e908]:
+                      - generic [ref=e909]: Trần Gia Bảo (Mẫu)
+                      - generic [ref=e910]: HS002 · Phụ huynh em Gia Bảo (Mẫu)
+                      - generic [ref=e911]: Đã xác nhận
+                    - generic [ref=e916]:
+                      - button "“Gia đình đã xem kết quả, cảm ơn cô đã nhận xét chi tiết!”" [ref=e917] [cursor=pointer]
+                      - generic [ref=e919]:
+                        - button "Tạo 02/12 · Xác nhận 02/12" [ref=e920] [cursor=pointer]
+                        - generic [aria-hidden] [ref=e924]:
+                          - generic [ref=e926]:
+                            - generic [ref=e927]: Đã tạo phiếu
+                            - generic [ref=e930]: 02/12 08:30
+                          - generic [ref=e932]:
+                            - generic [ref=e933]: PH xác nhận
+                            - generic [ref=e936]: 02/12 09:15
+                  - generic [ref=e938]:
+                    - button "Phản hồi / Cảm ơn" [ref=e939] [cursor=pointer]
+                    - button "Xem phiếu của Trần Gia Bảo (Mẫu)" [ref=e943] [cursor=pointer]
+                - article [ref=e947]:
+                  - generic [ref=e948]:
+                    - generic [ref=e949]:
+                      - generic [ref=e950]: Lê Thảo Chi (Mẫu)
+                      - generic [ref=e951]: HS003 · Phụ huynh em Thảo Chi (Mẫu)
+                      - generic [ref=e952]: Chưa tạo phiếu
+                    - paragraph [ref=e957]: Chưa tạo phiếu (từ Kết quả / Nhận xét)
+                  - button "+ Tạo phiếu mẫu" [ref=e959] [cursor=pointer]
+              - generic "Ước tính Zalo ZNS và thời gian tiết kiệm" [ref=e964]:
+                - generic [ref=e965]:
+                  - generic [ref=e966]: "Zalo ZNS (250đ/tin giả định):"
+                  - generic [ref=e970]:
+                    - text: Toàn bộ 1 phiếu chờ =
+                    - strong [ref=e971]: 250đ
+                  - generic [aria-hidden] [ref=e972]: ·
+                  - generic [ref=e973]:
+                    - text: Chỉ nhắc quá hạn >72h (0 phiếu) =
+                    - strong [ref=e974]: 0đ
+                    - strong [ref=e975]: (tiết kiệm 100%)
+                - generic [ref=e980]:
+                  - text: "Tiết kiệm rà soát:"
+                  - strong [ref=e981]: ~9 phút/đợt
+          - complementary "Khung mô phỏng phụ huynh song song" [ref=e982]:
+            - generic [ref=e984]:
+              - generic [ref=e985]:
+                - generic [ref=e986]:
+                  - generic [ref=e987]: Phiếu liên lạc điện tử · Mô phỏng
+                  - generic [ref=e993]:
+                    - generic [ref=e994]: Chờ xác nhận
+                    - button "Đóng chế độ chia đôi 2 vai" [ref=e995] [cursor=pointer]
+                - generic [ref=e999]:
+                  - paragraph [ref=e1000]: Lớp 5A1 (Mẫu Checklist) · Môn Toán · 02/12/2026
+                  - heading "Kiểm tra Giữa kỳ I – Môn Toán" [level=2] [ref=e1001]
+                  - paragraph [ref=e1002]:
+                    - text: "Học sinh:"
+                    - strong [ref=e1003]: Nguyễn Minh An (Mẫu)
+                    - text: (HS001) · Phụ huynh em Minh An (Mẫu)
+              - generic [ref=e1004]:
+                - generic [ref=e1005]:
+                  - generic [ref=e1006]:
+                    - generic [ref=e1007]: Kết quả chấm bài
+                    - generic [ref=e1012]: 8.5/10
+                  - paragraph [ref=e1013]: 8.5/10 – Hoàn thành tốt phần phân số
+                - generic [ref=e1014]:
+                  - paragraph [ref=e1015]: Nhận xét của giáo viên
+                  - paragraph [ref=e1016]: Con nắm chắc phần phân số và trình bày rõ ràng. Cần đọc kỹ hơn yêu cầu ở câu giải toán có lời văn để tránh sót đơn vị.
+                  - paragraph [ref=e1017]: "Phiếu tạo lúc: 02/12 08:30"
+                - generic [ref=e1019]:
+                  - generic [ref=e1020]:
+                    - generic [ref=e1021]: Lời nhắn cho giáo viên (không bắt buộc)
+                    - textbox "Lời nhắn cho giáo viên (không bắt buộc)" [ref=e1025]:
+                      - /placeholder: Nhập lời nhắn cho giáo viên…
+                      - text: Gia đình đã xem kết quả và sẽ nhắc con ôn thêm phần giải toán có lời văn.
+                    - generic [ref=e1026]: 73/300 ký tự
+                  - generic [ref=e1027]:
+                    - paragraph [ref=e1028]:
+                      - generic [ref=e1032]: "Chọn nhanh 3 câu trả lời mẫu:"
+                    - generic [ref=e1033]:
+                      - button "Gia đình đã xem kết quả và sẽ nhắc con ôn thêm phần giải toán có lời văn." [active] [ref=e1034] [cursor=pointer]
+                      - button "Cảm ơn cô đã nhận xét chi tiết, gia đình đã nắm được tình hình học tập của con." [ref=e1035] [cursor=pointer]
+                      - button "Gia đình đã xác nhận phiếu kết quả của con, chúc cô nhiều sức khỏe!" [ref=e1036] [cursor=pointer]
+                  - button "Xác nhận đã xem phiếu" [ref=e1037] [cursor=pointer]

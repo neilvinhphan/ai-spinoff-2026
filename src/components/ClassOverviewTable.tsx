@@ -1,7 +1,20 @@
 import { useMemo, useState } from 'react';
 import { ArrowDownWideNarrow, ArrowRight, Search, X } from 'lucide-react';
 import type { ClassKpiSummary, FilterStatus, KpiStats } from '../types/tracker';
-import { sortClassSummariesByPriority } from './ClassComparisonBar';
+
+function sortClassSummariesByPriority(
+  summaries: readonly ClassKpiSummary[],
+): ClassKpiSummary[] {
+  return [...summaries].sort((a, b) => {
+    if (a.kpi.confirmationRate !== b.kpi.confirmationRate) {
+      return a.kpi.confirmationRate - b.kpi.confirmationRate;
+    }
+    if (a.kpi.createdPending !== b.kpi.createdPending) {
+      return b.kpi.createdPending - a.kpi.createdPending;
+    }
+    return 0;
+  });
+}
 
 interface ClassOverviewTableProps {
   classSummaries: ClassKpiSummary[];

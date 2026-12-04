@@ -10,9 +10,11 @@ import {
   PencilLine,
   RotateCcw,
   Sparkles,
+  X,
 } from 'lucide-react';
 import { QUICK_PARENT_REPLIES } from '../data/mockData';
 import type { ClassRoom, GradingBatch, StudentSlip } from '../types/tracker';
+import { parseNumericScore } from '../utils/scoreUtils';
 
 interface ParentSlipViewProps {
   classRoom: ClassRoom;
@@ -20,6 +22,8 @@ interface ParentSlipViewProps {
   slip: StudentSlip;
   onConfirm: (studentId: string, parentMessage: string) => void;
   onBackToTeacher: (highlightStudentId?: string) => void;
+  isSplit?: boolean;
+  onCloseSplit?: () => void;
 }
 
 export function ParentSlipView({
@@ -28,6 +32,8 @@ export function ParentSlipView({
   slip,
   onConfirm,
   onBackToTeacher,
+  isSplit = false,
+  onCloseSplit,
 }: ParentSlipViewProps) {
   const [message, setMessage] = useState(slip.parentMessage ?? '');
   const [justConfirmed, setJustConfirmed] = useState(false);
@@ -35,6 +41,7 @@ export function ParentSlipView({
   const [confirmClearPreviousMessage, setConfirmClearPreviousMessage] = useState(false);
 
   const isConfirmed = slip.status === 'CONFIRMED';
+  const numericScore = parseNumericScore(slip.scoreSummary);
   const previousMessage = slip.parentMessage?.trim() ?? '';
   const isClearingPreviousMessage =
     isConfirmed &&
@@ -55,152 +62,197 @@ export function ParentSlipView({
   };
 
   return (
-    <div className="animate-view-enter mx-auto w-full max-w-lg space-y-3">
-      {/* Thanh quay lại + badge mô phỏng nhẹ nhàng */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={() => onBackToTeacher(justConfirmed ? slip.id : undefined)}
-          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-[#1E293B] ring-1 ring-stone-200/80 shadow-xs transition-all hover:bg-stone-50 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
+    <div
+      className={
+        isSplit
+          ? 'w-full'
+          : 'animate-view-enter mx-auto w-full max-w-lg space-y-3'
+      }
+    >
+      {/* Thanh quay lại + badge mô phỏng khi xem toàn màn hình */}
+      {!isSplit ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => onBackToTeacher(justConfirmed ? slip.id : undefined)}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-[#1E293B] ring-1 ring-[#E6E2D6] shadow-xs transition-colors hover:bg-stone-50 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
+          >
+            <ArrowLeft className="h-3.5 w-3.5 text-[#1F6E65]" aria-hidden="true" />
+            <span>Quay lại bảng Giáo viên</span>
+          </button>
+
+          <span className="inline-flex items-center rounded-full bg-[#FFFBEB] px-2.5 py-1 text-[11px] font-medium text-[#B45309] ring-1 ring-[#FDE68A]">
+            Bản mô phỏng góc nhìn phụ huynh
+          </span>
+        </div>
+      ) : null}
+
+      {/* Phiếu liên lạc điện tử ấm áp */}
+      <section className="overflow-hidden rounded-3xl border border-[#E6E2D6]/80 bg-white shadow-[0_8px_28px_rgba(15,23,42,0.06)]">
+        {/* Dải header gradient xanh ngọc #1F6E65 -> #268076 */}
+        <header
+          className={`bg-gradient-to-r from-[#1F6E65] to-[#268076] text-white ${
+            isSplit ? 'px-4 py-3.5' : 'px-5 py-4 sm:px-6'
+          }`}
         >
-          <ArrowLeft className="h-3.5 w-3.5 text-[#1F6E65]" aria-hidden="true" />
-          <span>Quay lại bảng Giáo viên</span>
-        </button>
-
-        <span className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-[#B45309] ring-1 ring-amber-200/80">
-          Bản mô phỏng góc nhìn phụ huynh
-        </span>
-      </div>
-
-      {/* Phiếu liên lạc điện tử ấm áp (cảm giác mở từ Zalo) */}
-      <section className="overflow-hidden rounded-3xl bg-white ring-1 ring-stone-200/80 shadow-[0_8px_28px_rgba(15,23,42,0.06)]">
-        <div
-          aria-hidden="true"
-          className="h-1.5 bg-gradient-to-r from-[#1F6E65] via-[#2B8A7E] to-[#1F6E65]"
-        />
-
-        <div className="p-5 sm:p-6">
-          {/* Đầu phiếu */}
-          <div className="flex items-start justify-between gap-3 border-b border-stone-100 pb-4">
-            <div className="flex min-w-0 items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#1F6E65]/10 text-[#1F6E65]">
-                <GraduationCap className="h-5 w-5" aria-hidden="true" />
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-white/15">
+                <GraduationCap className="h-4 w-4 text-white" aria-hidden="true" />
               </div>
-              <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#1F6E65]">
-                  {classRoom.name} · Môn {batch.subject} · {batch.gradedAt}
-                </p>
-                <h2 className="mt-0.5 text-base font-bold text-[#1E293B] sm:text-lg">
-                  {batch.title}
-                </h2>
-                <p className="mt-1 text-xs text-slate-600 sm:text-sm">
-                  Học sinh: <strong className="text-[#1E293B]">{slip.studentName}</strong> ({slip.studentCode})
-                </p>
-                <p className="text-xs text-slate-500">{slip.parentName}</p>
-              </div>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-100">
+                Phiếu liên lạc điện tử · Mô phỏng
+              </span>
             </div>
 
-            <span
-              className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                isConfirmed
-                  ? 'bg-[#ECFDF5] text-[#047857]'
-                  : 'bg-[#FFFBEB] text-[#B45309]'
-              }`}
-            >
-              {isConfirmed ? 'Đã xác nhận' : 'Chờ xác nhận'}
-            </span>
-          </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <span
+                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  isConfirmed
+                    ? 'bg-[#ECFDF5] text-[#047857]'
+                    : 'bg-[#FFFBEB] text-[#B45309]'
+                }`}
+              >
+                {isConfirmed ? 'Đã xác nhận' : 'Chờ xác nhận'}
+              </span>
 
-          {/* Kết quả & Nhận xét */}
-          <div className="mt-4 space-y-3">
-            <div className="rounded-2xl bg-[#FAF9F6] p-4 ring-1 ring-stone-200/60">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                <FileText className="h-3.5 w-3.5 text-[#1F6E65]" aria-hidden="true" />
-                <span>Kết quả chấm bài</span>
-              </div>
-              <p className="mt-1.5 text-base font-bold text-[#1F6E65] sm:text-lg">
-                {slip.scoreSummary ?? '8.0/10 – Đạt yêu cầu kiến thức trọng tâm (Mẫu)'}
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-white p-4 ring-1 ring-stone-200/70">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                Nhận xét của giáo viên
-              </p>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#1E293B]">
-                {slip.teacherNote ??
-                  'Con hoàn thành đầy đủ các câu cơ bản, cần luyện thêm tốc độ tính nhẩm.'}
-              </p>
-              {slip.createdAt ? (
-                <p className="mt-2 text-[11px] tabular-nums text-slate-400">
-                  Phiếu tạo lúc: {slip.createdAt}
-                </p>
+              {isSplit && onCloseSplit ? (
+                <button
+                  type="button"
+                  data-testid="close-split-view"
+                  onClick={onCloseSplit}
+                  aria-label="Đóng chế độ chia đôi 2 vai"
+                  title="Đóng chế độ chia đôi"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-white/15 text-white transition-colors hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
               ) : null}
             </div>
+          </div>
 
-            {slip.reminderLogs.length > 0 ? (
-              <div
-                data-testid="parent-teacher-messages"
-                className="rounded-2xl bg-[#FAF9F6] p-4 ring-1 ring-[#1F6E65]/15"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-1.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#1F6E65]">
-                    <BellRing className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>Lời nhắn từ giáo viên ({slip.reminderLogs.length})</span>
-                  </div>
-                  <span className="text-[11px] text-slate-400">
-                    Lưu trên máy này · Bản mô phỏng
-                  </span>
+          <div className="mt-2.5">
+            <p className="text-[11px] font-medium text-emerald-100/90 tabular-nums">
+              {classRoom.name} · Môn {batch.subject} · {batch.gradedAt}
+            </p>
+            <h2 className="mt-0.5 text-base font-bold leading-snug text-white">
+              {batch.title}
+            </h2>
+            <p className="mt-1 text-xs text-emerald-50">
+              Học sinh: <strong className="text-white">{slip.studentName}</strong> ({slip.studentCode}) ·{' '}
+              {slip.parentName}
+            </p>
+          </div>
+        </header>
+
+        <div className={isSplit ? 'space-y-3 p-4' : 'space-y-3.5 p-5 sm:p-6'}>
+          {/* Kết quả chấm bài */}
+          <div className="rounded-2xl bg-[#FAF9F6] p-3.5 ring-1 ring-[#E6E2D6]/70">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                <FileText className="h-3.5 w-3.5 text-[#1F6E65]" aria-hidden="true" />
+                <span>Kết quả chấm bài</span>
+              </span>
+              {numericScore !== null ? (
+                <span className="rounded-lg bg-[#E6F4F1] px-2 py-0.5 text-xs font-bold tabular-nums text-[#1F6E65]">
+                  {numericScore.toFixed(1)}/10
+                </span>
+              ) : null}
+            </div>
+            <p className="mt-1.5 text-sm font-bold text-[#1F6E65] sm:text-[15px]">
+              {slip.scoreSummary ?? '8.0/10 – Đạt yêu cầu kiến thức trọng tâm (Mẫu)'}
+            </p>
+          </div>
+
+          {/* Nhận xét của giáo viên tách rõ */}
+          <div className="rounded-2xl border-l-4 border-l-[#1F6E65] bg-white p-3.5 ring-1 ring-[#E6E2D6]/75">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#1F6E65]">
+              Nhận xét của giáo viên
+            </p>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#1E293B] sm:text-sm">
+              {slip.teacherNote ??
+                'Con hoàn thành đầy đủ các câu cơ bản, cần luyện thêm tốc độ tính nhẩm.'}
+            </p>
+            {slip.createdAt ? (
+              <p className="mt-2 text-[11px] tabular-nums text-slate-400">
+                Phiếu tạo lúc: {slip.createdAt}
+              </p>
+            ) : null}
+          </div>
+
+          {/* Lịch sử lời nhắn từ cô giáo dạng tin nhắn đối thoại */}
+          {slip.reminderLogs.length > 0 ? (
+            <div
+              data-testid="parent-teacher-messages"
+              className="rounded-2xl bg-[#FAF9F6] p-3.5 ring-1 ring-[#1F6E65]/15"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#1F6E65]">
+                  <BellRing className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Lời nhắn từ cô giáo ({slip.reminderLogs.length})</span>
                 </div>
+                <span className="text-[10px] text-slate-400">Mô phỏng cục bộ</span>
+              </div>
 
-                <div className="mt-2.5 space-y-2">
-                  {slip.reminderLogs.map((log, idx) => {
-                    const isThankYou = log.scenario === 'THANK_YOU';
-                    const isLatest = idx === slip.reminderLogs.length - 1;
-                    return (
-                      <div
-                        key={`${log.round}-${idx}-${log.timestamp}`}
-                        className="rounded-xl bg-white p-3 ring-1 ring-stone-200/70"
+              <div className="mt-2.5 space-y-2.5">
+                {slip.reminderLogs.map((log, idx) => {
+                  const isThankYou = log.scenario === 'THANK_YOU';
+                  const isLatest = idx === slip.reminderLogs.length - 1;
+                  return (
+                    <div
+                      key={`${log.round}-${idx}-${log.timestamp}`}
+                      className="flex items-start gap-2"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1F6E65] text-[10px] font-bold text-white"
                       >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
+                        GV
+                      </span>
+                      <div
+                        className={`min-w-0 flex-1 rounded-2xl rounded-tl-sm p-2.5 ring-1 ${
+                          isThankYou
+                            ? 'bg-[#ECFDF5]/80 ring-[#A7F3D0]/80'
+                            : 'bg-white ring-[#E6E2D6]/80'
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
                           <div className="flex items-center gap-1.5">
                             <span
-                              className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                                isThankYou
-                                  ? 'bg-[#ECFDF5] text-[#047857]'
-                                  : 'bg-[#FFFBEB] text-[#B45309]'
+                              className={`text-[11px] font-semibold ${
+                                isThankYou ? 'text-[#047857]' : 'text-[#B45309]'
                               }`}
                             >
                               {isThankYou ? 'Lời cảm ơn' : `Nhắc lần ${log.round}`}
                             </span>
                             {isLatest && slip.reminderLogs.length > 1 ? (
-                              <span className="rounded-full bg-[#1F6E65]/10 px-2 py-0.5 text-[11px] font-semibold text-[#1F6E65]">
+                              <span className="rounded-full bg-[#1F6E65]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#1F6E65]">
                                 Mới nhất
                               </span>
                             ) : null}
                           </div>
-                          <span className="font-mono text-[11px] tabular-nums text-slate-400">
+                          <span className="font-mono text-[10px] tabular-nums text-slate-400">
                             {log.timestamp}
                           </span>
                         </div>
-                        <p className="mt-1.5 text-xs leading-relaxed text-[#1E293B] sm:text-sm">
+                        <p className="mt-1 text-xs leading-relaxed text-[#1E293B]">
                           {log.message || log.preview || 'Giáo viên đã ghi nhận lượt nhắc mẫu.'}
                         </p>
                       </div>
-                    );
-                  })}
-                </div>
+                    </div>
+                  );
+                })}
               </div>
-            ) : null}
-          </div>
+            </div>
+          ) : null}
 
-          {/* Khu vực phản hồi của phụ huynh */}
-          <div className="mt-5 border-t border-stone-100 pt-4">
+          {/* Khu vực phản hồi / xác nhận của phụ huynh */}
+          <div className="border-t border-stone-100 pt-3.5">
             {isConfirmed ? (
               <div className="space-y-3">
-                <div className="rounded-2xl bg-[#ECFDF5] p-4 text-[#047857] ring-1 ring-[#A7F3D0]/80">
+                <div className="rounded-2xl bg-[#ECFDF5] p-3.5 text-[#047857] ring-1 ring-[#A7F3D0]/80">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-sm font-bold">
+                    <div className="flex items-center gap-1.5 text-sm font-bold">
                       <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>Đã xác nhận phiếu kết quả</span>
                     </div>
@@ -212,7 +264,7 @@ export function ParentSlipView({
                           setConfirmClearPreviousMessage(false);
                           setIsEditingConfirmedMessage(true);
                         }}
-                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-white px-3 py-1 text-xs font-semibold text-[#047857] ring-1 ring-[#A7F3D0] transition-all hover:bg-emerald-50 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
+                        className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl bg-white px-2.5 py-1 text-xs font-semibold text-[#047857] ring-1 ring-[#A7F3D0] transition-colors hover:bg-emerald-50 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
                       >
                         <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Chỉnh sửa lời nhắn</span>
@@ -220,11 +272,11 @@ export function ParentSlipView({
                     ) : null}
                   </div>
                   {slip.confirmedAt ? (
-                    <p className="mt-1 pl-6 text-xs tabular-nums">
+                    <p className="mt-1 pl-5.5 text-[11px] tabular-nums">
                       Thời điểm xác nhận: {slip.confirmedAt}
                     </p>
                   ) : null}
-                  <div className="mt-3 rounded-xl bg-white/90 p-3 text-sm text-[#1E293B]">
+                  <div className="mt-2.5 rounded-xl bg-white/90 p-3 text-xs text-[#1E293B] sm:text-sm">
                     <span className="block text-[11px] font-semibold text-[#047857]">
                       Lời nhắn đã ghi nhận:
                     </span>
@@ -237,17 +289,17 @@ export function ParentSlipView({
                 {isEditingConfirmedMessage ? (
                   <form
                     onSubmit={handleSubmit}
-                    className="space-y-2.5 rounded-2xl bg-[#FAF9F6] p-4 ring-1 ring-stone-200/80"
+                    className="space-y-2.5 rounded-2xl bg-[#FAF9F6] p-3.5 ring-1 ring-[#E6E2D6]/80"
                   >
                     <label
-                      htmlFor="parent-message-edit-input"
+                      htmlFor={`parent-message-edit-input-${slip.id}`}
                       className="flex items-center gap-1.5 text-xs font-semibold text-[#1E293B]"
                     >
                       <MessageSquarePlus className="h-4 w-4 text-[#1F6E65]" aria-hidden="true" />
                       <span>Chỉnh sửa lời nhắn cho giáo viên</span>
                     </label>
                     <textarea
-                      id="parent-message-edit-input"
+                      id={`parent-message-edit-input-${slip.id}`}
                       rows={3}
                       maxLength={300}
                       value={message}
@@ -258,7 +310,7 @@ export function ParentSlipView({
                         }
                       }}
                       placeholder="Nhập lời nhắn cập nhật…"
-                      className="w-full rounded-xl bg-white px-3 py-2 text-sm text-[#1E293B] ring-1 ring-stone-200/80 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1F6E65]/35"
+                      className="w-full rounded-xl bg-white px-3 py-2 text-xs text-[#1E293B] ring-1 ring-[#E6E2D6] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1F6E65]/35 sm:text-sm"
                     />
                     {isClearingPreviousMessage ? (
                       <div
@@ -287,7 +339,7 @@ export function ParentSlipView({
                               setMessage(slip.parentMessage ?? '');
                               setConfirmClearPreviousMessage(false);
                             }}
-                            className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-[#B45309] ring-1 ring-[#FDE68A] transition-colors hover:bg-amber-50"
+                            className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-[#B45309] ring-1 ring-[#FDE68A] transition-colors hover:bg-amber-50"
                           >
                             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Khôi phục lời nhắn trước đó</span>
@@ -304,7 +356,7 @@ export function ParentSlipView({
                             setMessage(reply);
                             setConfirmClearPreviousMessage(false);
                           }}
-                          className="min-h-[38px] rounded-xl bg-white px-2.5 py-1 text-left text-xs font-medium text-[#1E293B] ring-1 ring-stone-200/80 transition-all hover:ring-[#1F6E65]/40 active:scale-[0.98] cursor-pointer"
+                          className="min-h-[34px] rounded-xl bg-white px-2.5 py-1 text-left text-xs font-medium text-[#1E293B] ring-1 ring-[#E6E2D6] transition-colors hover:ring-[#1F6E65]/40 active:scale-[0.98] cursor-pointer"
                         >
                           {reply}
                         </button>
@@ -317,7 +369,7 @@ export function ParentSlipView({
                           setConfirmClearPreviousMessage(false);
                           setIsEditingConfirmedMessage(false);
                         }}
-                        className="min-h-[38px] w-full rounded-xl bg-white px-4 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-stone-200/80 hover:bg-stone-50 active:scale-[0.98] sm:w-auto cursor-pointer"
+                        className="min-h-[36px] w-full rounded-xl bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-[#E6E2D6] hover:bg-stone-50 active:scale-[0.98] sm:w-auto cursor-pointer"
                       >
                         Hủy
                       </button>
@@ -329,7 +381,7 @@ export function ParentSlipView({
                             ? 'Vui lòng đánh dấu “Xác nhận xóa lời nhắn cũ” hoặc khôi phục lời nhắn trước đó'
                             : undefined
                         }
-                        className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#1F6E65] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#185850] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto cursor-pointer"
+                        className="inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#1F6E65] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#185850] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto cursor-pointer"
                       >
                         <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                         <span>Lưu cập nhật lời nhắn</span>
@@ -338,33 +390,39 @@ export function ParentSlipView({
                   </form>
                 ) : null}
 
-                <button
-                  type="button"
-                  onClick={() => onBackToTeacher(slip.id)}
-                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-[#1F6E65] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-[#185850] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
-                >
-                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                  <span>Quay lại bảng Giáo viên</span>
-                </button>
+                {isSplit ? (
+                  <p className="text-center text-[11px] font-medium text-[#047857]">
+                    Đã đồng bộ trực tiếp sang bảng Giáo viên bên trái
+                  </p>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onBackToTeacher(slip.id)}
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-[#1F6E65] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#185850] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
+                  >
+                    <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                    <span>Quay lại bảng Giáo viên</span>
+                  </button>
+                )}
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-3.5">
+              <form onSubmit={handleSubmit} className="space-y-3">
                 <div>
                   <label
-                    htmlFor="parent-message-input"
-                    className="flex items-center gap-1.5 text-sm font-semibold text-[#1E293B]"
+                    htmlFor={`parent-message-input-${slip.id}`}
+                    className="flex items-center gap-1.5 text-xs font-semibold text-[#1E293B] sm:text-sm"
                   >
                     <MessageSquarePlus className="h-4 w-4 text-[#1F6E65]" aria-hidden="true" />
                     <span>Lời nhắn cho giáo viên (không bắt buộc)</span>
                   </label>
                   <textarea
-                    id="parent-message-input"
-                    rows={3}
+                    id={`parent-message-input-${slip.id}`}
+                    rows={isSplit ? 2 : 3}
                     maxLength={300}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="Nhập lời nhắn cho giáo viên…"
-                    className="mt-1.5 w-full rounded-2xl bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#1E293B] ring-1 ring-stone-200/80 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F6E65]/35"
+                    className="mt-1.5 w-full rounded-2xl bg-[#FAF9F6] px-3.5 py-2 text-xs text-[#1E293B] ring-1 ring-[#E6E2D6] placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F6E65]/35 sm:text-sm"
                   />
                   <div className="mt-1 flex justify-end text-[11px] tabular-nums text-slate-400">
                     {message.length}/300 ký tự
@@ -374,15 +432,15 @@ export function ParentSlipView({
                 <div>
                   <p className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
                     <Sparkles className="h-3.5 w-3.5 text-[#1F6E65]" aria-hidden="true" />
-                    <span>Chọn nhanh câu trả lời:</span>
+                    <span>Chọn nhanh 3 câu trả lời mẫu:</span>
                   </p>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {QUICK_PARENT_REPLIES.map((reply) => (
                       <button
                         key={reply}
                         type="button"
                         onClick={() => setMessage(reply)}
-                        className="min-h-[38px] rounded-xl bg-[#FAF9F6] px-3 py-1.5 text-left text-xs font-medium text-[#1E293B] ring-1 ring-stone-200/75 transition-all hover:bg-stone-100 hover:ring-[#1F6E65]/35 active:scale-[0.98] cursor-pointer"
+                        className="min-h-[34px] rounded-xl bg-[#FAF9F6] px-2.5 py-1 text-left text-xs font-medium text-[#1E293B] ring-1 ring-[#E6E2D6]/80 transition-colors hover:bg-stone-100 hover:ring-[#1F6E65]/40 active:scale-[0.98] cursor-pointer"
                       >
                         {reply}
                       </button>
@@ -392,7 +450,8 @@ export function ParentSlipView({
 
                 <button
                   type="submit"
-                  className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#1F6E65] px-5 py-3 text-sm font-bold text-white shadow-sm transition-all hover:bg-[#185850] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
+                  data-testid="parent-confirm-btn"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-[#1F6E65] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#185850] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
                 >
                   <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
                   <span>Xác nhận đã xem phiếu</span>
