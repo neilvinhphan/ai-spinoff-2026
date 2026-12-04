@@ -435,6 +435,19 @@ function SidebarContent({
           </div>
         </>
       )}
+
+      {/* Linh vật căn giữa phía dưới danh sách lớp */}
+      <div
+        data-testid={isMobileDrawer ? 'mobile-sidebar-mascot' : 'sidebar-mascot'}
+        className="mt-auto flex justify-center pb-1 pt-4"
+      >
+        <img
+          src="/image1.png"
+          alt="Linh vật Trợ lý chấm bài"
+          className="h-28 w-auto select-none object-contain lg:h-32"
+          draggable={false}
+        />
+      </div>
     </div>
   );
 }
@@ -487,7 +500,7 @@ export function FocusedSidebar({
             : 'w-[248px] border-r opacity-100'
         }`}
       >
-        <div className="sticky top-14 flex max-h-[calc(100vh-56px)] w-[248px] flex-col overflow-y-auto overscroll-contain">
+        <div className="sticky top-14 flex h-[calc(100vh-56px)] w-[248px] flex-col overflow-y-auto overscroll-contain">
           <SidebarContent
             isFocusedMode={isFocusedMode}
             classes={classes}

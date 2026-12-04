@@ -82,7 +82,7 @@ export function Step3ResultsView({
 
   return (
     <div key={`step3-${batch.id}`} className="animate-fade-in space-y-3">
-      {/* Đầu trang Kết quả & nút chuyển sang Phản hồi PH */}
+      {/* Đầu trang Kết quả & nút chuyển sang Đồng hành cùng con */}
       <section
         aria-label="Tổng quan kết quả chấm bài"
         className="flex flex-col gap-3 rounded-2xl border border-[#1F6E65]/20 bg-[#F0FDF9] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
@@ -116,7 +116,7 @@ export function Step3ResultsView({
             className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#1F6E65] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#185850] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
           >
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Phản hồi PH</span>
+            <span>Đồng hành cùng con</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>

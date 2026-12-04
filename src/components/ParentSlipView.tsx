@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   ChevronDown,
   FileText,
-  GraduationCap,
   MessageSquarePlus,
   PencilLine,
   RotateCcw,
@@ -131,13 +130,21 @@ export function ParentSlipView({
           }`}
         >
           <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-white/15">
-                <GraduationCap className="h-4 w-4 text-white" aria-hidden="true" />
+            <div className="flex min-w-0 items-center gap-2">
+              <img
+                src="/favicon.png?v=2"
+                alt="Đồng hành cùng con"
+                className="h-7 w-7 shrink-0 rounded-full bg-white/95 object-contain p-0.5 shadow-xs"
+                draggable={false}
+              />
+              <div className="min-w-0 leading-tight">
+                <span className="block truncate text-[11px] font-bold tracking-wide text-white">
+                  Đồng hành cùng con
+                </span>
+                <span className="block truncate text-[10px] font-medium uppercase tracking-wider text-emerald-100/90">
+                  Phiếu kết quả
+                </span>
               </div>
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-100">
-                Phiếu kết quả
-              </span>
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5">

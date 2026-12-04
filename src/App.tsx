@@ -12,6 +12,7 @@ import {
 // Tạm ẩn nhánh 3B Nhận xét
 // import { Branch3BCommentsView } from './components/Branch3BCommentsView';
 import { ClassOverviewTable } from './components/ClassOverviewTable';
+import { FeatureIntroOverlay } from './components/FeatureIntroOverlay';
 import { FilterBar } from './components/FilterBar';
 import { FocusedSidebar } from './components/FocusedSidebar';
 import { HeaderBar } from './components/HeaderBar';
@@ -129,6 +130,7 @@ export default function App() {
     mode: 'closed',
   });
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [introVisible, setIntroVisible] = useState(false);
 
   const batchKpiMap = useMemo<Record<string, KpiStats>>(() => {
     const map: Record<string, KpiStats> = {};
@@ -210,6 +212,7 @@ export default function App() {
       return;
     }
     setReminderDrawer({ mode: 'closed' });
+    setIntroVisible(false);
     setActiveView({ mode: 'parent', studentId });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -285,6 +288,7 @@ export default function App() {
 
   const handleOpenSplitForStudent = (studentId: string) => {
     setReminderDrawer({ mode: 'closed' });
+    setIntroVisible(false);
     setActiveView({ mode: 'teacher' });
     setWorkspaceTab('class');
     setBatchSubView('step4');
@@ -307,10 +311,17 @@ export default function App() {
     }
 
     setReminderDrawer({ mode: 'closed' });
+    setIntroVisible(false);
     setActiveView({ mode: 'teacher' });
     setWorkspaceTab('class');
     setBatchSubView('step4');
     setSplitSlipId(candidate.id);
+  };
+
+  const handleEnterStep4WithIntro = () => {
+    if (batchSubView === 'step4') return;
+    setBatchSubView('step4');
+    setIntroVisible(true);
   };
 
   const handleCreateMockSlip = (studentId: string) => {
@@ -389,6 +400,7 @@ export default function App() {
     setViewingMessageSlip(null);
     setSelectedSlipIds([]);
     setReminderDrawer({ mode: 'closed' });
+    setIntroVisible(false);
     if (typeof window !== 'undefined' && window.location.search) {
       window.history.replaceState(null, '', window.location.pathname);
     }
@@ -676,8 +688,8 @@ export default function App() {
                         type="button"
                         data-testid="step-pill-step4"
                         aria-current={batchSubView === 'step4' ? 'step' : undefined}
-                        onClick={() => setBatchSubView('step4')}
-                        className={`inline-flex min-h-[28px] items-center gap-1.5 rounded-lg px-2.5 py-0.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer ${
+                        onClick={handleEnterStep4WithIntro}
+                        className={`inline-flex min-h-[28px] items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-0.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer ${
                           batchSubView === 'step4'
                             ? 'bg-[#1F6E65] font-semibold text-white shadow-xs'
                             : 'font-medium text-slate-600 hover:text-[#1E293B]'
@@ -689,7 +701,7 @@ export default function App() {
                           }`}
                           aria-hidden="true"
                         />
-                        <span>Phản hồi PH</span>
+                        <span>Đồng hành cùng con</span>
                       </button>
                     </nav>
 
@@ -717,7 +729,7 @@ export default function App() {
                 {/* Dải KPI Tỷ lệ xác nhận tích hợp gọn trong thẻ Đợt chấm */}
                 {batchSubView === 'step4' ? (
                   <div className="mt-2 flex flex-col gap-1.5 border-t border-stone-100 pt-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 tabular-nums">
+                    <div className="flex w-full flex-wrap items-center gap-x-2.5 gap-y-1 tabular-nums sm:w-auto">
                       <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                         Tỷ lệ xác nhận
                       </span>
@@ -727,8 +739,12 @@ export default function App() {
                       >
                         {kpi.confirmationRate}%
                       </span>
-                      <span className="text-xs font-medium text-slate-600">
-                        {kpi.confirmed}/{kpi.createdTotal} phiếu đã tạo
+                      <span
+                        aria-label={`${kpi.confirmed}/${kpi.createdTotal} phiếu đã tạo`}
+                        className="ml-auto text-xs font-semibold text-slate-600 sm:ml-0 sm:font-medium"
+                      >
+                        {kpi.confirmed}/{kpi.createdTotal}
+                        <span className="hidden sm:inline"> phiếu đã tạo</span>
                       </span>
                       {kpi.notCreated > 0 ? (
                         <span className="hidden sm:inline-flex rounded-full bg-[#F3F4F6] px-2 py-0.5 text-[11px] font-medium text-[#4B5563]">
@@ -758,7 +774,7 @@ export default function App() {
                   slips={activeBatchSlips}
                   kpi={kpi}
                   onCreateMockSlip={handleCreateMockSlip}
-                  onGoToStep4={() => setBatchSubView('step4')}
+                  onGoToStep4={handleEnterStep4WithIntro}
                   onNotify={(msg) => setToastMessage(msg)}
                 />
               ) : (
@@ -1020,6 +1036,11 @@ export default function App() {
           </button>
         </nav>
       ) : null}
+
+      <FeatureIntroOverlay
+        open={introVisible}
+        onClose={() => setIntroVisible(false)}
+      />
     </div>
   );
 }
