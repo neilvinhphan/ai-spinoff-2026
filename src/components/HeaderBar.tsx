@@ -46,17 +46,42 @@ export function HeaderBar({
 
   return (
     <>
-      {/* Dải thông báo mô phỏng siêu mảnh trên cùng */}
+      {/* Dải thông báo siêu mảnh duy nhất trên cùng */}
       <div className="min-h-[28px] border-b border-[#EFE7D6] bg-[#FBF8F1] px-3 py-1 text-[11px] font-medium text-[#8A5A12] sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span>Bản mô phỏng dữ liệu giả lập · Không gửi tin thật</span>
-          <button
-            type="button"
-            onClick={() => setConfirmOpen(true)}
-            className="shrink-0 font-semibold underline decoration-[#8A5A12]/50 underline-offset-2 transition-colors hover:text-[#6B440C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
-          >
-            Khôi phục mẫu
-          </button>
+          <span>Dữ liệu giả lập · Không gửi tin thật</span>
+          {confirmOpen ? (
+            <div
+              role="dialog"
+              aria-label="Xác nhận đặt lại dữ liệu mẫu"
+              className="flex items-center gap-1.5"
+            >
+              <button
+                type="button"
+                onClick={handleConfirmReset}
+                className="rounded-md bg-[#1F6E65] px-2 py-0.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#185850] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
+              >
+                Xác nhận
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmOpen(false)}
+                className="rounded-md px-2 py-0.5 text-[11px] font-medium text-[#8A5A12] transition-colors hover:bg-[#EFE7D6]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
+              >
+                Hủy
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmOpen(true)}
+              aria-label="Đặt lại dữ liệu mẫu"
+              className="inline-flex shrink-0 items-center gap-1 font-semibold underline decoration-[#8A5A12]/50 underline-offset-2 transition-colors hover:text-[#6B440C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
+            >
+              <RotateCcw className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>Đặt lại mẫu</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -85,7 +110,7 @@ export function HeaderBar({
             </div>
           </div>
 
-          {/* Công cụ bên phải: Chia đôi 2 vai + Ví mẫu + Vai trò + Reset */}
+          {/* Công cụ bên phải: Chia đôi 2 vai + Ví + Vai trò */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
@@ -104,7 +129,7 @@ export function HeaderBar({
             </button>
 
             <span
-              title="Số dư ví mẫu (mô phỏng)"
+              title="Số dư ví"
               className="hidden items-center gap-1.5 rounded-full bg-[#FAF9F6] px-2.5 py-1 text-xs font-semibold tabular-nums text-slate-600 ring-1 ring-stone-200/80 md:inline-flex"
             >
               <Wallet className="h-3.5 w-3.5 shrink-0 text-[#1F6E65]" aria-hidden="true" />
@@ -130,40 +155,6 @@ export function HeaderBar({
                 </>
               )}
             </span>
-
-            {confirmOpen ? (
-              <div
-                role="dialog"
-                aria-label="Xác nhận reset dữ liệu mẫu"
-                className="flex items-center gap-1 rounded-xl bg-stone-100 p-0.5 ring-1 ring-stone-200/80"
-              >
-                <button
-                  type="button"
-                  onClick={handleConfirmReset}
-                  className="min-h-[36px] rounded-lg bg-[#1F6E65] px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-[#185850] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 lg:min-h-[30px] cursor-pointer"
-                >
-                  Xác nhận
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmOpen(false)}
-                  className="min-h-[36px] rounded-lg px-2.5 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-white active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 lg:min-h-[30px] cursor-pointer"
-                >
-                  Hủy
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setConfirmOpen(true)}
-                aria-label="Reset dữ liệu mẫu"
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-white px-2.5 py-1 text-xs font-medium text-slate-700 ring-1 ring-stone-200/90 transition-colors hover:bg-[#FAF9F6] hover:text-[#1E293B] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 lg:min-h-[34px] lg:px-3 cursor-pointer"
-              >
-                <RotateCcw className="h-3.5 w-3.5 shrink-0 text-[#1F6E65]" aria-hidden="true" />
-                <span className="hidden sm:inline">Reset dữ liệu mẫu</span>
-                <span className="sm:hidden">Reset</span>
-              </button>
-            )}
           </div>
         </div>
       </header>

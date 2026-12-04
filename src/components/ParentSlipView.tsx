@@ -69,7 +69,7 @@ export function ParentSlipView({
           : 'animate-view-enter mx-auto w-full max-w-lg space-y-3'
       }
     >
-      {/* Thanh quay lại + badge mô phỏng khi xem toàn màn hình */}
+      {/* Thanh quay lại + pill góc nhìn phụ huynh */}
       {!isSplit ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button
@@ -82,7 +82,7 @@ export function ParentSlipView({
           </button>
 
           <span className="inline-flex items-center rounded-full bg-[#FFFBEB] px-2.5 py-1 text-[11px] font-medium text-[#B45309] ring-1 ring-[#FDE68A]">
-            Bản mô phỏng góc nhìn phụ huynh
+            Góc nhìn Phụ huynh
           </span>
         </div>
       ) : null}
@@ -101,7 +101,7 @@ export function ParentSlipView({
                 <GraduationCap className="h-4 w-4 text-white" aria-hidden="true" />
               </div>
               <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-100">
-                Phiếu liên lạc điện tử · Mô phỏng
+                Phiếu liên lạc điện tử
               </span>
             </div>
 
@@ -160,7 +160,7 @@ export function ParentSlipView({
               ) : null}
             </div>
             <p className="mt-1.5 text-sm font-bold text-[#1F6E65] sm:text-[15px]">
-              {slip.scoreSummary ?? '8.0/10 – Đạt yêu cầu kiến thức trọng tâm (Mẫu)'}
+              {slip.scoreSummary ?? '8.0/10 – Đạt yêu cầu kiến thức trọng tâm'}
             </p>
           </div>
 
@@ -186,12 +186,9 @@ export function ParentSlipView({
               data-testid="parent-teacher-messages"
               className="rounded-2xl bg-[#FAF9F6] p-3.5 ring-1 ring-[#1F6E65]/15"
             >
-              <div className="flex flex-wrap items-center justify-between gap-1.5">
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#1F6E65]">
-                  <BellRing className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>Lời nhắn từ cô giáo ({slip.reminderLogs.length})</span>
-                </div>
-                <span className="text-[10px] text-slate-400">Mô phỏng cục bộ</span>
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#1F6E65]">
+                <BellRing className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Lời nhắn từ cô giáo ({slip.reminderLogs.length})</span>
               </div>
 
               <div className="mt-2.5 space-y-2.5">
@@ -236,7 +233,7 @@ export function ParentSlipView({
                           </span>
                         </div>
                         <p className="mt-1 text-xs leading-relaxed text-[#1E293B]">
-                          {log.message || log.preview || 'Giáo viên đã ghi nhận lượt nhắc mẫu.'}
+                          {log.message || log.preview || 'Giáo viên đã lưu lời nhắc.'}
                         </p>
                       </div>
                     </div>
@@ -296,7 +293,7 @@ export function ParentSlipView({
                       className="flex items-center gap-1.5 text-xs font-semibold text-[#1E293B]"
                     >
                       <MessageSquarePlus className="h-4 w-4 text-[#1F6E65]" aria-hidden="true" />
-                      <span>Chỉnh sửa lời nhắn cho giáo viên</span>
+                      <span>Chỉnh sửa lời nhắn cho cô giáo</span>
                     </label>
                     <textarea
                       id={`parent-message-edit-input-${slip.id}`}
@@ -392,7 +389,7 @@ export function ParentSlipView({
 
                 {isSplit ? (
                   <p className="text-center text-[11px] font-medium text-[#047857]">
-                    Đã đồng bộ trực tiếp sang bảng Giáo viên bên trái
+                    Đã cập nhật sang bảng Giáo viên
                   </p>
                 ) : (
                   <button
@@ -413,7 +410,7 @@ export function ParentSlipView({
                     className="flex items-center gap-1.5 text-xs font-semibold text-[#1E293B] sm:text-sm"
                   >
                     <MessageSquarePlus className="h-4 w-4 text-[#1F6E65]" aria-hidden="true" />
-                    <span>Lời nhắn cho giáo viên (không bắt buộc)</span>
+                    <span>Lời nhắn cho cô giáo (không bắt buộc)</span>
                   </label>
                   <textarea
                     id={`parent-message-input-${slip.id}`}
@@ -421,7 +418,7 @@ export function ParentSlipView({
                     maxLength={300}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Nhập lời nhắn cho giáo viên…"
+                    placeholder="Nhập lời nhắn cho cô giáo…"
                     className="mt-1.5 w-full rounded-2xl bg-[#FAF9F6] px-3.5 py-2 text-xs text-[#1E293B] ring-1 ring-[#E6E2D6] placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F6E65]/35 sm:text-sm"
                   />
                   <div className="mt-1 flex justify-end text-[11px] tabular-nums text-slate-400">
@@ -432,7 +429,7 @@ export function ParentSlipView({
                 <div>
                   <p className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
                     <Sparkles className="h-3.5 w-3.5 text-[#1F6E65]" aria-hidden="true" />
-                    <span>Chọn nhanh 3 câu trả lời mẫu:</span>
+                    <span>Gợi ý nhanh:</span>
                   </p>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {QUICK_PARENT_REPLIES.map((reply) => (

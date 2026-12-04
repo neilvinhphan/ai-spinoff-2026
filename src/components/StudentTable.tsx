@@ -8,7 +8,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  Clock3,
   Columns2,
   ExternalLink,
   Eye,
@@ -136,7 +135,7 @@ function buildLogEntries(slip: StudentSlip): LogEntry[] {
     if (log.scenario === 'THANK_YOU') {
       entries.push({
         key: `thank-${idx}-${log.timestamp}`,
-        label: 'Lời cảm ơn (mô phỏng)',
+        label: 'Đã lưu phản hồi',
         timestamp: log.timestamp,
         dotClass: 'bg-[#047857]',
         textClass: 'text-[#047857]',
@@ -145,7 +144,7 @@ function buildLogEntries(slip: StudentSlip): LogEntry[] {
     } else {
       entries.push({
         key: `rem-${log.round}-${idx}-${log.timestamp}`,
-        label: `Nhắc lần ${log.round} (mô phỏng)`,
+        label: `Nhắc lần ${log.round}`,
         timestamp: log.timestamp,
         dotClass: 'bg-[#B45309]',
         textClass: 'text-[#B45309]',
@@ -263,7 +262,7 @@ function SmoothMiniLog({ slip }: { slip: StudentSlip }) {
 }
 
 function getReminderButtonLabel(reminderCount: number): string {
-  if (reminderCount === 0) return 'Soạn nhắc';
+  if (reminderCount === 0) return 'Nhắc PH';
   if (reminderCount === 1) return 'Nhắc lần 2';
   return `Nhắc lần ${reminderCount + 1}`;
 }
@@ -293,7 +292,7 @@ function RowActions({
           className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl bg-[#1F6E65] px-3 py-1 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#185850] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 md:min-h-[32px] cursor-pointer"
         >
           <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>Mở phiếu PH</span>
+          <span>Phiếu PH</span>
         </button>
 
         <button
@@ -350,7 +349,7 @@ function RowActions({
           className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl bg-[#ECFDF5] px-3 py-1 text-xs font-semibold text-[#047857] ring-1 ring-[#A7F3D0]/80 transition-colors hover:bg-emerald-100/70 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 md:min-h-[32px] cursor-pointer"
         >
           <HeartHandshake className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>Phản hồi / Cảm ơn</span>
+          <span>Phản hồi</span>
         </button>
 
         <button
@@ -373,7 +372,7 @@ function RowActions({
       className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border border-[#1F6E65]/40 bg-white px-3 py-1 text-xs font-semibold text-[#1F6E65] transition-colors hover:bg-[#1F6E65]/5 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 md:min-h-[32px] whitespace-nowrap cursor-pointer"
     >
       <FilePlus2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-      <span>+ Tạo phiếu mẫu</span>
+      <span>+ Tạo phiếu</span>
     </button>
   );
 }
@@ -409,9 +408,6 @@ export function StudentTable({
     slips.length > PAGE_SIZE ? slips.slice(startIdx, startIdx + PAGE_SIZE) : slips;
 
   const {
-    pendingCount,
-    overduePendingCount,
-    znsUnitCostVnd,
     znsAllPendingCostVnd,
     znsOverdueOnlyCostVnd,
     znsSavingPercent,
@@ -485,11 +481,7 @@ export function StudentTable({
                     </div>
                   ) : slip.status === 'CREATED_PENDING' ? (
                     <SmoothMiniLog slip={slip} />
-                  ) : (
-                    <p className="text-xs text-slate-400">
-                      Chưa tạo phiếu (từ Kết quả / Nhận xét)
-                    </p>
-                  )}
+                  ) : null}
                 </div>
 
                 {/* Hành động bên phải */}
@@ -547,41 +539,19 @@ export function StudentTable({
         <div
           data-testid="operational-impact-strip"
           aria-label="Ước tính Zalo ZNS và thời gian tiết kiệm"
-          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-[#1F6E65]/15 bg-[#F0FDF9]/75 px-4 py-2 text-xs tabular-nums text-slate-600"
+          className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[#1F6E65]/15 bg-[#F0FDF9]/75 px-4 py-2 text-xs tabular-nums text-slate-600"
         >
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[#1F6E65]">
-              <Calculator className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Zalo ZNS ({znsUnitCostVnd}đ/tin giả định):</span>
-            </span>
-            <span>
-              Toàn bộ {pendingCount} phiếu chờ ={' '}
-              <strong className="font-semibold text-[#1E293B]">
-                {VND_FORMATTER.format(znsAllPendingCostVnd)}đ
-              </strong>
-            </span>
-            <span className="text-[#1F6E65]/30" aria-hidden="true">
-              ·
-            </span>
-            <span>
-              Chỉ nhắc quá hạn &gt;72h ({overduePendingCount} phiếu) ={' '}
-              <strong className="font-semibold text-[#1F6E65]">
-                {VND_FORMATTER.format(znsOverdueOnlyCostVnd)}đ
-              </strong>{' '}
-              <strong className="font-semibold text-[#047857]">
-                (tiết kiệm {znsSavingPercent}%)
-              </strong>
-            </span>
-          </div>
-
-          <span className="inline-flex items-center gap-1.5">
-            <Clock3 className="h-3.5 w-3.5 shrink-0 text-[#1F6E65]" aria-hidden="true" />
-            <span>
-              Tiết kiệm rà soát:{' '}
-              <strong className="font-semibold text-[#1F6E65]">
-                ~{estimatedSavedMinutes} phút/đợt
-              </strong>
-            </span>
+          <Calculator className="h-3.5 w-3.5 shrink-0 text-[#1F6E65]" aria-hidden="true" />
+          <span>
+            ZNS quá hạn (&gt;72h):{' '}
+            <strong className="font-semibold text-[#1F6E65]">
+              {VND_FORMATTER.format(znsOverdueOnlyCostVnd)}đ
+            </strong>{' '}
+            (tiết kiệm <strong className="font-semibold text-[#047857]">{znsSavingPercent}%</strong>{' '}
+            vs {VND_FORMATTER.format(znsAllPendingCostVnd)}đ) · Tiết kiệm{' '}
+            <strong className="font-semibold text-[#1F6E65]">
+              ~{estimatedSavedMinutes} phút/đợt
+            </strong>
           </span>
         </div>
       ) : null}

@@ -18,3 +18,7 @@ dist/
 Thumbs.db
 .vercel
 .env*
+
+# Generated exports & Playwright logs
+exports/
+.playwright-mcp/

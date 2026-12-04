@@ -5,7 +5,6 @@ import {
   Clock,
   Copy,
   FileQuestion,
-  Info,
   X,
 } from 'lucide-react';
 import type { ClassRoom, GradingBatch, SlipStatus, StudentSlip } from '../types/tracker';
@@ -47,17 +46,16 @@ function buildZaloShareText(
   classRoom: ClassRoom,
   batch: GradingBatch,
 ): string {
-  const scoreText = slip.scoreSummary ?? '8.0/10 – Đạt yêu cầu kiến thức trọng tâm (Mẫu)';
+  const scoreText = slip.scoreSummary ?? '8.0/10 – Đạt yêu cầu kiến thức trọng tâm';
   const noteText =
     slip.teacherNote ??
     'Con hoàn thành đầy đủ các câu cơ bản, cần luyện thêm tốc độ tính nhẩm.';
   return [
-    `[MÔ PHỎNG PHIẾU ZALO · ${classRoom.name}]`,
+    `[PHIẾU KẾT QUẢ · ${classRoom.name}]`,
     `Đợt chấm: ${batch.title} (${batch.gradedAt})`,
     `Học sinh: ${slip.studentName} (${slip.studentCode})`,
     `Kết quả: ${scoreText}`,
     `Nhận xét GV: ${noteText}`,
-    'Lưu ý: Bản mô phỏng cục bộ, không gửi tin nhắn thật.',
   ].join('\n');
 }
 
@@ -97,9 +95,9 @@ export function StudentDetailModal3A({
 
     if (slip.status === 'NOT_CREATED') {
       onCreateMockSlip(slip.id);
-      onNotify('Đã tạo phiếu mẫu & sao chép phiếu Zalo (mô phỏng)');
+      onNotify('Đã tạo phiếu & sao chép nội dung Zalo');
     } else {
-      onNotify('Đã sao chép phiếu Zalo mẫu (mô phỏng, không gửi thật)');
+      onNotify('Đã sao chép nội dung Zalo');
     }
   };
 
@@ -119,7 +117,7 @@ export function StudentDetailModal3A({
         <div className="flex items-start justify-between gap-3 border-b border-stone-100 px-5 py-4">
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-[#1F6E65]">
-              Nhánh 3A · Chi tiết bài chấm ({classRoom.name})
+              Chi tiết bài chấm · {classRoom.name}
             </p>
             <h3 id="modal-3a-title" className="mt-0.5 truncate text-base font-bold text-[#1E293B]">
               {slip.studentName}
@@ -168,16 +166,9 @@ export function StudentDetailModal3A({
             </p>
             <p className="mt-1.5 text-sm leading-relaxed text-[#1E293B]">
               {slip.teacherNote ??
-                'Học sinh chưa có phiếu nhận xét ở đợt này. Có thể bấm Chia sẻ PH bên dưới để tạo phiếu mẫu.'}
+                'Học sinh chưa có phiếu nhận xét ở đợt này.'}
             </p>
           </div>
-
-          <p className="flex items-center gap-1.5 text-[11px] text-slate-500">
-            <Info className="h-3.5 w-3.5 shrink-0 text-[#1F6E65]" aria-hidden="true" />
-            <span>
-              Mô phỏng cục bộ · Đã tạo phiếu không đồng nghĩa với đã gửi hay đã đọc
-            </span>
-          </p>
 
           <div className="flex flex-col-reverse gap-2 border-t border-stone-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
             <button
@@ -189,7 +180,7 @@ export function StudentDetailModal3A({
               <Copy className="h-3.5 w-3.5 text-[#1F6E65]" aria-hidden="true" />
               <span>
                 {slip.status === 'NOT_CREATED'
-                  ? 'Chia sẻ PH (Tạo phiếu & Copy Zalo)'
+                  ? 'Tạo phiếu & Copy Zalo'
                   : 'Copy phiếu Zalo'}
               </span>
             </button>
@@ -203,7 +194,7 @@ export function StudentDetailModal3A({
               }}
               className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-[#1F6E65] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#185850] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
             >
-              <span>Theo dõi trạng thái phản hồi ở Bước 4</span>
+              <span>Theo dõi phản hồi PH</span>
               <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             </button>
           </div>

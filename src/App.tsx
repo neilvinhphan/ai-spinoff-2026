@@ -284,7 +284,7 @@ export default function App() {
     if (typeof window !== 'undefined' && window.location.search) {
       window.history.replaceState(null, '', window.location.pathname);
     }
-    setToastMessage('Đã làm mới dữ liệu mẫu cho cả 2 lớp');
+    setToastMessage('Đã đặt lại dữ liệu mẫu');
   };
 
   useEffect(() => {
@@ -434,7 +434,7 @@ export default function App() {
             <div className="space-y-2">
               {/* Đầu bài cố định của Đợt chấm */}
               <section
-                aria-label="Thông tin đợt chấm và tiến trình 4 bước"
+                aria-label="Thông tin đợt chấm"
                 className="rounded-2xl border border-[#E6E2D6]/75 bg-white px-4 py-2 shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -490,7 +490,7 @@ export default function App() {
                     }`}
                   >
                     <MessageSquareQuote className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>Nhận xét (Nhánh 3B)</span>
+                    <span>Nhận xét</span>
                   </button>
                 </div>
 
@@ -528,7 +528,7 @@ export default function App() {
                           : 'font-medium text-slate-600 hover:text-[#1E293B]'
                       }`}
                     >
-                      Kết quả (Bước 3)
+                      Kết quả
                     </button>
 
                     <button
@@ -548,7 +548,7 @@ export default function App() {
                         }`}
                         aria-hidden="true"
                       />
-                      <span>Phản hồi PH (Bước 4)</span>
+                      <span>Phản hồi PH</span>
                     </button>
                   </nav>
                 </div>
@@ -618,7 +618,7 @@ export default function App() {
                   {/* Khung Chia đôi 2 vai: Màn hình Phụ huynh sticky bên phải */}
                   {isSplitActive && activeSplitSlip ? (
                     <aside
-                      aria-label="Khung mô phỏng phụ huynh song song"
+                      aria-label="Khung góc nhìn phụ huynh song song"
                       data-testid="split-parent-pane"
                       className="animate-fade-in w-full xl:sticky xl:top-[68px] xl:w-[390px] xl:shrink-0"
                     >

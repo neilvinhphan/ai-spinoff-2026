@@ -107,22 +107,18 @@ export function Step3ResultsView({
 
   return (
     <div key={`step3-${batch.id}`} className="animate-fade-in space-y-3">
-      {/* Banner cầu nối nổi bật từ Bước 3 sang Bước 4 */}
+      {/* Đầu trang Kết quả & nút chuyển sang Phản hồi PH */}
       <section
-        aria-label="Cầu nối sang Bước 4 theo dõi phản hồi phụ huynh"
+        aria-label="Tổng quan kết quả chấm bài"
         className="flex flex-col gap-3 rounded-2xl border border-[#1F6E65]/20 bg-[#F0FDF9] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
       >
         <div className="space-y-1">
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#1F6E65]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#1F6E65]">
-            Bước 3 · Bảng kết quả chấm bài (v1.15.12)
-          </span>
           <h2 className="text-sm font-bold text-[#1E293B] sm:text-base">
             {classRoom.name} · {batch.title}
           </h2>
           <p className="text-xs leading-relaxed text-slate-600 tabular-nums">
-            Đã có <strong>{kpi.createdTotal}/{kpi.total}</strong> phiếu kết quả ({kpi.confirmed}{' '}
-            đã xác nhận, {kpi.createdPending} chờ xác nhận). Đã tạo phiếu không đồng nghĩa với đã
-            gửi hay đã đọc.
+            Đã tạo <strong>{kpi.createdTotal}/{kpi.total}</strong> phiếu · {kpi.confirmed} đã xác nhận ·{' '}
+            {kpi.createdPending} chờ xác nhận
           </p>
         </div>
 
@@ -133,7 +129,7 @@ export function Step3ResultsView({
             className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#FFFBEB] px-3 py-1.5 text-xs font-semibold text-[#B45309] ring-1 ring-[#FDE68A] transition-colors hover:bg-amber-100/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B45309]/35 cursor-pointer"
           >
             <MessageSquareQuote className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Nhận xét bài (Nhánh 3B)</span>
+            <span>Nhận xét</span>
           </button>
 
           <button
@@ -143,7 +139,7 @@ export function Step3ResultsView({
             className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#1F6E65] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#185850] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
           >
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Sang Bước 4 · Theo dõi phản hồi PH</span>
+            <span>Theo dõi phản hồi PH</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
@@ -190,7 +186,7 @@ export function Step3ResultsView({
         </div>
       </section>
 
-      {/* Lưới thẻ điểm học sinh giống v1.15.12 */}
+      {/* Lưới thẻ điểm học sinh */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
         {slips.map((slip) => {
           const score = parseNumericScore(slip.scoreSummary);
@@ -225,7 +221,7 @@ export function Step3ResultsView({
               </div>
 
               <p className="line-clamp-2 text-xs leading-relaxed text-slate-600">
-                {slip.scoreSummary ?? 'Chưa tạo phiếu kết quả (bấm để xem chi tiết & tạo mẫu)'}
+                {slip.scoreSummary ?? 'Chưa tạo phiếu'}
               </p>
 
               <div className="flex w-full items-center justify-between gap-2 border-t border-stone-100 pt-2">

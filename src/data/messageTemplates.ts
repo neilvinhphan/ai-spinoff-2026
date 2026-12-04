@@ -24,11 +24,11 @@ export interface TemplateVariables {
 export const SCENARIO_OPTIONS: readonly ScenarioOption[] = [
   {
     value: 'REMIND_1',
-    label: 'Nhắc nhẹ lần 1',
+    label: 'Nhắc lần 1',
   },
   {
     value: 'REMIND_2',
-    label: 'Mô phỏng nhắc lần 2',
+    label: 'Nhắc lần 2',
   },
   {
     value: 'THANK_YOU',
@@ -160,8 +160,8 @@ export function renderMessageTemplate(
   templateContent: string,
   variables: TemplateVariables,
 ): string {
-  const safeStudentName = variables.studentName.trim() || 'học sinh (Mẫu)';
-  const safeExamTitle = variables.examTitle.trim() || 'Đợt kiểm tra (Mẫu)';
+  const safeStudentName = variables.studentName.trim() || 'học sinh';
+  const safeExamTitle = variables.examTitle.trim() || 'Đợt kiểm tra';
   const safeParentName =
     variables.parentName?.trim() || `Phụ huynh em ${safeStudentName}`;
 

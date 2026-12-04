@@ -5,7 +5,6 @@ import {
   Check,
   Copy,
   FilePlus2,
-  MessageSquareQuote,
   Sparkles,
   Wallet,
 } from 'lucide-react';
@@ -54,7 +53,7 @@ export function Branch3BCommentsView({
   const estimatedTotalCostVnd = slips.length * TEACHER_X_UNIT_COST_VND;
 
   const handleCopyZalo = async (slip: StudentSlip) => {
-    const scoreLine = slip.scoreSummary ?? '8.0/10 – Đạt yêu cầu kiến thức trọng tâm (Mẫu)';
+    const scoreLine = slip.scoreSummary ?? '8.0/10 – Đạt yêu cầu kiến thức trọng tâm';
     const noteLine =
       slip.teacherNote ??
       'Con hoàn thành đầy đủ các câu cơ bản, cần luyện thêm tốc độ tính nhẩm.';
@@ -63,7 +62,6 @@ export function Branch3BCommentsView({
       `Học sinh: ${slip.studentName} (${slip.studentCode})`,
       `Kết quả: ${scoreLine}`,
       `Nhận xét bài: ${noteLine}`,
-      '(Bản sao chép mô phỏng từ Nhánh 3B)',
     ].join('\n');
 
     try {
@@ -81,22 +79,15 @@ export function Branch3BCommentsView({
 
   return (
     <div key={`branch3b-${batch.id}`} className="animate-fade-in space-y-3">
-      {/* Đầu trang Nhánh 3B: Quay lại Bước 3 & Chuyển sang Bước 4 */}
+      {/* Đầu trang Nhận xét bài làm */}
       <section
-        aria-label="Điều hướng Nhánh 3B Nhận xét bài"
+        aria-label="Điều hướng Nhận xét bài"
         className="flex flex-col gap-3 rounded-2xl border border-[#FDE68A]/80 bg-white px-4 py-3.5 shadow-[0_1px_3px_rgba(15,23,42,0.05)] sm:flex-row sm:items-center sm:justify-between"
       >
-        <div className="space-y-1">
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#FFFBEB] px-2.5 py-0.5 text-[11px] font-semibold text-[#B45309] ring-1 ring-[#FDE68A]">
-            <MessageSquareQuote className="h-3 w-3" aria-hidden="true" />
-            <span>Nhánh 3B · Nhận xét bài làm (v1.15.12)</span>
-          </span>
+        <div>
           <h2 className="text-sm font-bold text-[#1E293B] sm:text-base">
-            Nhận xét chi tiết · {classRoom.name} ({slips.length} học sinh)
+            Nhận xét bài làm · {classRoom.name} ({slips.length} HS)
           </h2>
-          <p className="text-xs text-slate-600">
-            Sao chép nhanh nhận xét sang Zalo hoặc chuyển sang Bước 4 để theo dõi phản hồi phụ huynh.
-          </p>
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -107,7 +98,7 @@ export function Branch3BCommentsView({
             className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#E6E2D6] bg-white px-3 py-1.5 text-xs font-semibold text-[#1E293B] transition-colors hover:bg-[#FAF9F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5 text-[#1F6E65]" aria-hidden="true" />
-            <span>Quay lại Bước 3</span>
+            <span>Về kết quả</span>
           </button>
 
           <button
@@ -117,18 +108,18 @@ export function Branch3BCommentsView({
             className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#1F6E65] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#185850] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
           >
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Sang Bước 4 · Phản hồi PH</span>
+            <span>Phản hồi PH</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
       </section>
 
-      {/* Thanh ước tính chi phí Teacher X mô phỏng */}
+      {/* Thanh ước tính chi phí Teacher X */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E6E2D6]/75 bg-[#FAF9F6] px-4 py-2.5 text-xs tabular-nums text-slate-600">
         <span className="inline-flex items-center gap-1.5 font-medium text-[#1E293B]">
           <Wallet className="h-3.5 w-3.5 text-[#1F6E65]" aria-hidden="true" />
           <span>
-            Ước tính chi phí Teacher X (mô phỏng):{' '}
+            Chi phí Teacher X ước tính:{' '}
             <strong className="text-[#1F6E65]">
               {VND_FORMATTER.format(TEACHER_X_UNIT_COST_VND)}đ/bài × {slips.length} HS ={' '}
               {VND_FORMATTER.format(estimatedTotalCostVnd)}đ
@@ -136,7 +127,7 @@ export function Branch3BCommentsView({
           </span>
         </span>
         <span className="text-[11px] text-slate-500">
-          Số dư ví mẫu: 17.928đ · Không trừ tiền thật
+          Số dư ví: 17.928đ
         </span>
       </div>
 
@@ -182,7 +173,7 @@ export function Branch3BCommentsView({
 
                 <p className="rounded-xl bg-[#FAF9F6] p-3 text-xs leading-relaxed text-[#1E293B] ring-1 ring-[#E6E2D6]/60">
                   {slip.teacherNote ??
-                    'Chưa tạo phiếu cho học sinh này. Bấm “+ Tạo phiếu mẫu” để bổ sung nhận xét mẫu.'}
+                    'Chưa tạo phiếu nhận xét cho học sinh này.'}
                 </p>
               </div>
 
@@ -194,7 +185,7 @@ export function Branch3BCommentsView({
                     className="inline-flex min-h-[32px] items-center gap-1.5 rounded-xl border border-[#1F6E65]/40 bg-white px-3 py-1 text-xs font-semibold text-[#1F6E65] transition-colors hover:bg-[#1F6E65]/5 cursor-pointer"
                   >
                     <FilePlus2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>+ Tạo phiếu mẫu</span>
+                    <span>+ Tạo phiếu</span>
                   </button>
                 ) : null}
 

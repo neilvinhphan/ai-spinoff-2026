@@ -217,8 +217,8 @@ function SidebarContent({
     >
       {isFocusedMode ? (
         <>
-          {/* Đỉnh chế độ Tập trung (Bước 4 Đề 08) */}
-          <div className="space-y-1 border-b border-stone-100 pb-3">
+          {/* Nút quay lại bài chấm */}
+          <div className="border-b border-stone-100 pb-2.5">
             <button
               type="button"
               data-testid={isMobileDrawer ? undefined : 'sidebar-back-to-tlcb'}
@@ -229,11 +229,8 @@ function SidebarContent({
               className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-slate-700 transition-colors hover:bg-[#FAF9F6] hover:text-[#1F6E65] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
             >
               <ArrowLeft className="h-3.5 w-3.5 shrink-0 text-[#1F6E65]" aria-hidden="true" />
-              <span className="truncate">Quay lại Trợ lý chấm bài</span>
+              <span className="truncate">Về bài chấm</span>
             </button>
-            <p className="px-2.5 text-[11px] font-medium text-[#1F6E65]/80">
-              Không gian tập trung · Bước 4
-            </p>
           </div>
 
           {/* Nút Tổng quan các lớp */}
@@ -291,14 +288,14 @@ function SidebarContent({
                 <span>Ví &amp; Chi phí · 17.928đ</span>
               </div>
               <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
-                Ước tính Zalo ZNS: 250đ/tin (giả định)
+                Zalo ZNS ước tính: 250đ/tin
               </p>
             </div>
           </div>
         </>
       ) : (
         <>
-          {/* Chế độ Gốc v1.15.12: 7 mục menu */}
+          {/* Menu điều hướng chính: 7 mục */}
           <nav aria-label="Điều hướng Trợ lý chấm bài" className="space-y-1">
             <button
               type="button"
@@ -315,7 +312,6 @@ function SidebarContent({
             {DISABLED_ORIGINAL_MENU_ITEMS.map(({ id, label, Icon }) => (
               <span
                 key={id}
-                title="Thuộc sản phẩm gốc"
                 className="block cursor-not-allowed"
               >
                 <button

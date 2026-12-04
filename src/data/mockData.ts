@@ -2,12 +2,12 @@ import type { ClassRoom, GradingBatch, StudentSlip } from '../types/tracker';
 
 export const MOCK_CLASS_5A1: ClassRoom = {
   id: '5A1',
-  name: 'Lớp 5A1 (Mẫu Checklist)',
+  name: 'Lớp 5A1',
 };
 
 export const MOCK_CLASS_5A2: ClassRoom = {
   id: '5A2',
-  name: 'Lớp 5A2 (Sĩ số thực tế)',
+  name: 'Lớp 5A2',
 };
 
 export const MOCK_CLASSES: readonly ClassRoom[] = [
@@ -40,7 +40,7 @@ export const MOCK_BATCHES: readonly GradingBatch[] = [
 ];
 
 /**
- * Dữ liệu mẫu 3 tầng (100% giả lập có hậu tố (Mẫu), không chứa PII thật):
+ * Dữ liệu mẫu 3 tầng (100% giả lập, không chứa PII thật):
  * - Lớp 5A1 · Đợt 1 (batch-5a1-gk1-toan): 3 HS chuẩn Checklist MVP (1 CREATED_PENDING, 1 CONFIRMED, 1 NOT_CREATED) -> KPI 50% (1/2)
  * - Lớp 5A1 · Đợt 2 (batch-5a1-15p-tuan10): 3 HS cùng lớp đều CONFIRMED -> KPI 100% (3/3)
  * - Lớp 5A2 · Đợt 1 (batch-5a2-gk1-toan): 36 HS giả lập (15 CONFIRMED, 16 CREATED_PENDING gồm 7 phiếu quá hạn >= 3 ngày, 5 NOT_CREATED) -> KPI 48% (15/31)
@@ -52,8 +52,8 @@ const BASE_SLIPS: StudentSlip[] = [
     classId: '5A1',
     batchId: 'batch-5a1-gk1-toan',
     studentCode: 'HS001',
-    studentName: 'Nguyễn Minh An (Mẫu)',
-    parentName: 'Phụ huynh em Minh An (Mẫu)',
+    studentName: 'Nguyễn Minh An',
+    parentName: 'Phụ huynh em Minh An',
     status: 'CREATED_PENDING',
     scoreSummary: '8.5/10 – Hoàn thành tốt phần phân số',
     teacherNote:
@@ -68,8 +68,8 @@ const BASE_SLIPS: StudentSlip[] = [
     classId: '5A1',
     batchId: 'batch-5a1-gk1-toan',
     studentCode: 'HS002',
-    studentName: 'Trần Gia Bảo (Mẫu)',
-    parentName: 'Phụ huynh em Gia Bảo (Mẫu)',
+    studentName: 'Trần Gia Bảo',
+    parentName: 'Phụ huynh em Gia Bảo',
     status: 'CONFIRMED',
     scoreSummary: '9.0/10 – Vận dụng tốt các phép tính',
     teacherNote:
@@ -85,8 +85,8 @@ const BASE_SLIPS: StudentSlip[] = [
     classId: '5A1',
     batchId: 'batch-5a1-gk1-toan',
     studentCode: 'HS003',
-    studentName: 'Lê Thảo Chi (Mẫu)',
-    parentName: 'Phụ huynh em Thảo Chi (Mẫu)',
+    studentName: 'Lê Thảo Chi',
+    parentName: 'Phụ huynh em Thảo Chi',
     status: 'NOT_CREATED',
     reminderCount: 0,
     reminderLogs: [],
@@ -98,8 +98,8 @@ const BASE_SLIPS: StudentSlip[] = [
     classId: '5A1',
     batchId: 'batch-5a1-15p-tuan10',
     studentCode: 'HS001',
-    studentName: 'Nguyễn Minh An (Mẫu)',
-    parentName: 'Phụ huynh em Minh An (Mẫu)',
+    studentName: 'Nguyễn Minh An',
+    parentName: 'Phụ huynh em Minh An',
     status: 'CONFIRMED',
     scoreSummary: '9.0/10 – Cộng trừ số thập phân chính xác',
     teacherNote:
@@ -115,8 +115,8 @@ const BASE_SLIPS: StudentSlip[] = [
     classId: '5A1',
     batchId: 'batch-5a1-15p-tuan10',
     studentCode: 'HS002',
-    studentName: 'Trần Gia Bảo (Mẫu)',
-    parentName: 'Phụ huynh em Gia Bảo (Mẫu)',
+    studentName: 'Trần Gia Bảo',
+    parentName: 'Phụ huynh em Gia Bảo',
     status: 'CONFIRMED',
     scoreSummary: '9.5/10 – Đổi đơn vị đo độ dài thành thạo',
     teacherNote:
@@ -132,8 +132,8 @@ const BASE_SLIPS: StudentSlip[] = [
     classId: '5A1',
     batchId: 'batch-5a1-15p-tuan10',
     studentCode: 'HS003',
-    studentName: 'Lê Thảo Chi (Mẫu)',
-    parentName: 'Phụ huynh em Thảo Chi (Mẫu)',
+    studentName: 'Lê Thảo Chi',
+    parentName: 'Phụ huynh em Thảo Chi',
     status: 'CONFIRMED',
     scoreSummary: '8.5/10 – Tiến bộ rõ ở bài tìm thành phần chưa biết',
     teacherNote:
@@ -149,9 +149,9 @@ const BASE_SLIPS: StudentSlip[] = [
         timestamp: '26/11 17:00',
         tone: 'warm',
         scenario: 'REMIND_1',
-        preview: 'Cô/thầy mến chào Phụ huynh em Thảo Chi (Mẫu), phiếu nhận xét...',
+        preview: 'Cô/thầy mến chào Phụ huynh em Thảo Chi, phiếu nhận xét...',
         message:
-          'Cô/thầy mến chào Phụ huynh em Thảo Chi (Mẫu), phiếu nhận xét Kiểm tra 15 phút – Tuần 10 của em Lê Thảo Chi (Mẫu) hiện đã sẵn sàng. Gia đình mình dành ít phút xem nội dung trao đổi và bấm xác nhận để cô/thầy yên tâm phối hợp hỗ trợ em nhé.',
+          'Cô/thầy mến chào Phụ huynh em Thảo Chi, phiếu nhận xét Kiểm tra 15 phút – Tuần 10 của em Lê Thảo Chi hiện đã sẵn sàng. Gia đình mình dành ít phút xem nội dung trao đổi và bấm xác nhận để cô/thầy yên tâm phối hợp hỗ trợ em nhé.',
       },
     ],
   },
@@ -162,8 +162,8 @@ const BASE_SLIPS: StudentSlip[] = [
     classId: '5A2',
     batchId: 'batch-5a2-gk1-toan',
     studentCode: 'HS101',
-    studentName: 'Phạm Đức Khang (Mẫu)',
-    parentName: 'Phụ huynh em Đức Khang (Mẫu)',
+    studentName: 'Phạm Đức Khang',
+    parentName: 'Phụ huynh em Đức Khang',
     status: 'CONFIRMED',
     scoreSummary: '9.5/10 – Hoàn thành xuất sắc cả phần tính toán và hình học',
     teacherNote: 'Con tập trung học tập, trình bày bài làm sạch đẹp và đúng quy trình.',
@@ -178,8 +178,8 @@ const BASE_SLIPS: StudentSlip[] = [
     classId: '5A2',
     batchId: 'batch-5a2-gk1-toan',
     studentCode: 'HS102',
-    studentName: 'Vũ Khánh Linh (Mẫu)',
-    parentName: 'Phụ huynh em Khánh Linh (Mẫu)',
+    studentName: 'Vũ Khánh Linh',
+    parentName: 'Phụ huynh em Khánh Linh',
     status: 'CONFIRMED',
     scoreSummary: '8.5/10 – Nắm chắc kiến thức trọng tâm',
     teacherNote: 'Con làm tốt phần đổi đơn vị, cần chú ý kiểm tra lại bước đáp số.',
@@ -194,9 +194,9 @@ const BASE_SLIPS: StudentSlip[] = [
         timestamp: '30/11 17:10',
         tone: 'neutral',
         scenario: 'REMIND_1',
-        preview: 'Kính chào Phụ huynh em Khánh Linh (Mẫu), phiếu kết quả...',
+        preview: 'Kính chào Phụ huynh em Khánh Linh, phiếu kết quả...',
         message:
-          'Kính chào Phụ huynh em Khánh Linh (Mẫu), phiếu kết quả Kiểm tra Giữa kỳ I – Môn Toán của em Vũ Khánh Linh (Mẫu) đã được tạo trên hệ thống. Khi thu xếp được thời gian, mời phụ huynh xem nhận xét chi tiết và bấm xác nhận giúp cô/thầy nắm thông tin đồng hành cùng em. Trân trọng cảm ơn.',
+          'Kính chào Phụ huynh em Khánh Linh, phiếu kết quả Kiểm tra Giữa kỳ I – Môn Toán của em Vũ Khánh Linh đã được tạo trên hệ thống. Khi thu xếp được thời gian, mời phụ huynh xem nhận xét chi tiết và bấm xác nhận giúp cô/thầy nắm thông tin đồng hành cùng em. Trân trọng cảm ơn.',
       },
     ],
   },
@@ -205,8 +205,8 @@ const BASE_SLIPS: StudentSlip[] = [
     classId: '5A2',
     batchId: 'batch-5a2-gk1-toan',
     studentCode: 'HS103',
-    studentName: 'Đỗ Hoàng Nam (Mẫu)',
-    parentName: 'Phụ huynh em Hoàng Nam (Mẫu)',
+    studentName: 'Đỗ Hoàng Nam',
+    parentName: 'Phụ huynh em Hoàng Nam',
     status: 'CONFIRMED',
     scoreSummary: '8.0/10 – Đạt yêu cầu cơ bản',
     teacherNote: 'Con có tiến bộ ở các phép tính hỗn số, tiếp tục phát huy.',
@@ -221,8 +221,8 @@ const BASE_SLIPS: StudentSlip[] = [
     classId: '5A2',
     batchId: 'batch-5a2-gk1-toan',
     studentCode: 'HS104',
-    studentName: 'Bùi Ngọc Ánh (Mẫu)',
-    parentName: 'Phụ huynh em Ngọc Ánh (Mẫu)',
+    studentName: 'Bùi Ngọc Ánh',
+    parentName: 'Phụ huynh em Ngọc Ánh',
     status: 'CONFIRMED',
     scoreSummary: '9.0/10 – Tư duy logic tốt ở câu nâng cao',
     teacherNote: 'Bài làm cẩn thận, chữ viết rõ ràng.',
@@ -237,8 +237,8 @@ const BASE_SLIPS: StudentSlip[] = [
     classId: '5A2',
     batchId: 'batch-5a2-gk1-toan',
     studentCode: 'HS105',
-    studentName: 'Hoàng Tuấn Anh (Mẫu)',
-    parentName: 'Phụ huynh em Tuấn Anh (Mẫu)',
+    studentName: 'Hoàng Tuấn Anh',
+    parentName: 'Phụ huynh em Tuấn Anh',
     status: 'CONFIRMED',
     scoreSummary: '7.5/10 – Hiểu phương pháp giải',
     teacherNote: 'Con nắm được cách làm, cần luyện thêm tốc độ tính nhẩm.',
@@ -253,8 +253,8 @@ const BASE_SLIPS: StudentSlip[] = [
     classId: '5A2',
     batchId: 'batch-5a2-gk1-toan',
     studentCode: 'HS106',
-    studentName: 'Đặng Phương Anh (Mẫu)',
-    parentName: 'Phụ huynh em Phương Anh (Mẫu)',
+    studentName: 'Đặng Phương Anh',
+    parentName: 'Phụ huynh em Phương Anh',
     status: 'CREATED_PENDING',
     scoreSummary: '7.5/10 – Cần ôn thêm bài toán tỷ số phần trăm',
     teacherNote: 'Con hoàn thành phần cơ bản, gia đình nhắc con đọc kỹ đề ở bài giải cuối.',
@@ -267,9 +267,9 @@ const BASE_SLIPS: StudentSlip[] = [
         timestamp: '30/11 18:00',
         tone: 'neutral',
         scenario: 'REMIND_1',
-        preview: 'Kính chào Phụ huynh em Phương Anh (Mẫu), phiếu kết quả...',
+        preview: 'Kính chào Phụ huynh em Phương Anh, phiếu kết quả...',
         message:
-          'Kính chào Phụ huynh em Phương Anh (Mẫu), phiếu kết quả Kiểm tra Giữa kỳ I – Môn Toán của em Đặng Phương Anh (Mẫu) đã được tạo trên hệ thống. Khi thu xếp được thời gian, mời phụ huynh xem nhận xét chi tiết và bấm xác nhận giúp cô/thầy nắm thông tin đồng hành cùng em. Trân trọng cảm ơn.',
+          'Kính chào Phụ huynh em Phương Anh, phiếu kết quả Kiểm tra Giữa kỳ I – Môn Toán của em Đặng Phương Anh đã được tạo trên hệ thống. Khi thu xếp được thời gian, mời phụ huynh xem nhận xét chi tiết và bấm xác nhận giúp cô/thầy nắm thông tin đồng hành cùng em. Trân trọng cảm ơn.',
       },
     ],
     daysSinceCreated: 4,
@@ -279,8 +279,8 @@ const BASE_SLIPS: StudentSlip[] = [
     classId: '5A2',
     batchId: 'batch-5a2-gk1-toan',
     studentCode: 'HS107',
-    studentName: 'Ngô Minh Châu (Mẫu)',
-    parentName: 'Phụ huynh em Minh Châu (Mẫu)',
+    studentName: 'Ngô Minh Châu',
+    parentName: 'Phụ huynh em Minh Châu',
     status: 'CREATED_PENDING',
     scoreSummary: '8.0/10 – Hoàn thành tốt phần số thập phân',
     teacherNote: 'Con nắm chắc phép cộng trừ số thập phân, cần giữ tốc độ đều ở câu cuối.',
@@ -293,9 +293,9 @@ const BASE_SLIPS: StudentSlip[] = [
         timestamp: '27/11 19:30',
         tone: 'warm',
         scenario: 'REMIND_1',
-        preview: 'Cô/thầy mến chào Phụ huynh em Minh Châu (Mẫu), phiếu...',
+        preview: 'Cô/thầy mến chào Phụ huynh em Minh Châu, phiếu...',
         message:
-          'Cô/thầy mến chào Phụ huynh em Minh Châu (Mẫu), phiếu nhận xét Kiểm tra Giữa kỳ I – Môn Toán của em Ngô Minh Châu (Mẫu) hiện đã sẵn sàng. Gia đình mình dành ít phút xem nội dung trao đổi và bấm xác nhận để cô/thầy yên tâm phối hợp hỗ trợ em nhé.',
+          'Cô/thầy mến chào Phụ huynh em Minh Châu, phiếu nhận xét Kiểm tra Giữa kỳ I – Môn Toán của em Ngô Minh Châu hiện đã sẵn sàng. Gia đình mình dành ít phút xem nội dung trao đổi và bấm xác nhận để cô/thầy yên tâm phối hợp hỗ trợ em nhé.',
       },
     ],
     daysSinceCreated: 8,
@@ -305,8 +305,8 @@ const BASE_SLIPS: StudentSlip[] = [
     classId: '5A2',
     batchId: 'batch-5a2-gk1-toan',
     studentCode: 'HS108',
-    studentName: 'Dương Quang Dũng (Mẫu)',
-    parentName: 'Phụ huynh em Quang Dũng (Mẫu)',
+    studentName: 'Dương Quang Dũng',
+    parentName: 'Phụ huynh em Quang Dũng',
     status: 'CREATED_PENDING',
     scoreSummary: '8.5/10 – Trình bày mạch lạc',
     teacherNote: 'Con có tiến bộ rõ rệt so với giữa tháng trước.',
@@ -320,8 +320,8 @@ const BASE_SLIPS: StudentSlip[] = [
     classId: '5A2',
     batchId: 'batch-5a2-gk1-toan',
     studentCode: 'HS109',
-    studentName: 'Lý Thùy Dương (Mẫu)',
-    parentName: 'Phụ huynh em Thùy Dương (Mẫu)',
+    studentName: 'Lý Thùy Dương',
+    parentName: 'Phụ huynh em Thùy Dương',
     status: 'CREATED_PENDING',
     scoreSummary: '8.0/10 – Nắm tốt công thức diện tích',
     teacherNote: 'Con làm bài chắc chắn, cần cẩn thận hơn khi đổi đơn vị mét vuông.',
@@ -335,8 +335,8 @@ const BASE_SLIPS: StudentSlip[] = [
     classId: '5A2',
     batchId: 'batch-5a2-gk1-toan',
     studentCode: 'HS110',
-    studentName: 'Trương Hải Đăng (Mẫu)',
-    parentName: 'Phụ huynh em Hải Đăng (Mẫu)',
+    studentName: 'Trương Hải Đăng',
+    parentName: 'Phụ huynh em Hải Đăng',
     status: 'CREATED_PENDING',
     scoreSummary: '7.0/10 – Hoàn thành các câu nhận biết',
     teacherNote: 'Gia đình đồng hành nhắc con luyện thêm dạng tìm X có hai bước tính.',
@@ -350,8 +350,8 @@ const BASE_SLIPS: StudentSlip[] = [
     classId: '5A2',
     batchId: 'batch-5a2-gk1-toan',
     studentCode: 'HS111',
-    studentName: 'Võ Hương Giang (Mẫu)',
-    parentName: 'Phụ huynh em Hương Giang (Mẫu)',
+    studentName: 'Võ Hương Giang',
+    parentName: 'Phụ huynh em Hương Giang',
     status: 'NOT_CREATED',
     reminderCount: 0,
     reminderLogs: [],
@@ -361,8 +361,8 @@ const BASE_SLIPS: StudentSlip[] = [
     classId: '5A2',
     batchId: 'batch-5a2-gk1-toan',
     studentCode: 'HS112',
-    studentName: 'Phan Gia Hân (Mẫu)',
-    parentName: 'Phụ huynh em Gia Hân (Mẫu)',
+    studentName: 'Phan Gia Hân',
+    parentName: 'Phụ huynh em Gia Hân',
     status: 'NOT_CREATED',
     reminderCount: 0,
     reminderLogs: [],
@@ -441,8 +441,8 @@ function buildExtra5A2Slips(): StudentSlip[] {
   // Tổng lớp 5A2 = 36 HS: 15 CONFIRMED, 16 CREATED_PENDING (gồm 7 quá hạn >= 3 ngày), 5 NOT_CREATED -> KPI 15/31 = 48%.
   return EXTRA_5A2_SEEDS.map((seed, idx) => {
     const num = idx + 13; // 5a2-13..5a2-36, HS113..HS136
-    const studentName = `${seed.fullName} (Mẫu)`;
-    const parentName = `Phụ huynh em ${seed.callName} (Mẫu)`;
+    const studentName = seed.fullName;
+    const parentName = `Phụ huynh em ${seed.callName}`;
     const base: StudentSlip = {
       id: `5a2-${String(num).padStart(2, '0')}`,
       classId: '5A2',
@@ -512,7 +512,7 @@ export const INITIAL_SLIPS: StudentSlip[] = [
   ...buildExtra5A2Slips(),
 ];
 
-export const DEFAULT_MOCK_SCORE_SUMMARY = '8.0/10 – Đạt yêu cầu kiến thức trọng tâm (Mẫu)';
+export const DEFAULT_MOCK_SCORE_SUMMARY = '8.0/10 – Đạt yêu cầu kiến thức trọng tâm';
 export const DEFAULT_MOCK_TEACHER_NOTE =
   'Con hoàn thành đầy đủ các câu cơ bản, cần luyện thêm tốc độ tính nhẩm.';
 

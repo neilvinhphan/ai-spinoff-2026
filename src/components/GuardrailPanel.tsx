@@ -43,24 +43,24 @@ export function GuardrailPanel({
   ];
 
   return (
-    <section className="rounded-2xl bg-white p-3 ring-1 ring-stone-200/80">
+    <section className="rounded-2xl border border-[#E6E2D6]/75 bg-white p-2.5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <ShieldCheck className="h-4 w-4 text-[#1F6E65]" aria-hidden="true" />
-          <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-            Kiểm tra an toàn lời nhắn
+          <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-600">
+            Kiểm tra nội dung
           </h3>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           {onInsertViolationDemo ? (
             <button
               type="button"
               onClick={onInsertViolationDemo}
-              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-[#B91C1C]/85 transition-colors hover:bg-red-50 hover:text-[#B91C1C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B91C1C]/30 cursor-pointer"
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-[#B91C1C] underline-offset-2 transition-colors hover:text-[#991B1B] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B91C1C]/30 cursor-pointer"
             >
               <ShieldAlert className="h-3 w-3 shrink-0" aria-hidden="true" />
-              <span>Thử mẫu vi phạm</span>
+              <span>Thử mẫu lỗi</span>
             </button>
           ) : null}
 
@@ -82,7 +82,7 @@ export function GuardrailPanel({
         </div>
       </div>
 
-      <ul className="mt-2 space-y-1">
+      <ul className="mt-1.5 space-y-1">
         {guardrailRows.map((row) => {
           if (!hasContent) {
             return (
@@ -130,10 +130,10 @@ export function GuardrailPanel({
       {guardrail.warnings.length > 0 ? (
         <div
           aria-live="polite"
-          className="mt-2 rounded-xl bg-[#FEF2F2] p-2.5 text-xs text-[#B91C1C] ring-1 ring-[#FECACA]/80"
+          className="mt-1.5 rounded-xl bg-[#FEF2F2] p-2 text-xs text-[#B91C1C] ring-1 ring-[#FECACA]/80"
         >
-          <p className="font-semibold">Cần chỉnh sửa trước khi sao chép hoặc lưu:</p>
-          <ul className="mt-1 list-disc space-y-0.5 pl-4">
+          <p className="font-semibold">Cần chỉnh sửa trước khi lưu hoặc sao chép:</p>
+          <ul className="mt-0.5 list-disc space-y-0.5 pl-4">
             {guardrail.warnings.map((warning) => (
               <li key={warning}>{warning}</li>
             ))}
