@@ -18,8 +18,8 @@
 
 ## 2. Đường dẫn Demo & Hướng dẫn kiểm thử nhanh cho BGK (60 giây)
 
-- **Demo trực tuyến (Vercel):** `[LINK_VERCEL_DEMO]`
-- **Video dự phòng (90s):** `[LINK_VIDEO_DU_PHONG_90S]`
+- **Demo trực tuyến (Vercel):** https://ai-spinoff-2026.vercel.app/
+- **Video dự phòng (Google Drive — bản Ch1 90s & Ch3 60s):** https://drive.google.com/drive/folders/1U2YLRWCgUTHLLNR7eFC5J_6en8SXzf1O?usp=drive_link
 
 ### Bảng hướng dẫn kiểm thử nhanh (Checklist MVP)
 
@@ -41,7 +41,9 @@
    - `CREATED_PENDING` (**Chờ xác nhận**): phiếu đã tạo, đang chờ phụ huynh xác nhận (gắn nhãn cảnh báo khi `> 72h` / `> 7 ngày`).
    - `CONFIRMED` (**Đã xác nhận**): phụ huynh đã xác nhận trên phiếu (kèm lời nhắn nếu có).
 2. **Công thức KPI bất biến:**
-   $$\text{Tỷ lệ xác nhận (\%)} = \text{round}\left(\frac{\text{CONFIRMED}}{\text{CREATED\_PENDING} + \text{CONFIRMED}} \times 100\right)$$
+   ```math
+   \text{Tỷ lệ xác nhận (\%)} = \text{round}\left(\frac{\text{CONFIRMED}}{\text{CREATED\_PENDING} + \text{CONFIRMED}} \times 100\right)
+   ```
    - Loại trừ hoàn toàn `NOT_CREATED` khỏi mẫu số; nếu mẫu số bằng `0` trả về `0%` (không để `NaN`).
 3. **Chuẩn ngữ nghĩa hiển thị:** Phân biệt rạch ròi giữa *tạo phiếu* và *xác nhận*; bảng theo dõi giáo viên tuyệt đối không dùng nhãn *"Đã gửi"*, *"Đã đọc"* hay *"Tỷ lệ đã đọc"*.
 4. **Cơ chế nhắc 2 tầng & Guardrail 3 chốt:**
