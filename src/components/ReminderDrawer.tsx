@@ -391,7 +391,7 @@ export function ReminderDrawer({
 
   const techTraceDetail = refineMeta
     ? refineMeta.source === 'ai-api'
-      ? `Gemini · ${refineMeta.model ?? 'gemini-2.5-flash'} · ${refineMeta.latencyMs ?? 0}ms`
+      ? `Gemini · ${refineMeta.model ?? 'gemini-3.5-flash-lite'} · ${refineMeta.latencyMs ?? 0}ms`
       : 'Mẫu cục bộ'
     : '';
 

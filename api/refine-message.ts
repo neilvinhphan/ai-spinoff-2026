@@ -18,7 +18,9 @@ const TONE_LABELS: Record<Tone, string> = {
   warm: 'Thân thiện, gần gũi',
 };
 
-const SERVER_TIMEOUT_MS = 3500;
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+const DEPRECATED_MODELS = new Set(['gemini-2.5-flash']);
+const SERVER_TIMEOUT_MS = 6000;
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
 
 function clampText(value: unknown, maxLen: number): string {
@@ -26,8 +28,28 @@ function clampText(value: unknown, maxLen: number): string {
   return value.replace(/\s+/g, ' ').trim().slice(0, maxLen);
 }
 
-function jsonError(reason: string, status: number): Response {
-  return Response.json({ ok: false, reason }, { status, headers: NO_STORE_HEADERS });
+function jsonError(
+  reason: string,
+  status: number,
+  extra?: Record<string, unknown>,
+): Response {
+  return Response.json(
+    { ok: false, reason, ...extra },
+    { status, headers: NO_STORE_HEADERS },
+  );
+}
+
+async function readUpstreamErrorDetail(response: Response): Promise<string | undefined> {
+  try {
+    const payload = (await response.json()) as Record<string, unknown> | null;
+    const err = payload?.error as Record<string, unknown> | undefined;
+    if (typeof err?.message === 'string' && err.message.trim()) {
+      return err.message.trim().slice(0, 220);
+    }
+  } catch {
+    // Bỏ qua nếu body lỗi không phải JSON
+  }
+  return undefined;
 }
 
 function stripOuterQuotes(text: string): string {
@@ -103,10 +125,13 @@ export async function POST(request: Request): Promise<Response> {
   const teacherNote = clampText(record.teacherNote, 240);
   const parentMessage = clampText(record.parentMessage, 320);
 
-  const model = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    model,
-  )}:generateContent`;
+  const envModel = process.env.GEMINI_MODEL?.trim();
+  const primaryModel =
+    envModel && !DEPRECATED_MODELS.has(envModel) ? envModel : DEFAULT_GEMINI_MODEL;
+  const candidateModels =
+    primaryModel === DEFAULT_GEMINI_MODEL
+      ? [DEFAULT_GEMINI_MODEL]
+      : [primaryModel, DEFAULT_GEMINI_MODEL];
 
   const systemInstruction = [
     'Bạn là trợ lý soạn lời nhắn giáo viên trao đổi với phụ huynh trong ứng dụng Trợ lý chấm bài.',
@@ -139,68 +164,113 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  const controller = new AbortController();
-  let timedOut = false;
-  const timeoutId = setTimeout(() => {
-    timedOut = true;
-    controller.abort();
-  }, SERVER_TIMEOUT_MS);
+  const requestPayload = JSON.stringify({
+    systemInstruction: {
+      parts: [{ text: systemInstruction }],
+    },
+    contents: [
+      {
+        role: 'user',
+        parts: [{ text: userLines.join('\n') }],
+      },
+    ],
+    generationConfig: {
+      temperature: 0.4,
+      maxOutputTokens: 1024,
+    },
+  });
 
   const startedAt = Date.now();
+  let activeModel = candidateModels[0];
+  let upstream: Response | null = null;
+  let lastErrorWasTimeout = false;
 
-  try {
-    const upstream = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey,
-      },
-      signal: controller.signal,
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: systemInstruction }],
+  for (let i = 0; i < candidateModels.length; i += 1) {
+    activeModel = candidateModels[i];
+    const hasFallback = i < candidateModels.length - 1;
+    const attemptTimeoutMs = hasFallback ? 3000 : SERVER_TIMEOUT_MS;
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      activeModel,
+    )}:generateContent`;
+
+    const controller = new AbortController();
+    let timedOut = false;
+    const timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, attemptTimeoutMs);
+
+    try {
+      upstream = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
         },
-        contents: [
-          {
-            role: 'user',
-            parts: [{ text: userLines.join('\n') }],
-          },
-        ],
-        generationConfig: {
-          temperature: 0.4,
-          maxOutputTokens: 280,
-        },
-      }),
-    });
+        signal: controller.signal,
+        body: requestPayload,
+      });
 
-    const latencyMs = Math.max(1, Date.now() - startedAt);
+      if (upstream.ok) {
+        lastErrorWasTimeout = false;
+        break;
+      }
 
-    if (!upstream.ok) {
-      return jsonError('upstream-error', 502);
+      const shouldFallback =
+        hasFallback && (upstream.status === 404 || upstream.status === 400);
+      if (!shouldFallback) {
+        lastErrorWasTimeout = false;
+        break;
+      }
+    } catch (error) {
+      lastErrorWasTimeout =
+        timedOut || (error instanceof Error && error.name === 'AbortError');
+      upstream = null;
+      if (!hasFallback) {
+        if (lastErrorWasTimeout) {
+          return jsonError('upstream-timeout', 504, { model: activeModel });
+        }
+        return jsonError('upstream-network-error', 502, { model: activeModel });
+      }
+    } finally {
+      clearTimeout(timeoutId);
     }
-
-    const data: unknown = await upstream.json();
-    const text = extractGeminiText(data);
-    if (!text) {
-      return jsonError('empty-upstream-response', 502);
-    }
-
-    return Response.json(
-      {
-        ok: true,
-        text,
-        provider: 'gemini',
-        model,
-        latencyMs,
-      },
-      { status: 200, headers: NO_STORE_HEADERS },
-    );
-  } catch (error) {
-    if (timedOut || (error instanceof Error && error.name === 'AbortError')) {
-      return jsonError('upstream-timeout', 504);
-    }
-    return jsonError('upstream-network-error', 502);
-  } finally {
-    clearTimeout(timeoutId);
   }
+
+  const latencyMs = Math.max(1, Date.now() - startedAt);
+
+  if (!upstream) {
+    return jsonError(
+      lastErrorWasTimeout ? 'upstream-timeout' : 'upstream-network-error',
+      lastErrorWasTimeout ? 504 : 502,
+      { model: activeModel },
+    );
+  }
+
+  if (!upstream.ok) {
+    const upstreamStatus = upstream.status;
+    const upstreamDetail = await readUpstreamErrorDetail(upstream);
+    return jsonError('upstream-error', 502, {
+      upstreamStatus,
+      upstreamDetail,
+      model: activeModel,
+    });
+  }
+
+  const data: unknown = await upstream.json();
+  const text = extractGeminiText(data);
+  if (!text) {
+    return jsonError('empty-upstream-response', 502, { model: activeModel });
+  }
+
+  return Response.json(
+    {
+      ok: true,
+      text,
+      provider: 'gemini',
+      model: activeModel,
+      latencyMs,
+    },
+    { status: 200, headers: NO_STORE_HEADERS },
+  );
 }

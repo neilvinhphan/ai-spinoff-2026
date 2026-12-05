@@ -10,7 +10,7 @@ import type {
   ReminderScenario,
 } from '../types/tracker';
 
-export const AI_REQUEST_TIMEOUT_MS = 4000;
+export const AI_REQUEST_TIMEOUT_MS = 9500;
 export const DEFAULT_AI_PROXY_ENDPOINT = '/api/refine-message';
 
 const SCORE_PATTERNS: readonly RegExp[] = [
@@ -427,7 +427,7 @@ export async function refineReminderMessage(
       source: 'ai-api',
       provider: proxyResult.provider,
       model:
-        proxyResult.model ?? params.apiConfig?.model?.trim() ?? 'gemini-2.5-flash',
+        proxyResult.model ?? params.apiConfig?.model?.trim() ?? 'gemini-3.5-flash-lite',
       latencyMs,
       usedFallback: false,
       variantIndex: params.variantIndex ?? 0,
