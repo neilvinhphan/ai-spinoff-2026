@@ -1,6 +1,6 @@
 # Trợ lý chấm bài · Đồng hành cùng con (Đề 08 — Parent Feedback Tracker)
 
-> **Module Spin-off của *Trợ lý chấm bài v1.15.12*** · Đội **ComeForFood** (Tech Lead: Vinh · Data/AI & QA: Tờ rung) · AI Spin-off Innovation Hackathon 2026.
+> **Module Spin-off của *Trợ lý chấm bài v1.15.12*** · Đội **ComeForFood** (Tech Lead: Vinh · Data/AI & QA: Trung) · AI Spin-off Innovation Hackathon 2026.
 
 ---
 
