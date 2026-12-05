@@ -72,11 +72,11 @@ function getInitialWorkspaceTab(): WorkspaceTab {
 }
 
 function getInitialBatchSubView(): BatchSubView {
-  if (typeof window === 'undefined') return 'step4';
+  if (typeof window === 'undefined') return 'step3';
   const params = new URLSearchParams(window.location.search);
   const stepParam = params.get('step');
-  if (stepParam === 'results') return 'step3';
-  return 'step4';
+  if (stepParam === 'step4' || stepParam === 'tracker') return 'step4';
+  return 'step3';
 }
 
 export default function App() {
@@ -390,7 +390,7 @@ export default function App() {
     resetMockData();
     setActiveView({ mode: 'teacher' });
     setWorkspaceTab('class');
-    setBatchSubView('step4');
+    setBatchSubView('step3');
     setSplitSlipId(null);
     setMobileMenuOpen(false);
     setHighlightedStudentId(null);
@@ -427,9 +427,9 @@ export default function App() {
     let nextUrl = window.location.pathname;
 
     if (isDefaultContext) {
-      if (batchSubView !== 'step4') {
+      if (batchSubView !== 'step3') {
         const params = new URLSearchParams();
-        params.set('step', 'results');
+        params.set('step', 'step4');
         nextUrl = `${window.location.pathname}?${params.toString()}`;
       }
     } else {
@@ -440,8 +440,8 @@ export default function App() {
       params.set('view', effectiveView);
       if (effectiveView === 'parent' && activeParentSlip) {
         params.set('student', activeParentSlip.id);
-      } else if (workspaceTab === 'class' && batchSubView !== 'step4') {
-        params.set('step', 'results');
+      } else if (workspaceTab === 'class' && batchSubView !== 'step3') {
+        params.set('step', 'step4');
       }
       nextUrl = `${window.location.pathname}?${params.toString()}`;
     }
