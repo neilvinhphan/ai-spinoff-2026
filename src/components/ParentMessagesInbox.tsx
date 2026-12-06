@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Check,
   CheckCircle2,
   Clock,
   ExternalLink,
@@ -10,7 +11,13 @@ import {
   Search,
   Sparkles,
   X,
+  Zap,
 } from 'lucide-react';
+import {
+  BATCH_THANK_YOU_PRESETS,
+  renderMessageTemplate,
+  type BatchThankYouPreset,
+} from '../data/messageTemplates';
 import type { ClassRoom, GradingBatch, StudentSlip } from '../types/tracker';
 import { normalizeVi } from '../utils/textUtils';
 
@@ -20,6 +27,7 @@ export interface ParentMessagesInboxProps {
   batches: readonly GradingBatch[];
   onReplyWithAi: (slip: StudentSlip) => void;
   onOpenParentSlip: (slip: StudentSlip) => void;
+  onBatchQuickReply: (slipIds: string[], preset: BatchThankYouPreset) => void;
 }
 
 type InboxFilter = 'ALL' | 'UNREPLIED';
@@ -42,11 +50,17 @@ export function ParentMessagesInbox({
   batches,
   onReplyWithAi,
   onOpenParentSlip,
+  onBatchQuickReply,
 }: ParentMessagesInboxProps) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<InboxFilter>('ALL');
   const [selectedSlipId, setSelectedSlipId] = useState<string | null>(null);
   const [mobileShowDetail, setMobileShowDetail] = useState(false);
+  const [selectedBatchIds, setSelectedBatchIds] = useState<string[]>([]);
+  const [activePresetId, setActivePresetId] = useState<string>(
+    BATCH_THANK_YOU_PRESETS[0].id,
+  );
+  const selectAllRef = useRef<HTMLInputElement | null>(null);
 
   const classMap = useMemo(
     () => new Map(classes.map((cls) => [cls.id, cls])),
@@ -105,6 +119,84 @@ export function ParentMessagesInbox({
     }
     return filteredSlips[0];
   }, [filteredSlips, selectedSlipId]);
+
+  const validSelectedIds = useMemo(() => {
+    if (selectedBatchIds.length === 0) return [];
+    const unrepliedIdSet = new Set(
+      messageSlips.filter((s) => !hasThankYouReply(s)).map((s) => s.id),
+    );
+    return selectedBatchIds.filter((id) => unrepliedIdSet.has(id));
+  }, [selectedBatchIds, messageSlips]);
+
+  const selectedIdSet = useMemo(() => new Set(validSelectedIds), [validSelectedIds]);
+
+  const visibleUnrepliedSlips = useMemo(
+    () => filteredSlips.filter((slip) => !hasThankYouReply(slip)),
+    [filteredSlips],
+  );
+
+  const allVisibleUnrepliedSelected =
+    visibleUnrepliedSlips.length > 0 &&
+    visibleUnrepliedSlips.every((s) => selectedIdSet.has(s.id));
+
+  const someVisibleUnrepliedSelected =
+    !allVisibleUnrepliedSelected &&
+    visibleUnrepliedSlips.some((s) => selectedIdSet.has(s.id));
+
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = someVisibleUnrepliedSelected;
+    }
+  }, [someVisibleUnrepliedSelected]);
+
+  const handleToggleSelectSlip = (slipId: string) => {
+    setSelectedBatchIds((prev) =>
+      prev.includes(slipId)
+        ? prev.filter((id) => id !== slipId)
+        : [...prev, slipId],
+    );
+  };
+
+  const handleToggleSelectAllVisible = () => {
+    if (allVisibleUnrepliedSelected) {
+      const visibleIdSet = new Set(visibleUnrepliedSlips.map((s) => s.id));
+      setSelectedBatchIds((prev) => prev.filter((id) => !visibleIdSet.has(id)));
+    } else {
+      const nextSet = new Set(validSelectedIds);
+      for (const slip of visibleUnrepliedSlips) {
+        nextSet.add(slip.id);
+      }
+      setSelectedBatchIds(Array.from(nextSet));
+    }
+  };
+
+  const activePreset =
+    BATCH_THANK_YOU_PRESETS.find((preset) => preset.id === activePresetId) ??
+    BATCH_THANK_YOU_PRESETS[0];
+
+  const firstSelectedSlip = useMemo(() => {
+    if (validSelectedIds.length === 0) return null;
+    return messageSlips.find((s) => s.id === validSelectedIds[0]) ?? null;
+  }, [validSelectedIds, messageSlips]);
+
+  const previewText = useMemo(() => {
+    if (!firstSelectedSlip) return '';
+    const batchTitle = batchMap.get(firstSelectedSlip.batchId)?.title ?? '';
+    return renderMessageTemplate(activePreset.content, {
+      studentName: firstSelectedSlip.studentName,
+      examTitle: batchTitle,
+      parentName: firstSelectedSlip.parentName,
+    });
+  }, [firstSelectedSlip, activePreset, batchMap]);
+
+  const handleSubmitBatchReply = () => {
+    if (validSelectedIds.length === 0) return;
+    if (filter === 'ALL' && activeSlip) {
+      setSelectedSlipId(activeSlip.id);
+    }
+    onBatchQuickReply(validSelectedIds, activePreset);
+    setSelectedBatchIds([]);
+  };
 
   const activeClassRoom = activeSlip ? classMap.get(activeSlip.classId) : undefined;
   const activeBatch = activeSlip ? batchMap.get(activeSlip.batchId) : undefined;
@@ -205,6 +297,45 @@ export function ParentMessagesInbox({
               </div>
             </div>
 
+            {visibleUnrepliedSlips.length > 0 || validSelectedIds.length > 0 ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6E2D6]/60 bg-[#FAF9F6] px-3.5 py-2">
+                {visibleUnrepliedSlips.length > 0 ? (
+                  <label className="inline-flex cursor-pointer select-none items-center gap-2 text-xs font-medium text-slate-700">
+                    <input
+                      ref={selectAllRef}
+                      type="checkbox"
+                      data-testid="inbox-select-all-unreplied"
+                      checked={allVisibleUnrepliedSelected}
+                      onChange={handleToggleSelectAllVisible}
+                      className="h-4 w-4 cursor-pointer rounded border-stone-300 accent-[#1F6E65]"
+                    />
+                    <span className="tabular-nums">
+                      Chọn chưa phản hồi ({visibleUnrepliedSlips.length})
+                    </span>
+                  </label>
+                ) : (
+                  <span className="text-xs text-slate-500">
+                    Không còn mục chưa phản hồi ở bộ lọc này
+                  </span>
+                )}
+
+                {validSelectedIds.length > 0 ? (
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="font-semibold tabular-nums text-[#1F6E65]">
+                      Đã chọn {validSelectedIds.length}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedBatchIds([])}
+                      className="font-medium text-slate-500 underline underline-offset-2 hover:text-slate-800 cursor-pointer"
+                    >
+                      Bỏ chọn
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
             {filteredSlips.length === 0 ? (
               <div className="px-4 py-8 text-center text-xs text-slate-500">
                 Không có lời nhắn nào khớp bộ lọc.
@@ -214,57 +345,88 @@ export function ParentMessagesInbox({
                 {filteredSlips.map((slip) => {
                   const isSelected = activeSlip?.id === slip.id;
                   const isReplied = hasThankYouReply(slip);
+                  const isTicked = !isReplied && selectedIdSet.has(slip.id);
                   const clsName = classMap.get(slip.classId)?.name ?? slip.classId;
                   const batchTitle = batchMap.get(slip.batchId)?.title ?? '';
 
                   return (
-                    <button
+                    <div
                       key={slip.id}
-                      type="button"
-                      data-testid={`inbox-item-${slip.id}`}
-                      onClick={() => {
-                        setSelectedSlipId(slip.id);
-                        setMobileShowDetail(true);
-                      }}
-                      className={`block w-full px-3.5 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1F6E65]/40 cursor-pointer ${
-                        isSelected
-                          ? 'bg-[#E6F4F1]/75'
-                          : 'hover:bg-[#FAF9F6]'
+                      className={`flex items-start gap-2.5 px-3.5 py-3 transition-colors ${
+                        isTicked
+                          ? 'bg-[#F0FDF9]'
+                          : isSelected
+                            ? 'bg-[#E6F4F1]/75'
+                            : 'hover:bg-[#FAF9F6]'
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-[#1E293B]">
-                            {slip.studentName}
-                          </p>
-                          <p className="truncate text-[11px] text-slate-500">
-                            {clsName} · {batchTitle}
-                          </p>
+                      {!isReplied ? (
+                        <label
+                          className="mt-0.5 flex shrink-0 cursor-pointer items-center"
+                          title="Tick chọn để phản hồi đồng loạt"
+                        >
+                          <input
+                            type="checkbox"
+                            data-testid={`inbox-select-${slip.id}`}
+                            checked={isTicked}
+                            onChange={() => handleToggleSelectSlip(slip.id)}
+                            aria-label={`Chọn ${slip.studentName}`}
+                            className="h-4 w-4 cursor-pointer rounded border-stone-300 accent-[#1F6E65]"
+                          />
+                        </label>
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          title="Đã phản hồi"
+                          className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#ECFDF5] text-[#047857]"
+                        >
+                          <Check className="h-3 w-3" />
+                        </span>
+                      )}
+
+                      <button
+                        type="button"
+                        data-testid={`inbox-item-${slip.id}`}
+                        onClick={() => {
+                          setSelectedSlipId(slip.id);
+                          setMobileShowDetail(true);
+                        }}
+                        className="min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/40 cursor-pointer"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-[#1E293B]">
+                              {slip.studentName}
+                            </p>
+                            <p className="truncate text-[11px] text-slate-500">
+                              {clsName} · {batchTitle}
+                            </p>
+                          </div>
+
+                          {isReplied ? (
+                            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-semibold text-[#047857] ring-1 ring-[#A7F3D0]/80">
+                              <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+                              <span>Đã phản hồi</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FFFBEB] px-2 py-0.5 text-[10px] font-semibold text-[#B45309] ring-1 ring-[#FDE68A]/90">
+                              <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                              <span>Chưa phản hồi</span>
+                            </span>
+                          )}
                         </div>
 
-                        {isReplied ? (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-semibold text-[#047857] ring-1 ring-[#A7F3D0]/80">
-                            <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
-                            <span>Đã phản hồi</span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FFFBEB] px-2 py-0.5 text-[10px] font-semibold text-[#B45309] ring-1 ring-[#FDE68A]/90">
-                            <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
-                            <span>Chưa phản hồi</span>
-                          </span>
-                        )}
-                      </div>
-
-                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-600">
-                        “{slip.parentMessage}”
-                      </p>
-
-                      {slip.confirmedAt ? (
-                        <p className="mt-1 text-[10px] tabular-nums text-slate-400">
-                          {slip.confirmedAt}
+                        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-600">
+                          “{slip.parentMessage}”
                         </p>
-                      ) : null}
-                    </button>
+
+                        {slip.confirmedAt ? (
+                          <p className="mt-1 text-[10px] tabular-nums text-slate-400">
+                            {slip.confirmedAt}
+                          </p>
+                        ) : null}
+                      </button>
+                    </div>
                   );
                 })}
               </div>
@@ -410,6 +572,78 @@ export function ParentMessagesInbox({
           </section>
         </div>
       )}
+
+      {/* Thanh thao tác nổi phản hồi đồng loạt */}
+      {validSelectedIds.length > 0 && firstSelectedSlip ? (
+        <div
+          data-testid="inbox-batch-reply-bar"
+          role="region"
+          aria-label="Thao tác phản hồi đồng loạt"
+          className="animate-toast-up sticky bottom-[66px] z-30 space-y-2.5 rounded-2xl bg-[#1F6E65] p-3.5 text-white shadow-lg ring-1 ring-white/15 lg:bottom-12"
+        >
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-medium tabular-nums sm:text-[13px]">
+                Đã chọn <strong className="font-bold">{validSelectedIds.length}</strong> lời nhắn
+              </span>
+              <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-50">
+                An toàn 3/3 · Tự điền tên từng PH/HS
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-testid="inbox-clear-selection-btn"
+                onClick={() => setSelectedBatchIds([])}
+                className="inline-flex min-h-[34px] items-center justify-center rounded-xl bg-white/10 px-3 py-1 text-xs font-medium text-white transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 cursor-pointer"
+              >
+                Bỏ chọn
+              </button>
+              <button
+                type="button"
+                data-testid="inbox-batch-reply-submit-btn"
+                onClick={handleSubmitBatchReply}
+                className="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-1 text-xs font-bold text-[#1F6E65] shadow-xs transition-colors hover:bg-emerald-50 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/75 cursor-pointer"
+              >
+                <Zap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Phản hồi nhanh ({validSelectedIds.length} PH)</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-white/15 pt-2.5">
+            <span className="mr-1 text-[11px] font-medium text-emerald-100">
+              Mẫu áp dụng:
+            </span>
+            {BATCH_THANK_YOU_PRESETS.map((preset) => {
+              const isPresetActive = preset.id === activePreset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  data-testid={`inbox-preset-${preset.id}`}
+                  onClick={() => setActivePresetId(preset.id)}
+                  className={`min-h-[30px] rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 cursor-pointer ${
+                    isPresetActive
+                      ? 'bg-white text-[#1F6E65] shadow-xs'
+                      : 'bg-white/10 text-emerald-50 hover:bg-white/20'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="rounded-xl bg-white/10 px-3 py-2 text-xs leading-relaxed text-emerald-50">
+            <span className="font-semibold text-white">
+              Xem trước ({firstSelectedSlip.studentName}):{' '}
+            </span>
+            “{previewText}”
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

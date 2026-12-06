@@ -22,6 +22,7 @@ import { ParentSlipView } from './components/ParentSlipView';
 import { ReminderDrawer } from './components/ReminderDrawer';
 import { Step3ResultsView } from './components/Step3ResultsView';
 import { StudentTable } from './components/StudentTable';
+import type { BatchThankYouPreset } from './data/messageTemplates';
 import { MOCK_BATCHES, MOCK_CLASSES } from './data/mockData';
 import {
   computeKpiForSlips,
@@ -104,6 +105,7 @@ export default function App() {
     confirmSlip,
     logReminder,
     logBatchReminder,
+    logBatchThankYou,
     triggerSystemReminder,
     triggerBatchSystemReminder,
     resetMockData,
@@ -378,6 +380,17 @@ export default function App() {
     );
   };
 
+  const handleBatchQuickReply = (slipIds: string[], preset: BatchThankYouPreset) => {
+    if (slipIds.length === 0) return;
+    logBatchThankYou(slipIds, {
+      templateContent: preset.content,
+      tone: preset.tone,
+    });
+    setToastMessage(
+      `Đã lưu phản hồi nhanh cho ${slipIds.length} phụ huynh (tự điền tên từng em)`,
+    );
+  };
+
   const handleConfirmSlip = (studentId: string, parentMessage: string) => {
     confirmSlip(studentId, parentMessage);
     if (isSplitActive) {
@@ -566,6 +579,7 @@ export default function App() {
                 selectBatch(slip.batchId, 'ALL');
                 handleOpenParentView(slip.id);
               }}
+              onBatchQuickReply={handleBatchQuickReply}
             />
           ) : workspaceTab === 'overview' ? (
             <div className="animate-fade-in space-y-3">

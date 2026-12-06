@@ -313,3 +313,34 @@ export function buildSystemReminderMessage(
   const safeRound = Math.max(1, Math.floor(nextRound));
   return `[Thông báo hệ thống · Trợ lý chấm bài] Phiếu kết quả ${safeExamTitle} của em ${safeStudentName} hiện đang chờ phụ huynh xác nhận trên phiếu điện tử. (Nhắc tự động lần ${safeRound})`;
 }
+
+export interface BatchThankYouPreset {
+  id: string;
+  label: string;
+  tone: MessageTone;
+  content: string;
+}
+
+export const BATCH_THANK_YOU_PRESETS: readonly BatchThankYouPreset[] = [
+  {
+    id: 'thank-confirm',
+    label: 'Cảm ơn xác nhận',
+    tone: 'neutral',
+    content:
+      'Cảm ơn {{parentName}} đã xác nhận phiếu {{examTitle}} của em {{studentName}}. Cô/thầy rất trân trọng sự đồng hành của gia đình.',
+  },
+  {
+    id: 'note-support',
+    label: 'Ghi nhận & phối hợp',
+    tone: 'warm',
+    content:
+      'Cô/thầy đã ghi nhận trao đổi của {{parentName}} và sẽ lưu ý đồng hành thêm cùng em {{studentName}} trên lớp ạ.',
+  },
+  {
+    id: 'concise',
+    label: 'Ngắn gọn',
+    tone: 'concise',
+    content:
+      'Đã tiếp nhận phản hồi từ {{parentName}} cho phiếu của em {{studentName}}. Cảm ơn gia đình luôn quan tâm và phối hợp cùng lớp ạ.',
+  },
+] as const;

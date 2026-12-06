@@ -6,7 +6,10 @@ import {
   MOCK_BATCHES,
   MOCK_CLASSES,
 } from '../data/mockData';
-import { buildSystemReminderMessage } from '../data/messageTemplates';
+import {
+  buildSystemReminderMessage,
+  renderMessageTemplate,
+} from '../data/messageTemplates';
 import type {
   ClassKpiSummary,
   ClassRoom,
@@ -334,6 +337,11 @@ export interface LogReminderInput {
   senderType?: ReminderSenderType;
 }
 
+export interface LogBatchThankYouInput {
+  templateContent: string;
+  tone: MessageTone;
+}
+
 function getInitialSelectionFromUrl(slips: readonly StudentSlip[]): {
   classId: string;
   batchId: string;
@@ -632,6 +640,57 @@ export function useTrackerStore() {
     [persistAndBroadcast],
   );
 
+  const logBatchThankYou = useCallback(
+    (slipIds: string[], payload: LogBatchThankYouInput) => {
+      if (slipIds.length === 0) return;
+      const idSet = new Set(slipIds);
+      const now = formatTimestamp();
+
+      setSlips((prev) => {
+        let changed = false;
+        const next = prev.map((slip) => {
+          if (
+            !idSet.has(slip.id) ||
+            slip.status !== 'CONFIRMED' ||
+            slip.reminderLogs.some((log) => log.scenario === 'THANK_YOU')
+          ) {
+            return slip;
+          }
+          changed = true;
+          const batchTitle = getBatchById(slip.batchId).title;
+          const renderedMessage = renderMessageTemplate(payload.templateContent, {
+            studentName: slip.studentName,
+            examTitle: batchTitle,
+            parentName: slip.parentName,
+          });
+          const preview =
+            renderedMessage.length > 60
+              ? `${renderedMessage.slice(0, 60)}…`
+              : renderedMessage;
+          const thankLog: ReminderLogItem = {
+            round: 0,
+            timestamp: now,
+            tone: payload.tone,
+            scenario: 'THANK_YOU',
+            senderType: 'teacher',
+            preview,
+            message: renderedMessage || undefined,
+          };
+          return {
+            ...slip,
+            lastRemindedAt: now,
+            reminderLogs: [...slip.reminderLogs, thankLog],
+          };
+        });
+        if (changed) {
+          persistAndBroadcast(next, 'SLIPS_UPDATED');
+        }
+        return changed ? next : prev;
+      });
+    },
+    [persistAndBroadcast],
+  );
+
   const triggerSystemReminder = useCallback(
     (slipId: string) => {
       const now = formatTimestamp();
@@ -861,6 +920,7 @@ export function useTrackerStore() {
     confirmSlip,
     logReminder,
     logBatchReminder,
+    logBatchThankYou,
     triggerSystemReminder,
     triggerBatchSystemReminder,
     resetMockData,
