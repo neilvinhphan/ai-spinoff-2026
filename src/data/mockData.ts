@@ -1,4 +1,9 @@
-import type { ClassRoom, GradingBatch, StudentSlip } from '../types/tracker';
+import type {
+  ClassRoom,
+  DirectChatTopic,
+  GradingBatch,
+  StudentSlip,
+} from '../types/tracker';
 
 export const MOCK_CLASS_5A1: ClassRoom = {
   id: '5A1',
@@ -147,11 +152,12 @@ const BASE_SLIPS: StudentSlip[] = [
       {
         round: 1,
         timestamp: '26/11 17:00',
-        tone: 'warm',
+        tone: 'neutral',
         scenario: 'REMIND_1',
-        preview: 'Cô/thầy mến chào Phụ huynh em Thảo Chi, phiếu nhận xét...',
+        senderType: 'system',
+        preview: '[Thông báo hệ thống · Trợ lý chấm bài] Phiếu kết quả Kiểm tra...',
         message:
-          'Cô/thầy mến chào Phụ huynh em Thảo Chi, phiếu nhận xét Kiểm tra 15 phút – Tuần 10 của em Lê Thảo Chi hiện đã sẵn sàng. Gia đình mình dành ít phút xem nội dung trao đổi và bấm xác nhận để cô/thầy yên tâm phối hợp hỗ trợ em nhé.',
+          '[Thông báo hệ thống · Trợ lý chấm bài] Phiếu kết quả Kiểm tra 15 phút – Tuần 10 của em Lê Thảo Chi hiện đang chờ phụ huynh xác nhận trên phiếu điện tử. (Nhắc tự động lần 1)',
       },
     ],
   },
@@ -186,6 +192,14 @@ const BASE_SLIPS: StudentSlip[] = [
     createdAt: '29/11 08:30',
     confirmedAt: '30/11 19:20',
     parentMessage: 'Cảm ơn cô đã nhắc! Nhờ cô gợi ý thêm 1–2 dạng bài đổi đơn vị diện tích để cuối tuần gia đình cho con luyện thêm được không ạ?',
+    directChatRequest: {
+      topic: 'HOME_TUTORING',
+      timeSlot: 'Buổi tối (19:30–21:00)',
+      question:
+        'Nhờ cô gợi ý thêm 1–2 dạng bài đổi đơn vị diện tích để cuối tuần gia đình cho con luyện thêm được không ạ?',
+      status: 'PENDING',
+      requestedAt: '30/11 19:20',
+    },
     reminderCount: 1,
     lastRemindedAt: '30/11 17:10',
     reminderLogs: [
@@ -194,9 +208,10 @@ const BASE_SLIPS: StudentSlip[] = [
         timestamp: '30/11 17:10',
         tone: 'neutral',
         scenario: 'REMIND_1',
-        preview: 'Kính chào Phụ huynh em Khánh Linh, phiếu kết quả...',
+        senderType: 'system',
+        preview: '[Thông báo hệ thống · Trợ lý chấm bài] Phiếu kết quả Kiểm tra...',
         message:
-          'Kính chào Phụ huynh em Khánh Linh, phiếu kết quả Kiểm tra Giữa kỳ I – Môn Toán của em Vũ Khánh Linh đã được tạo trên hệ thống. Khi thu xếp được thời gian, mời phụ huynh xem nhận xét chi tiết và bấm xác nhận giúp cô/thầy nắm thông tin đồng hành cùng em. Trân trọng cảm ơn.',
+          '[Thông báo hệ thống · Trợ lý chấm bài] Phiếu kết quả Kiểm tra Giữa kỳ I – Môn Toán của em Vũ Khánh Linh hiện đang chờ phụ huynh xác nhận trên phiếu điện tử. (Nhắc tự động lần 1)',
       },
     ],
   },
@@ -213,6 +228,14 @@ const BASE_SLIPS: StudentSlip[] = [
     createdAt: '02/12 08:35',
     confirmedAt: '02/12 14:40',
     parentMessage: 'Gia đình đã nhận phiếu ạ. Cô cho hỏi ở phần hỗn số con thường nhầm bước quy đồng hay bước rút gọn để bố mẹ kèm đúng chỗ ạ?',
+    directChatRequest: {
+      topic: 'DETAIL_WORK',
+      timeSlot: 'Cuối giờ chiều (16:30–17:30)',
+      question:
+        'Cô cho hỏi ở phần hỗn số con thường nhầm bước quy đồng hay bước rút gọn để bố mẹ kèm đúng chỗ ạ?',
+      status: 'PENDING',
+      requestedAt: '02/12 14:40',
+    },
     reminderCount: 0,
     reminderLogs: [],
   },
@@ -245,6 +268,14 @@ const BASE_SLIPS: StudentSlip[] = [
     createdAt: '02/12 08:45',
     confirmedAt: '02/12 20:05',
     parentMessage: 'Gia đình đã nắm nhận xét. Mỗi tối nên cho con luyện tính nhẩm khoảng bao nhiêu phút để không bị quá tải ạ cô?',
+    directChatRequest: {
+      topic: 'HOME_TUTORING',
+      timeSlot: 'Buổi tối (19:30–21:00)',
+      question:
+        'Mỗi tối nên cho con luyện tính nhẩm khoảng bao nhiêu phút để không bị quá tải ạ cô?',
+      status: 'PENDING',
+      requestedAt: '02/12 20:05',
+    },
     reminderCount: 0,
     reminderLogs: [],
   },
@@ -267,9 +298,10 @@ const BASE_SLIPS: StudentSlip[] = [
         timestamp: '30/11 18:00',
         tone: 'neutral',
         scenario: 'REMIND_1',
-        preview: 'Kính chào Phụ huynh em Phương Anh, phiếu kết quả...',
+        senderType: 'system',
+        preview: '[Thông báo hệ thống · Trợ lý chấm bài] Phiếu kết quả Kiểm tra...',
         message:
-          'Kính chào Phụ huynh em Phương Anh, phiếu kết quả Kiểm tra Giữa kỳ I – Môn Toán của em Đặng Phương Anh đã được tạo trên hệ thống. Khi thu xếp được thời gian, mời phụ huynh xem nhận xét chi tiết và bấm xác nhận giúp cô/thầy nắm thông tin đồng hành cùng em. Trân trọng cảm ơn.',
+          '[Thông báo hệ thống · Trợ lý chấm bài] Phiếu kết quả Kiểm tra Giữa kỳ I – Môn Toán của em Đặng Phương Anh hiện đang chờ phụ huynh xác nhận trên phiếu điện tử. (Nhắc tự động lần 1)',
       },
     ],
     daysSinceCreated: 4,
@@ -291,11 +323,12 @@ const BASE_SLIPS: StudentSlip[] = [
       {
         round: 1,
         timestamp: '27/11 19:30',
-        tone: 'warm',
+        tone: 'neutral',
         scenario: 'REMIND_1',
-        preview: 'Cô/thầy mến chào Phụ huynh em Minh Châu, phiếu...',
+        senderType: 'system',
+        preview: '[Thông báo hệ thống · Trợ lý chấm bài] Phiếu kết quả Kiểm tra...',
         message:
-          'Cô/thầy mến chào Phụ huynh em Minh Châu, phiếu nhận xét Kiểm tra Giữa kỳ I – Môn Toán của em Ngô Minh Châu hiện đã sẵn sàng. Gia đình mình dành ít phút xem nội dung trao đổi và bấm xác nhận để cô/thầy yên tâm phối hợp hỗ trợ em nhé.',
+          '[Thông báo hệ thống · Trợ lý chấm bài] Phiếu kết quả Kiểm tra Giữa kỳ I – Môn Toán của em Ngô Minh Châu hiện đang chờ phụ huynh xác nhận trên phiếu điện tử. (Nhắc tự động lần 1)',
       },
     ],
     daysSinceCreated: 8,
@@ -466,7 +499,7 @@ function buildExtra5A2Slips(): StudentSlip[] {
     if (idx < 11) {
       const isOverdue = idx < 5;
       const daysSinceCreated = isOverdue ? (idx % 2 === 0 ? 4 : 8) : 1 + (idx % 2);
-      const reminderMessage = `Kính chào ${parentName}, phiếu kết quả Kiểm tra Giữa kỳ I – Môn Toán của em ${studentName} đã được tạo trên hệ thống. Khi thu xếp được thời gian, mời phụ huynh xem nhận xét chi tiết và bấm xác nhận giúp cô/thầy nắm thông tin đồng hành cùng em. Trân trọng cảm ơn.`;
+      const reminderMessage = `[Thông báo hệ thống · Trợ lý chấm bài] Phiếu kết quả Kiểm tra Giữa kỳ I – Môn Toán của em ${studentName} hiện đang chờ phụ huynh xác nhận trên phiếu điện tử. (Nhắc tự động lần 1)`;
 
       return {
         ...base,
@@ -484,6 +517,7 @@ function buildExtra5A2Slips(): StudentSlip[] {
                 timestamp: '30/11 18:15',
                 tone: 'neutral',
                 scenario: 'REMIND_1',
+                senderType: 'system',
                 preview: `${reminderMessage.slice(0, 60)}…`,
                 message: reminderMessage,
               },
@@ -521,3 +555,25 @@ export const QUICK_PARENT_REPLIES: readonly string[] = [
   'Cảm ơn cô đã nhận xét chi tiết, gia đình đã nắm được tình hình học tập của con.',
   'Gia đình đã xác nhận phiếu kết quả của con, chúc cô nhiều sức khỏe!',
 ];
+
+export const DIRECT_CHAT_TOPICS: readonly { id: DirectChatTopic; label: string }[] = [
+  { id: 'DETAIL_WORK', label: 'Hỏi chi tiết bài làm' },
+  { id: 'HOME_TUTORING', label: 'Cách kèm con tại nhà' },
+  { id: 'LEARNING_ATTITUDE', label: 'Tâm lý / thái độ học' },
+  { id: 'OTHER', label: 'Khác' },
+] as const;
+
+export const DIRECT_CHAT_TIME_SLOTS: readonly string[] = [
+  'Cuối giờ chiều (16:30–17:30)',
+  'Buổi tối (19:30–21:00)',
+  'Sáng thứ 7 (08:30–10:00)',
+];
+
+export const QUICK_DIRECT_CHAT_QUESTIONS: readonly string[] = [
+  'Nhờ cô chỉ rõ giúp gia đình bước con hay nhầm để kèm con ôn lại ạ.',
+  'Gia đình xin lịch trao đổi ngắn với cô về cách hỗ trợ con luyện tập tại nhà.',
+];
+
+export function getDirectChatTopicLabel(topic: DirectChatTopic): string {
+  return DIRECT_CHAT_TOPICS.find((item) => item.id === topic)?.label ?? 'Khác';
+}

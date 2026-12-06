@@ -2,6 +2,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } f
 import {
   DEFAULT_MOCK_SCORE_SUMMARY,
   DEFAULT_MOCK_TEACHER_NOTE,
+  getDirectChatTopicLabel,
   INITIAL_SLIPS,
   MOCK_BATCHES,
   MOCK_CLASSES,
@@ -13,6 +14,9 @@ import {
 import type {
   ClassKpiSummary,
   ClassRoom,
+  DirectChatRequest,
+  DirectChatRequestStatus,
+  DirectChatTopic,
   FilterStatus,
   GradingBatch,
   KpiStats,
@@ -56,6 +60,18 @@ const VALID_SCENARIOS: ReadonlySet<ReminderScenario> = new Set([
 const VALID_SENDER_TYPES: ReadonlySet<ReminderSenderType> = new Set([
   'teacher',
   'system',
+]);
+const VALID_DIRECT_CHAT_TOPICS: ReadonlySet<DirectChatTopic> = new Set([
+  'DETAIL_WORK',
+  'HOME_TUTORING',
+  'LEARNING_ATTITUDE',
+  'OTHER',
+]);
+const VALID_DIRECT_CHAT_STATUSES: ReadonlySet<DirectChatRequestStatus> = new Set([
+  'PENDING',
+  'CONFIRMED',
+  'DECLINED',
+  'RESOLVED',
 ]);
 const VALID_CLASS_IDS: ReadonlySet<string> = new Set(
   MOCK_CLASSES.map((cls) => cls.id),
@@ -146,12 +162,48 @@ function formatTimestamp(date: Date = new Date()): string {
 function cloneInitialSlips(): StudentSlip[] {
   return INITIAL_SLIPS.map((slip) => ({
     ...slip,
+    directChatRequest: slip.directChatRequest
+      ? { ...slip.directChatRequest }
+      : undefined,
     reminderLogs: slip.reminderLogs.map((log) => ({ ...log })),
   }));
 }
 
 function isOptionalString(value: unknown): boolean {
   return value === undefined || typeof value === 'string';
+}
+
+function isValidDirectChatRequest(item: unknown): item is DirectChatRequest {
+  if (typeof item !== 'object' || item === null) return false;
+  const candidate = item as Record<string, unknown>;
+  if (
+    typeof candidate.topic !== 'string' ||
+    !VALID_DIRECT_CHAT_TOPICS.has(candidate.topic as DirectChatTopic)
+  ) {
+    return false;
+  }
+  if (typeof candidate.timeSlot !== 'string' || candidate.timeSlot.trim().length === 0) {
+    return false;
+  }
+  if (typeof candidate.question !== 'string' || candidate.question.trim().length === 0) {
+    return false;
+  }
+  if (
+    typeof candidate.status !== 'string' ||
+    !VALID_DIRECT_CHAT_STATUSES.has(candidate.status as DirectChatRequestStatus)
+  ) {
+    return false;
+  }
+  if (typeof candidate.requestedAt !== 'string' || candidate.requestedAt.length === 0) {
+    return false;
+  }
+  if (!isOptionalString(candidate.resolvedAt)) {
+    return false;
+  }
+  if (!isOptionalString(candidate.declineReason)) {
+    return false;
+  }
+  return true;
 }
 
 function isValidReminderLogItem(item: unknown): item is ReminderLogItem {
@@ -248,6 +300,12 @@ function isValidSlip(item: unknown): item is StudentSlip {
     return false;
   }
   if (
+    candidate.directChatRequest !== undefined &&
+    !isValidDirectChatRequest(candidate.directChatRequest)
+  ) {
+    return false;
+  }
+  if (
     candidate.daysSinceCreated !== undefined &&
     (typeof candidate.daysSinceCreated !== 'number' ||
       !Number.isFinite(candidate.daysSinceCreated) ||
@@ -340,6 +398,13 @@ export interface LogReminderInput {
 export interface LogBatchThankYouInput {
   templateContent: string;
   tone: MessageTone;
+}
+
+export interface SubmitDirectChatRequestInput {
+  topic: DirectChatTopic;
+  timeSlot: string;
+  question: string;
+  parentMessage?: string;
 }
 
 function getInitialSelectionFromUrl(slips: readonly StudentSlip[]): {
@@ -542,6 +607,133 @@ export function useTrackerStore() {
     [persistAndBroadcast],
   );
 
+  const submitDirectChatRequest = useCallback(
+    (studentId: string, input: SubmitDirectChatRequestInput) => {
+      const trimmedQuestion = input.question.trim();
+      if (!trimmedQuestion) return;
+      const trimmedParentMessage = input.parentMessage?.trim() ?? '';
+      const now = formatTimestamp();
+
+      setSlips((prev) => {
+        let changed = false;
+        const next = prev.map((slip) => {
+          if (slip.id !== studentId) return slip;
+          changed = true;
+          const preservedParentMessage =
+            slip.parentMessage?.trim() ||
+            (trimmedParentMessage.length > 0 ? trimmedParentMessage : undefined);
+          return {
+            ...slip,
+            status: 'CONFIRMED' as const,
+            createdAt: slip.createdAt ?? now,
+            confirmedAt: slip.confirmedAt ?? now,
+            daysSinceCreated: undefined,
+            parentMessage: preservedParentMessage,
+            directChatRequest: {
+              topic: input.topic,
+              timeSlot: input.timeSlot,
+              question: trimmedQuestion,
+              status: 'PENDING' as const,
+              requestedAt: now,
+            },
+          };
+        });
+        if (changed) {
+          persistAndBroadcast(next, 'SLIPS_UPDATED');
+        }
+        return changed ? next : prev;
+      });
+    },
+    [persistAndBroadcast],
+  );
+
+  const confirmDirectChatRequest = useCallback(
+    (studentId: string) => {
+      const now = formatTimestamp();
+      setSlips((prev) => {
+        let changed = false;
+        const next = prev.map((slip) => {
+          if (slip.id !== studentId || !slip.directChatRequest) return slip;
+          changed = true;
+          const topicLabel = getDirectChatTopicLabel(slip.directChatRequest.topic);
+          const confirmedMessage = `Cô/thầy đã xác nhận lịch hẹn trao đổi trực tiếp vào khung giờ ${slip.directChatRequest.timeSlot} về chủ đề "${topicLabel}".`;
+          const logItem: ReminderLogItem = {
+            round: 0,
+            timestamp: now,
+            tone: 'neutral',
+            scenario: 'THANK_YOU',
+            senderType: 'teacher',
+            preview:
+              confirmedMessage.length > 60
+                ? `${confirmedMessage.slice(0, 60)}…`
+                : confirmedMessage,
+            message: confirmedMessage,
+          };
+          return {
+            ...slip,
+            lastRemindedAt: now,
+            directChatRequest: {
+              ...slip.directChatRequest,
+              status: 'CONFIRMED' as const,
+              resolvedAt: now,
+              declineReason: undefined,
+            },
+            reminderLogs: [...slip.reminderLogs, logItem],
+          };
+        });
+        if (changed) {
+          persistAndBroadcast(next, 'SLIPS_UPDATED');
+        }
+        return changed ? next : prev;
+      });
+    },
+    [persistAndBroadcast],
+  );
+
+  const declineDirectChatRequest = useCallback(
+    (studentId: string, reason: string) => {
+      const trimmedReason = reason.trim();
+      if (!trimmedReason) return;
+      const now = formatTimestamp();
+      setSlips((prev) => {
+        let changed = false;
+        const next = prev.map((slip) => {
+          if (slip.id !== studentId || !slip.directChatRequest) return slip;
+          changed = true;
+          const declinedMessage = `Cô/thầy chưa thể sắp xếp lịch trao đổi trực tiếp (${slip.directChatRequest.timeSlot}). Lý do: ${trimmedReason}`;
+          const logItem: ReminderLogItem = {
+            round: 0,
+            timestamp: now,
+            tone: 'neutral',
+            scenario: 'THANK_YOU',
+            senderType: 'teacher',
+            preview:
+              declinedMessage.length > 60
+                ? `${declinedMessage.slice(0, 60)}…`
+                : declinedMessage,
+            message: declinedMessage,
+          };
+          return {
+            ...slip,
+            lastRemindedAt: now,
+            directChatRequest: {
+              ...slip.directChatRequest,
+              status: 'DECLINED' as const,
+              resolvedAt: now,
+              declineReason: trimmedReason,
+            },
+            reminderLogs: [...slip.reminderLogs, logItem],
+          };
+        });
+        if (changed) {
+          persistAndBroadcast(next, 'SLIPS_UPDATED');
+        }
+        return changed ? next : prev;
+      });
+    },
+    [persistAndBroadcast],
+  );
+
   const logReminder = useCallback(
     (studentId: string, payload?: LogReminderInput) => {
       const now = formatTimestamp();
@@ -652,6 +844,7 @@ export function useTrackerStore() {
           if (
             !idSet.has(slip.id) ||
             slip.status !== 'CONFIRMED' ||
+            Boolean(slip.directChatRequest) ||
             slip.reminderLogs.some((log) => log.scenario === 'THANK_YOU')
           ) {
             return slip;
@@ -711,7 +904,7 @@ export function useTrackerStore() {
             round: nextRound,
             timestamp: now,
             tone: 'neutral',
-            scenario: 'REMIND_2',
+            scenario: nextRound === 1 ? 'REMIND_1' : 'REMIND_2',
             senderType: 'system',
             preview,
             message,
@@ -755,7 +948,7 @@ export function useTrackerStore() {
             round: nextRound,
             timestamp: now,
             tone: 'neutral',
-            scenario: 'REMIND_2',
+            scenario: nextRound === 1 ? 'REMIND_1' : 'REMIND_2',
             senderType: 'system',
             preview,
             message,
@@ -918,6 +1111,9 @@ export function useTrackerStore() {
     createMockSlip,
     createBatchMockSlips,
     confirmSlip,
+    submitDirectChatRequest,
+    confirmDirectChatRequest,
+    declineDirectChatRequest,
     logReminder,
     logBatchReminder,
     logBatchThankYou,

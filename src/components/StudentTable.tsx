@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
-  BellRing,
+  Bot,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -14,9 +14,10 @@ import {
   FileQuestion,
   HeartHandshake,
   MessageSquareQuote,
-  Sparkles,
+  MessagesSquare,
   SquareArrowOutUpRight,
 } from 'lucide-react';
+import { getDirectChatTopicLabel } from '../data/mockData';
 import { isOverduePendingSlip } from '../hooks/useTrackerStore';
 import type {
   FilterStatus,
@@ -47,7 +48,6 @@ export interface StudentTableProps {
   activeSplitSlipId: string | null;
   onToggleSelectSlip: (studentId: string) => void;
   onSetSelectedIds: (ids: string[]) => void;
-  onOpenBatchReminder: () => void;
   onOpenParentView: (studentId: string) => void;
   onOpenSplitForStudent: (studentId: string) => void;
   onCreateMockSlip: (studentId: string) => void;
@@ -163,18 +163,42 @@ function buildLogEntries(slip: StudentSlip): LogEntry[] {
         preview: fullOrPreview,
       });
     } else {
-      const isSystem = log.senderType === 'system';
       entries.push({
         key: `rem-${log.round}-${idx}-${log.timestamp}`,
         label: `Nhắc lần ${log.round}`,
         timestamp: log.timestamp,
-        dotClass: isSystem ? 'bg-slate-400' : 'bg-[#B45309]',
-        textClass: isSystem ? 'text-slate-600' : 'text-[#B45309]',
-        isSystem,
+        dotClass: 'bg-slate-400',
+        textClass: 'text-slate-600',
+        isSystem: true,
         preview: fullOrPreview,
       });
     }
   });
+
+  if (slip.directChatRequest) {
+    const isPendingDirect = slip.directChatRequest.status === 'PENDING';
+    const isDeclinedDirect = slip.directChatRequest.status === 'DECLINED';
+    entries.push({
+      key: `direct-${slip.directChatRequest.requestedAt}`,
+      label: isPendingDirect
+        ? 'Yêu cầu trao đổi'
+        : isDeclinedDirect
+          ? 'Từ chối lịch hẹn'
+          : 'Đã xác nhận lịch hẹn',
+      timestamp: slip.directChatRequest.resolvedAt ?? slip.directChatRequest.requestedAt,
+      dotClass: isPendingDirect
+        ? 'bg-[#B45309]'
+        : isDeclinedDirect
+          ? 'bg-[#B91C1C]'
+          : 'bg-[#047857]',
+      textClass: isPendingDirect
+        ? 'text-[#B45309] font-semibold'
+        : isDeclinedDirect
+          ? 'text-[#B91C1C] font-semibold'
+          : 'text-[#047857] font-semibold',
+      preview: `${getDirectChatTopicLabel(slip.directChatRequest.topic)} · ${slip.directChatRequest.timeSlot}`,
+    });
+  }
 
   if (slip.confirmedAt) {
     entries.push({
@@ -198,7 +222,15 @@ function extractShortDate(timestamp?: string): string | null {
 function buildMiniLogSummary(slip: StudentSlip): string {
   const parts: string[] = [];
   if (slip.status === 'CONFIRMED') {
-    if (slip.parentMessage?.trim()) {
+    if (slip.directChatRequest) {
+      parts.push(
+        slip.directChatRequest.status === 'PENDING'
+          ? 'Yêu cầu trao đổi'
+          : slip.directChatRequest.status === 'DECLINED'
+            ? 'Từ chối lịch TĐ'
+            : 'Đã hẹn lịch TĐ',
+      );
+    } else if (slip.parentMessage?.trim()) {
       parts.push('Phản hồi PH');
     }
     if (slip.reminderCount > 0) {
@@ -234,13 +266,17 @@ function SmoothMiniLog({
   }
 
   const trimmedParentMessage = slip.parentMessage?.trim() ?? '';
-  const hasParentMessage = slip.status === 'CONFIRMED' && trimmedParentMessage.length > 0;
+  const hasDirectRequest = Boolean(slip.directChatRequest);
+  const hasParentMessage =
+    slip.status === 'CONFIRMED' && (trimmedParentMessage.length > 0 || hasDirectRequest);
   const entries = buildLogEntries(slip);
   if (entries.length === 0 && !hasParentMessage) {
     return null;
   }
 
   const summary = buildMiniLogSummary(slip);
+  const isPendingDirect = slip.directChatRequest?.status === 'PENDING';
+  const isDeclinedDirect = slip.directChatRequest?.status === 'DECLINED';
 
   return (
     <div>
@@ -250,12 +286,18 @@ function SmoothMiniLog({
         aria-expanded={isOpen}
         data-testid={`mini-log-toggle-${slip.id}`}
         className={`inline-flex min-h-[30px] items-center gap-1 rounded-md py-0.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 md:min-h-[22px] cursor-pointer ${
-          hasParentMessage
-            ? 'text-[#047857] hover:text-[#065F46]'
-            : 'text-slate-400 hover:text-slate-600'
+          isPendingDirect
+            ? 'text-[#B45309] hover:text-[#92400E]'
+            : isDeclinedDirect
+              ? 'text-[#B91C1C] hover:text-[#991B1B]'
+              : hasParentMessage
+                ? 'text-[#047857] hover:text-[#065F46]'
+                : 'text-slate-400 hover:text-slate-600'
         }`}
       >
-        {hasParentMessage ? (
+        {hasDirectRequest ? (
+          <MessagesSquare className="h-3 w-3 shrink-0" aria-hidden="true" />
+        ) : hasParentMessage ? (
           <MessageSquareQuote className="h-3 w-3 shrink-0" aria-hidden="true" />
         ) : null}
         <span className="tabular-nums">{summary}</span>
@@ -285,12 +327,30 @@ function SmoothMiniLog({
                 tabIndex={isOpen ? undefined : -1}
                 onClick={() => onViewMessage(slip)}
                 title="Bấm để mở hộp thoại xem chi tiết lời nhắn phụ huynh"
-                className="block w-full rounded-xl bg-[#ECFDF5]/80 px-2.5 py-2 text-left text-xs leading-relaxed text-[#065F46] ring-1 ring-[#A7F3D0]/70 transition-colors hover:bg-[#ECFDF5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
+                className={`block w-full rounded-xl px-2.5 py-2 text-left text-xs leading-relaxed ring-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer ${
+                  isPendingDirect
+                    ? 'bg-[#FFFBEB]/85 text-[#92400E] ring-[#FDE68A] hover:bg-[#FFFBEB]'
+                    : isDeclinedDirect
+                      ? 'bg-[#FEF2F2]/85 text-[#991B1B] ring-[#FECACA] hover:bg-[#FEF2F2]'
+                      : 'bg-[#ECFDF5]/80 text-[#065F46] ring-[#A7F3D0]/70 hover:bg-[#ECFDF5]'
+                }`}
               >
-                <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#047857]">
-                  Lời phản hồi phụ huynh
+                <span
+                  className={`block text-[10px] font-semibold uppercase tracking-wide ${
+                    isPendingDirect
+                      ? 'text-[#B45309]'
+                      : isDeclinedDirect
+                        ? 'text-[#B91C1C]'
+                        : 'text-[#047857]'
+                  }`}
+                >
+                  {slip.directChatRequest
+                    ? `Trao đổi trực tiếp · ${getDirectChatTopicLabel(slip.directChatRequest.topic)}`
+                    : 'Lời phản hồi phụ huynh'}
                 </span>
-                <span className="mt-0.5 block">“{trimmedParentMessage}”</span>
+                <span className="mt-0.5 block">
+                  “{slip.directChatRequest?.question ?? trimmedParentMessage}”
+                </span>
               </button>
             ) : null}
 
@@ -354,6 +414,7 @@ function RowActions({
   onCreateMockSlip,
   onOpenReminderDrawer,
   onTriggerSystemReminder,
+  onViewMessage,
 }: {
   slip: StudentSlip;
   isSplitSelected: boolean;
@@ -362,6 +423,7 @@ function RowActions({
   onCreateMockSlip: (studentId: string) => void;
   onOpenReminderDrawer: (slip: StudentSlip) => void;
   onTriggerSystemReminder: (slip: StudentSlip) => void;
+  onViewMessage: (slip: StudentSlip) => void;
 }) {
   if (slip.status === 'CREATED_PENDING') {
     const parallelHref = buildParallelParentUrl(slip);
@@ -377,29 +439,20 @@ function RowActions({
           <span>Phiếu PH</span>
         </button>
 
-        {hasPriorReminder ? (
-          <button
-            type="button"
-            data-testid={`system-remind-btn-${slip.id}`}
-            onClick={() => onTriggerSystemReminder(slip)}
-            title="Gửi thông báo nhắc tự động từ Hệ thống (1 chạm, không gây áp lực)"
-            className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#FFFBEB] px-2.5 py-1 text-xs font-medium tabular-nums text-[#B45309] whitespace-nowrap ring-1 ring-[#FDE68A] transition-colors hover:bg-amber-100/70 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 md:col-start-2 md:min-h-[32px] cursor-pointer"
-          >
-            <BellRing className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{getReminderButtonLabel(slip.reminderCount)}</span>
-          </button>
-        ) : (
-          <button
-            type="button"
-            data-testid={`remind-btn-${slip.id}`}
-            onClick={() => onOpenReminderDrawer(slip)}
-            title="Soạn lời nhắc phụ huynh"
-            className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl bg-stone-100/80 px-2.5 py-1 text-xs font-medium text-slate-700 whitespace-nowrap transition-colors hover:bg-stone-200/70 hover:text-[#1E293B] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 md:col-start-2 md:min-h-[32px] cursor-pointer"
-          >
-            <BellRing className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{getReminderButtonLabel(slip.reminderCount)}</span>
-          </button>
-        )}
+        <button
+          type="button"
+          data-testid={hasPriorReminder ? `system-remind-btn-${slip.id}` : `remind-btn-${slip.id}`}
+          onClick={() => onTriggerSystemReminder(slip)}
+          title="Phát thông báo nhắc tự động từ Hệ thống (Bot, 1 chạm)"
+          className={`inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl px-2.5 py-1 text-xs font-medium tabular-nums whitespace-nowrap transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 md:col-start-2 md:min-h-[32px] cursor-pointer ${
+            hasPriorReminder
+              ? 'bg-[#FFFBEB] text-[#B45309] ring-1 ring-[#FDE68A] hover:bg-amber-100/70'
+              : 'bg-slate-100/90 text-slate-700 ring-1 ring-slate-200/80 hover:bg-slate-200/70 hover:text-[#1E293B]'
+          }`}
+        >
+          <Bot className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>{getReminderButtonLabel(slip.reminderCount)}</span>
+        </button>
 
         <button
           type="button"
@@ -433,16 +486,41 @@ function RowActions({
   }
 
   if (slip.status === 'CONFIRMED') {
+    const directReq = slip.directChatRequest;
     return (
       <div className={CONFIRMED_ACTION_GRID_CLASS}>
-        <button
-          type="button"
-          onClick={() => onOpenReminderDrawer(slip)}
-          className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#ECFDF5] px-3 py-1 text-xs font-semibold text-[#047857] whitespace-nowrap ring-1 ring-[#A7F3D0]/80 transition-colors hover:bg-emerald-100/70 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 md:flex-none md:col-start-2 md:min-h-[32px] md:w-full cursor-pointer"
-        >
-          <HeartHandshake className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>Phản hồi</span>
-        </button>
+        {directReq ? (
+          <button
+            type="button"
+            onClick={() => onViewMessage(slip)}
+            title="Xem chi tiết yêu cầu trao đổi trực tiếp"
+            className={`inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-1 text-xs font-semibold whitespace-nowrap ring-1 transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 md:flex-none md:col-start-2 md:min-h-[32px] md:w-full cursor-pointer ${
+              directReq.status === 'PENDING'
+                ? 'bg-[#FFFBEB] text-[#B45309] ring-[#FDE68A] hover:bg-amber-100/70'
+                : directReq.status === 'DECLINED'
+                  ? 'bg-[#FEF2F2] text-[#B91C1C] ring-[#FECACA] hover:bg-red-100/70'
+                  : 'bg-[#ECFDF5] text-[#047857] ring-[#A7F3D0]/80 hover:bg-emerald-100/70'
+            }`}
+          >
+            <MessagesSquare className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              {directReq.status === 'PENDING'
+                ? 'Lịch hẹn'
+                : directReq.status === 'DECLINED'
+                  ? 'Đã từ chối'
+                  : 'Đã hẹn lịch'}
+            </span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onOpenReminderDrawer(slip)}
+            className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#ECFDF5] px-3 py-1 text-xs font-semibold text-[#047857] whitespace-nowrap ring-1 ring-[#A7F3D0]/80 transition-colors hover:bg-emerald-100/70 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 md:flex-none md:col-start-2 md:min-h-[32px] md:w-full cursor-pointer"
+          >
+            <HeartHandshake className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Phản hồi</span>
+          </button>
+        )}
 
         <button
           type="button"
@@ -484,7 +562,6 @@ export function StudentTable({
   activeSplitSlipId,
   onToggleSelectSlip,
   onSetSelectedIds,
-  onOpenBatchReminder,
   onOpenParentView,
   onOpenSplitForStudent,
   onCreateMockSlip,
@@ -514,12 +591,6 @@ export function StudentTable({
   );
   const overdueInList = slips.filter(isOverduePendingSlip);
   const selectedIdSet = new Set(selectedIds);
-  const selectedPendingSlips = slips.filter(
-    (slip) => slip.status === 'CREATED_PENDING' && selectedIdSet.has(slip.id),
-  );
-  const canComposeBatchFirstRound =
-    selectedPendingSlips.length > 0 &&
-    selectedPendingSlips.every((slip) => slip.reminderCount === 0);
   const allVisiblePendingSelected =
     visiblePendingSlips.length > 0 &&
     visiblePendingSlips.every((slip) => selectedIdSet.has(slip.id));
@@ -689,6 +760,7 @@ export function StudentTable({
                       onCreateMockSlip={onCreateMockSlip}
                       onOpenReminderDrawer={onOpenReminderDrawer}
                       onTriggerSystemReminder={onTriggerSystemReminder}
+                      onViewMessage={onViewMessage}
                     />
                   </div>
                 </article>
@@ -754,24 +826,13 @@ export function StudentTable({
             >
               Bỏ chọn
             </button>
-            {canComposeBatchFirstRound ? (
-              <button
-                type="button"
-                data-testid="open-batch-reminder-btn"
-                onClick={onOpenBatchReminder}
-                className="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-xl border border-white/30 bg-white/10 px-3 py-1 text-xs font-medium text-white transition-colors hover:bg-white/20 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 cursor-pointer"
-              >
-                <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Soạn riêng (AI)</span>
-              </button>
-            ) : null}
             <button
               type="button"
               data-testid="batch-system-reminder-btn"
               onClick={onTriggerBatchSystemReminder}
               className="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-xl bg-white px-3.5 py-1 text-xs font-bold text-[#1F6E65] shadow-xs transition-colors hover:bg-emerald-50 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/75 cursor-pointer"
             >
-              <BellRing className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <Bot className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Nhắc hệ thống 1 chạm ({selectedIds.length})</span>
             </button>
           </div>

@@ -4,17 +4,30 @@ import {
   ArrowLeft,
   BellRing,
   Bot,
+  Calendar,
   CheckCircle2,
   ChevronDown,
   FileText,
   MessageSquarePlus,
+  MessagesSquare,
   PencilLine,
   RotateCcw,
   Sparkles,
   X,
 } from 'lucide-react';
-import { QUICK_PARENT_REPLIES } from '../data/mockData';
-import type { ClassRoom, GradingBatch, StudentSlip } from '../types/tracker';
+import {
+  DIRECT_CHAT_TIME_SLOTS,
+  DIRECT_CHAT_TOPICS,
+  getDirectChatTopicLabel,
+  QUICK_DIRECT_CHAT_QUESTIONS,
+  QUICK_PARENT_REPLIES,
+} from '../data/mockData';
+import type {
+  ClassRoom,
+  DirectChatTopic,
+  GradingBatch,
+  StudentSlip,
+} from '../types/tracker';
 import { extractScoreSummaryNote, parseNumericScore } from '../utils/scoreUtils';
 
 interface ParentSlipViewProps {
@@ -24,6 +37,15 @@ interface ParentSlipViewProps {
   batchSlips?: readonly StudentSlip[];
   onSwitchStudent?: (studentId: string) => void;
   onConfirm: (studentId: string, parentMessage: string) => void;
+  onRequestDirectChat?: (
+    studentId: string,
+    payload: {
+      topic: DirectChatTopic;
+      timeSlot: string;
+      question: string;
+      parentMessage?: string;
+    },
+  ) => void;
   onBackToTeacher: (highlightStudentId?: string) => void;
   isSplit?: boolean;
   onCloseSplit?: () => void;
@@ -36,6 +58,7 @@ export function ParentSlipView({
   batchSlips,
   onSwitchStudent,
   onConfirm,
+  onRequestDirectChat,
   onBackToTeacher,
   isSplit = false,
   onCloseSplit,
@@ -44,6 +67,12 @@ export function ParentSlipView({
   const [justConfirmed, setJustConfirmed] = useState(false);
   const [isEditingConfirmedMessage, setIsEditingConfirmedMessage] = useState(false);
   const [confirmClearPreviousMessage, setConfirmClearPreviousMessage] = useState(false);
+  const [directChatOpen, setDirectChatOpen] = useState(false);
+  const [directTopic, setDirectTopic] = useState<DirectChatTopic>('DETAIL_WORK');
+  const [directTimeSlot, setDirectTimeSlot] = useState<string>(
+    DIRECT_CHAT_TIME_SLOTS[1],
+  );
+  const [directQuestion, setDirectQuestion] = useState('');
 
   const isConfirmed = slip.status === 'CONFIRMED';
   const numericScore = parseNumericScore(slip.scoreSummary);
@@ -69,6 +98,20 @@ export function ParentSlipView({
     setJustConfirmed(true);
     setIsEditingConfirmedMessage(false);
     setConfirmClearPreviousMessage(false);
+  };
+
+  const handleSubmitDirectChat = () => {
+    const trimmedQuestion = directQuestion.trim();
+    if (!trimmedQuestion || !onRequestDirectChat) return;
+    onRequestDirectChat(slip.id, {
+      topic: directTopic,
+      timeSlot: directTimeSlot,
+      question: trimmedQuestion,
+      parentMessage: !isConfirmed && message.trim() ? message.trim() : undefined,
+    });
+    setJustConfirmed(true);
+    setDirectChatOpen(false);
+    setDirectQuestion('');
   };
 
   return (
@@ -237,8 +280,14 @@ export function ParentSlipView({
               <div className="mt-2.5 space-y-2.5">
                 {slip.reminderLogs.map((log, idx) => {
                   const isThankYou = log.scenario === 'THANK_YOU';
-                  const isSystem = log.senderType === 'system';
+                  const isSystem = log.senderType === 'system' || !isThankYou;
                   const isLatest = idx === slip.reminderLogs.length - 1;
+                  const isDeclineLog = Boolean(
+                    isThankYou && log.message?.startsWith('Cô/thầy chưa thể sắp xếp lịch'),
+                  );
+                  const isScheduleConfirmLog = Boolean(
+                    isThankYou && log.message?.startsWith('Cô/thầy đã xác nhận lịch hẹn'),
+                  );
 
                   if (isSystem) {
                     return (
@@ -293,19 +342,31 @@ export function ParentSlipView({
                       </span>
                       <div
                         className={`min-w-0 flex-1 rounded-2xl rounded-tl-sm p-2.5 ring-1 ${
-                          isThankYou
-                            ? 'bg-[#ECFDF5]/80 ring-[#A7F3D0]/80'
-                            : 'bg-white ring-[#E6E2D6]/80'
+                          isDeclineLog
+                            ? 'bg-[#FEF2F2]/80 ring-[#FECACA]/80'
+                            : isThankYou
+                              ? 'bg-[#ECFDF5]/80 ring-[#A7F3D0]/80'
+                              : 'bg-white ring-[#E6E2D6]/80'
                         }`}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-1.5">
                           <div className="flex items-center gap-1.5">
                             <span
                               className={`text-[11px] font-semibold ${
-                                isThankYou ? 'text-[#047857]' : 'text-[#B45309]'
+                                isDeclineLog
+                                  ? 'text-[#B91C1C]'
+                                  : isThankYou
+                                    ? 'text-[#047857]'
+                                    : 'text-[#B45309]'
                               }`}
                             >
-                              {isThankYou ? 'Lời cảm ơn' : `Nhắc lần ${log.round}`}
+                              {isDeclineLog
+                                ? 'Thông báo lịch hẹn'
+                                : isScheduleConfirmLog
+                                  ? 'Xác nhận lịch hẹn'
+                                  : isThankYou
+                                    ? 'Phản hồi xác nhận'
+                                    : `Nhắc lần ${log.round}`}
                             </span>
                             {isLatest && slip.reminderLogs.length > 1 ? (
                               <span className="rounded-full bg-[#1F6E65]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#1F6E65]">
@@ -540,6 +601,190 @@ export function ParentSlipView({
                 </button>
               </form>
             )}
+
+            {/* Yêu cầu trao đổi trực tiếp với GV (hiển thị cho cả Chờ xác nhận & Đã xác nhận) */}
+            {slip.directChatRequest ? (
+              <div
+                data-testid="parent-direct-chat-status"
+                className={`mt-3 rounded-2xl p-3.5 ring-1 ${
+                  slip.directChatRequest.status === 'PENDING'
+                    ? 'bg-[#FFFBEB] text-[#B45309] ring-[#FDE68A]'
+                    : slip.directChatRequest.status === 'DECLINED'
+                      ? 'bg-[#FEF2F2] text-[#B91C1C] ring-[#FECACA]'
+                      : 'bg-[#ECFDF5] text-[#047857] ring-[#A7F3D0]/80'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-bold">
+                    <MessagesSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>
+                      {slip.directChatRequest.status === 'PENDING'
+                        ? 'Yêu cầu trao đổi trực tiếp · Chờ GV xác nhận lịch'
+                        : slip.directChatRequest.status === 'DECLINED'
+                          ? 'GV chưa sắp xếp được lịch hẹn'
+                          : 'GV đã xác nhận lịch hẹn trao đổi'}
+                    </span>
+                  </div>
+                  <span className="text-[11px] font-medium tabular-nums">
+                    {slip.directChatRequest.resolvedAt ?? slip.directChatRequest.requestedAt}
+                  </span>
+                </div>
+
+                <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-[#1E293B]">
+                  <span className="inline-flex items-center rounded-lg bg-white/90 px-2 py-0.5 font-semibold ring-1 ring-[#E6E2D6]/70">
+                    Chủ đề: {getDirectChatTopicLabel(slip.directChatRequest.topic)}
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-white/90 px-2 py-0.5 font-medium ring-1 ring-[#E6E2D6]/70">
+                    <Calendar className="h-3 w-3 text-[#1F6E65]" aria-hidden="true" />
+                    <span>{slip.directChatRequest.timeSlot}</span>
+                  </span>
+                </div>
+
+                <div className="mt-2 rounded-xl bg-white/90 p-2.5 text-xs leading-relaxed text-[#1E293B]">
+                  “{slip.directChatRequest.question}”
+                </div>
+
+                {slip.directChatRequest.status === 'DECLINED' &&
+                slip.directChatRequest.declineReason ? (
+                  <div className="mt-2 rounded-xl border border-[#FECACA] bg-white/90 p-2.5 text-xs leading-relaxed text-[#B91C1C]">
+                    <span className="font-semibold">Lý do từ GV: </span>
+                    <span className="text-[#1E293B]">
+                      {slip.directChatRequest.declineReason}
+                    </span>
+                  </div>
+                ) : null}
+              </div>
+            ) : onRequestDirectChat ? (
+              <div className="mt-3 space-y-2.5">
+                <button
+                  type="button"
+                  data-testid="parent-direct-chat-toggle"
+                  aria-expanded={directChatOpen}
+                  onClick={() => setDirectChatOpen((prev) => !prev)}
+                  className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-2xl border border-[#1F6E65]/30 bg-[#E6F4F1]/60 px-3.5 py-2 text-left text-xs font-semibold text-[#1F6E65] transition-colors hover:bg-[#E6F4F1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <MessagesSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>Cần hỏi sâu? Yêu cầu trao đổi trực tiếp với GV</span>
+                  </span>
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+                      directChatOpen ? 'rotate-180' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                {directChatOpen ? (
+                  <div className="space-y-3 rounded-2xl bg-[#FAF9F6] p-3.5 ring-1 ring-[#E6E2D6]/80">
+                    <div className="space-y-1.5">
+                      <p className="text-xs font-semibold text-[#1E293B]">
+                        1. Chủ đề muốn hỏi sâu
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {DIRECT_CHAT_TOPICS.map((item) => {
+                          const isSelected = directTopic === item.id;
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => setDirectTopic(item.id)}
+                              className={`min-h-[32px] rounded-xl px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer ${
+                                isSelected
+                                  ? 'bg-[#1F6E65] text-white shadow-xs'
+                                  : 'bg-white text-[#1E293B] ring-1 ring-[#E6E2D6] hover:ring-[#1F6E65]/40'
+                              }`}
+                            >
+                              {item.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-1">
+                        <p className="text-xs font-semibold text-[#1E293B]">
+                          2. Khung giờ thuận tiện
+                        </p>
+                        <span className="text-[11px] text-slate-500">
+                          Không cần nhập SĐT cá nhân
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {DIRECT_CHAT_TIME_SLOTS.map((slot) => {
+                          const isSelected = directTimeSlot === slot;
+                          return (
+                            <button
+                              key={slot}
+                              type="button"
+                              onClick={() => setDirectTimeSlot(slot)}
+                              className={`min-h-[32px] rounded-xl px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer ${
+                                isSelected
+                                  ? 'bg-[#1F6E65] font-semibold text-white shadow-xs'
+                                  : 'bg-white text-[#1E293B] ring-1 ring-[#E6E2D6] hover:ring-[#1F6E65]/40'
+                              }`}
+                            >
+                              {slot}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <label
+                          htmlFor={`parent-direct-question-${slip.id}`}
+                          className="text-xs font-semibold text-[#1E293B]"
+                        >
+                          3. Nội dung câu hỏi sâu
+                        </label>
+                        <span className="text-[11px] tabular-nums text-slate-400">
+                          {directQuestion.length}/300
+                        </span>
+                      </div>
+                      <textarea
+                        id={`parent-direct-question-${slip.id}`}
+                        rows={isSplit ? 2 : 3}
+                        maxLength={300}
+                        value={directQuestion}
+                        onChange={(e) => setDirectQuestion(e.target.value)}
+                        placeholder="Nhập điều gia đình muốn hỏi thêm cô/thầy…"
+                        className="w-full rounded-xl bg-white px-3 py-2 text-xs text-[#1E293B] ring-1 ring-[#E6E2D6] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1F6E65]/35 sm:text-sm"
+                      />
+                      <div className="flex flex-wrap gap-1.5">
+                        {QUICK_DIRECT_CHAT_QUESTIONS.map((sample) => (
+                          <button
+                            key={sample}
+                            type="button"
+                            onClick={() => setDirectQuestion(sample)}
+                            className="min-h-[32px] rounded-xl bg-white px-2.5 py-1 text-left text-xs font-medium text-[#1E293B] ring-1 ring-[#E6E2D6] transition-colors hover:ring-[#1F6E65]/40 active:scale-[0.98] cursor-pointer"
+                          >
+                            {sample}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      data-testid="parent-direct-chat-submit"
+                      disabled={directQuestion.trim().length === 0}
+                      onClick={handleSubmitDirectChat}
+                      className="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl bg-[#1F6E65] px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#185850] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                    >
+                      <MessagesSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>
+                        {isConfirmed
+                          ? 'Gửi yêu cầu trao đổi trực tiếp'
+                          : 'Xác nhận phiếu & Yêu cầu trao đổi'}
+                      </span>
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         </div>
       </section>

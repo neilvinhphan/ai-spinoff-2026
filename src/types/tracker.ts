@@ -12,6 +12,28 @@ export type ReminderScenario = 'REMIND_1' | 'REMIND_2' | 'THANK_YOU';
 export type MessageTone = 'neutral' | 'warm' | 'concise';
 export type ReminderSenderType = 'teacher' | 'system';
 
+export type DirectChatTopic =
+  | 'DETAIL_WORK'
+  | 'HOME_TUTORING'
+  | 'LEARNING_ATTITUDE'
+  | 'OTHER';
+
+export type DirectChatRequestStatus =
+  | 'PENDING'
+  | 'CONFIRMED'
+  | 'DECLINED'
+  | 'RESOLVED';
+
+export interface DirectChatRequest {
+  topic: DirectChatTopic;
+  timeSlot: string;
+  question: string;
+  status: DirectChatRequestStatus;
+  requestedAt: string;
+  resolvedAt?: string;
+  declineReason?: string;
+}
+
 export interface ClassRoom {
   id: string;
   name: string;
@@ -48,6 +70,7 @@ export interface StudentSlip {
   createdAt?: string;
   confirmedAt?: string;
   parentMessage?: string;
+  directChatRequest?: DirectChatRequest;
   reminderCount: number;
   lastRemindedAt?: string;
   reminderLogs: ReminderLogItem[];

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Calendar,
   Check,
   CheckCircle2,
   Clock,
@@ -8,9 +9,11 @@ import {
   FileText,
   Inbox,
   MessageSquareQuote,
+  MessagesSquare,
   Search,
   Sparkles,
   X,
+  XCircle,
   Zap,
 } from 'lucide-react';
 import {
@@ -18,7 +21,16 @@ import {
   renderMessageTemplate,
   type BatchThankYouPreset,
 } from '../data/messageTemplates';
-import type { ClassRoom, GradingBatch, StudentSlip } from '../types/tracker';
+import {
+  DIRECT_CHAT_TOPICS,
+  getDirectChatTopicLabel,
+} from '../data/mockData';
+import type {
+  ClassRoom,
+  DirectChatTopic,
+  GradingBatch,
+  StudentSlip,
+} from '../types/tracker';
 import { normalizeVi } from '../utils/textUtils';
 
 export interface ParentMessagesInboxProps {
@@ -28,20 +40,39 @@ export interface ParentMessagesInboxProps {
   onReplyWithAi: (slip: StudentSlip) => void;
   onOpenParentSlip: (slip: StudentSlip) => void;
   onBatchQuickReply: (slipIds: string[], preset: BatchThankYouPreset) => void;
+  onConfirmDirectChat: (slip: StudentSlip) => void;
+  onDeclineDirectChat: (slip: StudentSlip, reason: string) => void;
 }
 
+const QUICK_DECLINE_REASONS: readonly string[] = [
+  'Cô/thầy có lịch họp chuyên môn vào khung giờ này, mời gia đình chọn khung giờ khác ạ.',
+  'Hiện khung giờ này đã kín lịch trao đổi, mời gia đình đề xuất khung giờ khác phù hợp hơn ạ.',
+  'Nội dung này cô/thầy xin phép trao đổi kỹ hơn trong buổi họp phụ huynh sắp tới ạ.',
+];
+
+type InboxCategoryTab = 'ALL' | 'DIRECT_CHAT' | 'NORMAL_MSG';
 type InboxFilter = 'ALL' | 'UNREPLIED';
 
 export function hasThankYouReply(slip: StudentSlip): boolean {
   return slip.reminderLogs.some((log) => log.scenario === 'THANK_YOU');
 }
 
-export function isUnrepliedParentMessageSlip(slip: StudentSlip): boolean {
+export function hasDirectChatRequest(slip: StudentSlip): boolean {
+  return Boolean(slip.directChatRequest);
+}
+
+export function isPendingDirectChatSlip(slip: StudentSlip): boolean {
   return (
     slip.status === 'CONFIRMED' &&
-    Boolean(slip.parentMessage?.trim()) &&
-    !hasThankYouReply(slip)
+    slip.directChatRequest?.status === 'PENDING'
   );
+}
+
+export function isUnrepliedParentMessageSlip(slip: StudentSlip): boolean {
+  if (slip.status !== 'CONFIRMED') return false;
+  if (isPendingDirectChatSlip(slip)) return true;
+  if (hasDirectChatRequest(slip)) return false;
+  return Boolean(slip.parentMessage?.trim()) && !hasThankYouReply(slip);
 }
 
 export function ParentMessagesInbox({
@@ -51,8 +82,12 @@ export function ParentMessagesInbox({
   onReplyWithAi,
   onOpenParentSlip,
   onBatchQuickReply,
+  onConfirmDirectChat,
+  onDeclineDirectChat,
 }: ParentMessagesInboxProps) {
   const [query, setQuery] = useState('');
+  const [categoryTab, setCategoryTab] = useState<InboxCategoryTab>('ALL');
+  const [topicFilter, setTopicFilter] = useState<'ALL' | DirectChatTopic>('ALL');
   const [filter, setFilter] = useState<InboxFilter>('ALL');
   const [selectedSlipId, setSelectedSlipId] = useState<string | null>(null);
   const [mobileShowDetail, setMobileShowDetail] = useState(false);
@@ -60,6 +95,8 @@ export function ParentMessagesInbox({
   const [activePresetId, setActivePresetId] = useState<string>(
     BATCH_THANK_YOU_PRESETS[0].id,
   );
+  const [declineOpenForId, setDeclineOpenForId] = useState<string | null>(null);
+  const [declineReason, setDeclineReason] = useState('');
   const selectAllRef = useRef<HTMLInputElement | null>(null);
 
   const classMap = useMemo(
@@ -72,44 +109,105 @@ export function ParentMessagesInbox({
   );
 
   const messageSlips = useMemo(() => {
+    const rankSlip = (slip: StudentSlip): number => {
+      if (isPendingDirectChatSlip(slip)) return 0;
+      if (!hasDirectChatRequest(slip) && !hasThankYouReply(slip)) return 1;
+      if (hasDirectChatRequest(slip)) return 2;
+      return 3;
+    };
+
     return slips
       .filter(
         (slip) =>
           slip.status === 'CONFIRMED' &&
-          Boolean(slip.parentMessage && slip.parentMessage.trim().length > 0),
+          (Boolean(slip.parentMessage && slip.parentMessage.trim().length > 0) ||
+            hasDirectChatRequest(slip)),
       )
       .sort((a, b) => {
-        const aReplied = hasThankYouReply(a) ? 1 : 0;
-        const bReplied = hasThankYouReply(b) ? 1 : 0;
-        if (aReplied !== bReplied) return aReplied - bReplied;
+        const diff = rankSlip(a) - rankSlip(b);
+        if (diff !== 0) return diff;
         return a.studentCode.localeCompare(b.studentCode);
       });
   }, [slips]);
 
-  const unrepliedCount = useMemo(
-    () => messageSlips.filter((slip) => !hasThankYouReply(slip)).length,
+  const directChatSlips = useMemo(
+    () => messageSlips.filter(hasDirectChatRequest),
     [messageSlips],
   );
+  const normalMessageSlips = useMemo(
+    () => messageSlips.filter((slip) => !hasDirectChatRequest(slip)),
+    [messageSlips],
+  );
+  const pendingDirectCount = useMemo(
+    () => directChatSlips.filter(isPendingDirectChatSlip).length,
+    [directChatSlips],
+  );
+  const unrepliedCount = useMemo(
+    () => messageSlips.filter(isUnrepliedParentMessageSlip).length,
+    [messageSlips],
+  );
+
+  const topicCountMap = useMemo(() => {
+    const counts: Record<DirectChatTopic, number> = {
+      DETAIL_WORK: 0,
+      HOME_TUTORING: 0,
+      LEARNING_ATTITUDE: 0,
+      OTHER: 0,
+    };
+    for (const slip of directChatSlips) {
+      if (slip.directChatRequest) {
+        counts[slip.directChatRequest.topic] += 1;
+      }
+    }
+    return counts;
+  }, [directChatSlips]);
 
   const filteredSlips = useMemo(() => {
     const normalizedQuery = normalizeVi(query);
     return messageSlips.filter((slip) => {
-      if (filter === 'UNREPLIED' && hasThankYouReply(slip)) {
+      if (categoryTab === 'DIRECT_CHAT' && !hasDirectChatRequest(slip)) {
+        return false;
+      }
+      if (categoryTab === 'NORMAL_MSG' && hasDirectChatRequest(slip)) {
+        return false;
+      }
+      if (
+        categoryTab === 'DIRECT_CHAT' &&
+        topicFilter !== 'ALL' &&
+        slip.directChatRequest?.topic !== topicFilter
+      ) {
+        return false;
+      }
+      if (filter === 'UNREPLIED' && !isUnrepliedParentMessageSlip(slip)) {
         return false;
       }
       if (!normalizedQuery) return true;
       const clsName = classMap.get(slip.classId)?.name ?? slip.classId;
       const batchTitle = batchMap.get(slip.batchId)?.title ?? '';
+      const directTopicLabel = slip.directChatRequest
+        ? getDirectChatTopicLabel(slip.directChatRequest.topic)
+        : '';
       return (
         normalizeVi(slip.studentName).includes(normalizedQuery) ||
         normalizeVi(slip.studentCode).includes(normalizedQuery) ||
         normalizeVi(slip.parentName).includes(normalizedQuery) ||
         normalizeVi(slip.parentMessage ?? '').includes(normalizedQuery) ||
+        normalizeVi(slip.directChatRequest?.question ?? '').includes(normalizedQuery) ||
+        normalizeVi(slip.directChatRequest?.timeSlot ?? '').includes(normalizedQuery) ||
+        normalizeVi(directTopicLabel).includes(normalizedQuery) ||
         normalizeVi(clsName).includes(normalizedQuery) ||
         normalizeVi(batchTitle).includes(normalizedQuery)
       );
     });
-  }, [messageSlips, filter, query, classMap, batchMap]);
+  }, [
+    messageSlips,
+    categoryTab,
+    topicFilter,
+    filter,
+    query,
+    classMap,
+    batchMap,
+  ]);
 
   const activeSlip = useMemo(() => {
     if (filteredSlips.length === 0) return null;
@@ -122,16 +220,21 @@ export function ParentMessagesInbox({
 
   const validSelectedIds = useMemo(() => {
     if (selectedBatchIds.length === 0) return [];
-    const unrepliedIdSet = new Set(
-      messageSlips.filter((s) => !hasThankYouReply(s)).map((s) => s.id),
+    const unrepliedNormalIdSet = new Set(
+      messageSlips
+        .filter((s) => !hasDirectChatRequest(s) && !hasThankYouReply(s))
+        .map((s) => s.id),
     );
-    return selectedBatchIds.filter((id) => unrepliedIdSet.has(id));
+    return selectedBatchIds.filter((id) => unrepliedNormalIdSet.has(id));
   }, [selectedBatchIds, messageSlips]);
 
   const selectedIdSet = useMemo(() => new Set(validSelectedIds), [validSelectedIds]);
 
   const visibleUnrepliedSlips = useMemo(
-    () => filteredSlips.filter((slip) => !hasThankYouReply(slip)),
+    () =>
+      filteredSlips.filter(
+        (slip) => !hasDirectChatRequest(slip) && !hasThankYouReply(slip),
+      ),
     [filteredSlips],
   );
 
@@ -203,27 +306,152 @@ export function ParentMessagesInbox({
   const activeThankYouLogs = activeSlip
     ? activeSlip.reminderLogs.filter((log) => log.scenario === 'THANK_YOU')
     : [];
+  const activeDirectRequest = activeSlip?.directChatRequest;
+  const showActiveParentMessageBubble = Boolean(
+    activeSlip?.parentMessage?.trim() &&
+      activeSlip.parentMessage.trim() !== activeDirectRequest?.question.trim(),
+  );
 
   return (
     <div data-testid="parent-messages-inbox" className="animate-view-enter space-y-3">
-      {/* Đầu trang Hộp thư lời nhắn */}
-      <section className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E6E2D6]/75 bg-white px-4 py-3 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#1F6E65]/10 text-[#1F6E65]">
-            <Inbox className="h-4 w-4" aria-hidden="true" />
-          </div>
-          <div>
-            <h1 className="text-base font-bold tracking-tight text-[#1E293B] sm:text-lg">
-              Lời nhắn PH
-            </h1>
-            <p className="text-xs text-slate-500 tabular-nums">
-              {messageSlips.length} lời nhắn ·{' '}
-              <strong className="font-semibold text-[#B45309]">
-                {unrepliedCount} chưa phản hồi
-              </strong>
-            </p>
+      {/* Đầu trang Hộp thư lời nhắn + Hệ Tab phân loại */}
+      <section className="space-y-3 rounded-2xl border border-[#E6E2D6]/75 bg-white px-4 py-3 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#1F6E65]/10 text-[#1F6E65]">
+              <Inbox className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <div>
+              <h1 className="text-base font-bold tracking-tight text-[#1E293B] sm:text-lg">
+                Lời nhắn PH
+              </h1>
+              <p className="text-xs text-slate-500 tabular-nums">
+                {messageSlips.length} lời nhắn ·{' '}
+                <strong className="font-semibold text-[#B45309]">
+                  {unrepliedCount} chưa xử lý
+                </strong>
+                {pendingDirectCount > 0 ? (
+                  <>
+                    {' '}
+                    ·{' '}
+                    <strong className="font-semibold text-[#1F6E65]">
+                      {pendingDirectCount} yêu cầu trao đổi trực tiếp
+                    </strong>
+                  </>
+                ) : null}
+              </p>
+            </div>
           </div>
         </div>
+
+        {/* 3 Tab phân loại: Tất cả · Yêu cầu trao đổi trực tiếp · Lời nhắn thường */}
+        <div
+          role="tablist"
+          aria-label="Phân loại lời nhắn phụ huynh"
+          className="flex items-center gap-1.5 overflow-x-auto pb-0.5"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={categoryTab === 'ALL'}
+            data-testid="inbox-category-all"
+            onClick={() => {
+              setCategoryTab('ALL');
+              setTopicFilter('ALL');
+            }}
+            className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
+              categoryTab === 'ALL'
+                ? 'bg-[#1F6E65] text-white shadow-xs'
+                : 'bg-[#FAF9F6] text-slate-600 ring-1 ring-[#E6E2D6]/80 hover:bg-stone-100'
+            }`}
+          >
+            <span>Tất cả ({messageSlips.length})</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={categoryTab === 'DIRECT_CHAT'}
+            data-testid="inbox-category-direct"
+            onClick={() => setCategoryTab('DIRECT_CHAT')}
+            className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
+              categoryTab === 'DIRECT_CHAT'
+                ? 'bg-[#1F6E65] text-white shadow-xs'
+                : 'bg-[#FAF9F6] text-slate-700 ring-1 ring-[#E6E2D6]/80 hover:bg-stone-100'
+            }`}
+          >
+            <MessagesSquare className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Yêu cầu trao đổi trực tiếp ({directChatSlips.length})</span>
+            {pendingDirectCount > 0 ? (
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                  categoryTab === 'DIRECT_CHAT'
+                    ? 'bg-white/20 text-white'
+                    : 'bg-[#FFFBEB] text-[#B45309] ring-1 ring-[#FDE68A]'
+                }`}
+              >
+                {pendingDirectCount} chờ
+              </span>
+            ) : null}
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={categoryTab === 'NORMAL_MSG'}
+            data-testid="inbox-category-normal"
+            onClick={() => {
+              setCategoryTab('NORMAL_MSG');
+              setTopicFilter('ALL');
+            }}
+            className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
+              categoryTab === 'NORMAL_MSG'
+                ? 'bg-[#1F6E65] text-white shadow-xs'
+                : 'bg-[#FAF9F6] text-slate-600 ring-1 ring-[#E6E2D6]/80 hover:bg-stone-100'
+            }`}
+          >
+            <span>Lời nhắn thường ({normalMessageSlips.length})</span>
+          </button>
+        </div>
+
+        {/* Hàng chip lọc theo Chủ đề khi mở tab Yêu cầu trao đổi trực tiếp */}
+        {categoryTab === 'DIRECT_CHAT' ? (
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-[#E6E2D6]/60 pt-2.5">
+            <span className="mr-1 text-[11px] font-semibold text-slate-500">
+              Chủ đề:
+            </span>
+            <button
+              type="button"
+              data-testid="inbox-topic-all"
+              onClick={() => setTopicFilter('ALL')}
+              className={`min-h-[28px] rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
+                topicFilter === 'ALL'
+                  ? 'bg-[#E6F4F1] text-[#1F6E65] ring-1 ring-[#1F6E65]/35'
+                  : 'bg-[#FAF9F6] text-slate-600 ring-1 ring-[#E6E2D6]/70 hover:bg-stone-100'
+              }`}
+            >
+              Tất cả chủ đề ({directChatSlips.length})
+            </button>
+            {DIRECT_CHAT_TOPICS.map((item) => {
+              const isTopicActive = topicFilter === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-testid={`inbox-topic-${item.id}`}
+                  onClick={() => setTopicFilter(item.id)}
+                  className={`min-h-[28px] rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums transition-colors cursor-pointer ${
+                    isTopicActive
+                      ? 'bg-[#E6F4F1] font-semibold text-[#1F6E65] ring-1 ring-[#1F6E65]/35'
+                      : 'bg-[#FAF9F6] text-slate-600 ring-1 ring-[#E6E2D6]/70 hover:bg-stone-100'
+                  }`}
+                >
+                  {item.label} ({topicCountMap[item.id]})
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
       </section>
 
       {messageSlips.length === 0 ? (
@@ -251,7 +479,7 @@ export function ParentMessagesInbox({
                   autoComplete="off"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Tìm HS, lớp, nội dung…"
+                  placeholder="Tìm HS, lớp, chủ đề, nội dung…"
                   aria-label="Tìm kiếm lời nhắn phụ huynh"
                   className="min-h-[34px] w-full rounded-xl bg-[#FAF9F6] py-1 pl-8 pr-7 text-xs text-slate-900 ring-1 ring-stone-200/80 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F6E65]/35"
                 />
@@ -292,12 +520,16 @@ export function ParentMessagesInbox({
                       : 'bg-[#FFFBEB] text-[#B45309] ring-1 ring-[#FDE68A] hover:bg-amber-100/70'
                   }`}
                 >
-                  Chưa phản hồi ({unrepliedCount})
+                  Chưa xử lý ({unrepliedCount})
                 </button>
               </div>
             </div>
 
-            {visibleUnrepliedSlips.length > 0 || validSelectedIds.length > 0 ? (
+            {categoryTab === 'DIRECT_CHAT' ? (
+              <div className="border-b border-[#E6E2D6]/60 bg-[#FAF9F6] px-3.5 py-2 text-[11px] font-medium text-slate-500">
+                Tách khỏi phản hồi đồng loạt để tránh gửi mẫu cảm ơn chung
+              </div>
+            ) : visibleUnrepliedSlips.length > 0 || validSelectedIds.length > 0 ? (
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6E2D6]/60 bg-[#FAF9F6] px-3.5 py-2">
                 {visibleUnrepliedSlips.length > 0 ? (
                   <label className="inline-flex cursor-pointer select-none items-center gap-2 text-xs font-medium text-slate-700">
@@ -310,12 +542,12 @@ export function ParentMessagesInbox({
                       className="h-4 w-4 cursor-pointer rounded border-stone-300 accent-[#1F6E65]"
                     />
                     <span className="tabular-nums">
-                      Chọn chưa phản hồi ({visibleUnrepliedSlips.length})
+                      Chọn lời nhắn thường ({visibleUnrepliedSlips.length})
                     </span>
                   </label>
                 ) : (
                   <span className="text-xs text-slate-500">
-                    Không còn mục chưa phản hồi ở bộ lọc này
+                    Không còn lời nhắn thường chưa phản hồi
                   </span>
                 )}
 
@@ -344,10 +576,17 @@ export function ParentMessagesInbox({
               <div className="max-h-[540px] divide-y divide-[#E6E2D6]/60 overflow-y-auto overscroll-contain">
                 {filteredSlips.map((slip) => {
                   const isSelected = activeSlip?.id === slip.id;
+                  const isDirect = hasDirectChatRequest(slip);
+                  const isPendingDirect = isPendingDirectChatSlip(slip);
                   const isReplied = hasThankYouReply(slip);
-                  const isTicked = !isReplied && selectedIdSet.has(slip.id);
+                  const isTicked = !isDirect && !isReplied && selectedIdSet.has(slip.id);
                   const clsName = classMap.get(slip.classId)?.name ?? slip.classId;
                   const batchTitle = batchMap.get(slip.batchId)?.title ?? '';
+                  const directTopicLabel = slip.directChatRequest
+                    ? getDirectChatTopicLabel(slip.directChatRequest.topic)
+                    : null;
+                  const previewQuote =
+                    slip.directChatRequest?.question ?? slip.parentMessage ?? '';
 
                   return (
                     <div
@@ -357,10 +596,26 @@ export function ParentMessagesInbox({
                           ? 'bg-[#F0FDF9]'
                           : isSelected
                             ? 'bg-[#E6F4F1]/75'
-                            : 'hover:bg-[#FAF9F6]'
+                            : isPendingDirect
+                              ? 'bg-[#FFFBEB]/40 hover:bg-[#FFFBEB]/70'
+                              : 'hover:bg-[#FAF9F6]'
                       }`}
                     >
-                      {!isReplied ? (
+                      {isDirect ? (
+                        <span
+                          aria-hidden="true"
+                          title="Yêu cầu trao đổi trực tiếp (không chọn phản hồi đồng loạt)"
+                          className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md ${
+                            isPendingDirect
+                              ? 'bg-[#FFFBEB] text-[#B45309]'
+                              : slip.directChatRequest?.status === 'DECLINED'
+                                ? 'bg-[#FEF2F2] text-[#B91C1C]'
+                                : 'bg-[#ECFDF5] text-[#047857]'
+                          }`}
+                        >
+                          <MessagesSquare className="h-3 w-3" />
+                        </span>
+                      ) : !isReplied ? (
                         <label
                           className="mt-0.5 flex shrink-0 cursor-pointer items-center"
                           title="Tick chọn để phản hồi đồng loạt"
@@ -389,6 +644,8 @@ export function ParentMessagesInbox({
                         data-testid={`inbox-item-${slip.id}`}
                         onClick={() => {
                           setSelectedSlipId(slip.id);
+                          setDeclineOpenForId(null);
+                          setDeclineReason('');
                           setMobileShowDetail(true);
                         }}
                         className="min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/40 cursor-pointer"
@@ -399,11 +656,35 @@ export function ParentMessagesInbox({
                               {slip.studentName}
                             </p>
                             <p className="truncate text-[11px] text-slate-500">
-                              {clsName} · {batchTitle}
+                              {clsName} ·{' '}
+                              {directTopicLabel ? (
+                                <span className="font-medium text-[#1F6E65]">
+                                  {directTopicLabel}
+                                </span>
+                              ) : (
+                                batchTitle
+                              )}
                             </p>
                           </div>
 
-                          {isReplied ? (
+                          {isDirect ? (
+                            isPendingDirect ? (
+                              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FFFBEB] px-2 py-0.5 text-[10px] font-semibold text-[#B45309] ring-1 ring-[#FDE68A]/90">
+                                <MessagesSquare className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                <span>Trao đổi trực tiếp</span>
+                              </span>
+                            ) : slip.directChatRequest?.status === 'DECLINED' ? (
+                              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FEF2F2] px-2 py-0.5 text-[10px] font-semibold text-[#B91C1C] ring-1 ring-[#FECACA]/90">
+                                <XCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                <span>Đã từ chối</span>
+                              </span>
+                            ) : (
+                              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-semibold text-[#047857] ring-1 ring-[#A7F3D0]/80">
+                                <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                <span>Đã hẹn lịch</span>
+                              </span>
+                            )
+                          ) : isReplied ? (
                             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-semibold text-[#047857] ring-1 ring-[#A7F3D0]/80">
                               <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
                               <span>Đã phản hồi</span>
@@ -417,12 +698,12 @@ export function ParentMessagesInbox({
                         </div>
 
                         <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-600">
-                          “{slip.parentMessage}”
+                          “{previewQuote}”
                         </p>
 
-                        {slip.confirmedAt ? (
+                        {slip.directChatRequest?.requestedAt || slip.confirmedAt ? (
                           <p className="mt-1 text-[10px] tabular-nums text-slate-400">
-                            {slip.confirmedAt}
+                            {slip.directChatRequest?.requestedAt ?? slip.confirmedAt}
                           </p>
                         ) : null}
                       </button>
@@ -460,7 +741,24 @@ export function ParentMessagesInbox({
                       <span className="rounded-md bg-stone-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-500">
                         {activeSlip.studentCode}
                       </span>
-                      {hasThankYouReply(activeSlip) ? (
+                      {activeDirectRequest ? (
+                        activeDirectRequest.status === 'PENDING' ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#FFFBEB] px-2.5 py-0.5 text-[11px] font-semibold text-[#B45309] ring-1 ring-[#FDE68A]/90">
+                            <MessagesSquare className="h-3 w-3" aria-hidden="true" />
+                            <span>Chờ xác nhận lịch</span>
+                          </span>
+                        ) : activeDirectRequest.status === 'DECLINED' ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF2F2] px-2.5 py-0.5 text-[11px] font-semibold text-[#B91C1C] ring-1 ring-[#FECACA]/90">
+                            <XCircle className="h-3 w-3" aria-hidden="true" />
+                            <span>Đã từ chối lịch</span>
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#047857] ring-1 ring-[#A7F3D0]/80">
+                            <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                            <span>Đã xác nhận lịch hẹn</span>
+                          </span>
+                        )
+                      ) : hasThankYouReply(activeSlip) ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#047857] ring-1 ring-[#A7F3D0]/80">
                           <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                           <span>Đã phản hồi</span>
@@ -501,16 +799,152 @@ export function ParentMessagesInbox({
                   </div>
                 </div>
 
-                {/* Bong bóng trích dẫn lời nhắn PH */}
-                <div className="rounded-2xl bg-[#ECFDF5]/80 p-4 ring-1 ring-[#A7F3D0]/80">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#047857]">
-                    <MessageSquareQuote className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>Lời nhắn PH</span>
+                {/* Yêu cầu trao đổi trực tiếp từ phụ huynh (nếu có) */}
+                {activeDirectRequest ? (
+                  <div
+                    data-testid="inbox-direct-chat-card"
+                    className={`space-y-2.5 rounded-2xl p-4 ring-1 ${
+                      activeDirectRequest.status === 'PENDING'
+                        ? 'bg-[#FFFBEB]/85 ring-[#FDE68A]'
+                        : activeDirectRequest.status === 'DECLINED'
+                          ? 'bg-[#FEF2F2]/85 ring-[#FECACA]'
+                          : 'bg-[#ECFDF5]/80 ring-[#A7F3D0]/80'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div
+                        className={`flex items-center gap-1.5 text-xs font-bold ${
+                          activeDirectRequest.status === 'PENDING'
+                            ? 'text-[#B45309]'
+                            : activeDirectRequest.status === 'DECLINED'
+                              ? 'text-[#B91C1C]'
+                              : 'text-[#047857]'
+                        }`}
+                      >
+                        {activeDirectRequest.status === 'DECLINED' ? (
+                          <XCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        ) : (
+                          <MessagesSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        )}
+                        <span>
+                          {activeDirectRequest.status === 'PENDING'
+                            ? 'Yêu cầu trao đổi trực tiếp · Chờ GV xác nhận lịch'
+                            : activeDirectRequest.status === 'DECLINED'
+                              ? 'Yêu cầu trao đổi trực tiếp · Đã từ chối lịch'
+                              : 'Yêu cầu trao đổi trực tiếp · Đã xác nhận lịch hẹn'}
+                        </span>
+                      </div>
+                      <span className="font-mono text-[11px] tabular-nums text-slate-500">
+                        {activeDirectRequest.resolvedAt ?? activeDirectRequest.requestedAt}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5 text-xs text-[#1E293B]">
+                      <span className="inline-flex items-center rounded-lg bg-white/90 px-2.5 py-1 font-semibold ring-1 ring-[#E6E2D6]/75">
+                        Chủ đề: {getDirectChatTopicLabel(activeDirectRequest.topic)}
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-white/90 px-2.5 py-1 font-medium ring-1 ring-[#E6E2D6]/75">
+                        <Calendar className="h-3.5 w-3.5 text-[#1F6E65]" aria-hidden="true" />
+                        <span>Khung giờ: {activeDirectRequest.timeSlot}</span>
+                      </span>
+                    </div>
+
+                    <p className="rounded-xl bg-white/90 p-3 text-sm leading-relaxed text-[#1E293B]">
+                      “{activeDirectRequest.question}”
+                    </p>
+
+                    {activeDirectRequest.status === 'DECLINED' &&
+                    activeDirectRequest.declineReason ? (
+                      <div className="rounded-xl border border-[#FECACA] bg-white/90 p-3 text-xs leading-relaxed text-[#B91C1C]">
+                        <span className="font-semibold">Lý do từ chối: </span>
+                        <span className="text-[#1E293B]">
+                          {activeDirectRequest.declineReason}
+                        </span>
+                      </div>
+                    ) : null}
+
+                    {activeDirectRequest.status === 'PENDING' &&
+                    declineOpenForId === activeSlip.id ? (
+                      <div
+                        data-testid="inbox-decline-direct-form"
+                        className="space-y-2.5 rounded-xl border border-[#FECACA] bg-white/95 p-3"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <label
+                            htmlFor={`decline-reason-${activeSlip.id}`}
+                            className="text-xs font-semibold text-[#B91C1C]"
+                          >
+                            Lý do từ chối lịch hẹn *
+                          </label>
+                          <span className="text-[11px] tabular-nums text-slate-400">
+                            {declineReason.length}/250
+                          </span>
+                        </div>
+                        <textarea
+                          id={`decline-reason-${activeSlip.id}`}
+                          data-testid="inbox-decline-reason-input"
+                          rows={2}
+                          maxLength={250}
+                          value={declineReason}
+                          onChange={(e) => setDeclineReason(e.target.value)}
+                          placeholder="Nhập lý do gửi lại phụ huynh (VD: bận lịch họp chuyên môn, mời chọn khung giờ khác)…"
+                          className="w-full rounded-xl bg-[#FAF9F6] px-3 py-2 text-xs text-[#1E293B] ring-1 ring-[#E6E2D6] placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B91C1C]/30"
+                        />
+                        <div className="flex flex-wrap gap-1.5">
+                          {QUICK_DECLINE_REASONS.map((preset) => (
+                            <button
+                              key={preset}
+                              type="button"
+                              onClick={() => setDeclineReason(preset)}
+                              className="rounded-lg bg-[#FAF9F6] px-2.5 py-1 text-left text-[11px] font-medium text-[#1E293B] ring-1 ring-[#E6E2D6] transition-colors hover:bg-stone-100 cursor-pointer"
+                            >
+                              {preset}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDeclineOpenForId(null);
+                              setDeclineReason('');
+                            }}
+                            className="min-h-[34px] rounded-xl border border-[#E6E2D6] bg-white px-3 py-1 text-xs font-semibold text-slate-600 hover:bg-stone-50 cursor-pointer"
+                          >
+                            Hủy
+                          </button>
+                          <button
+                            type="button"
+                            data-testid="inbox-decline-confirm-btn"
+                            disabled={declineReason.trim().length === 0}
+                            onClick={() => {
+                              onDeclineDirectChat(activeSlip, declineReason.trim());
+                              setDeclineOpenForId(null);
+                              setDeclineReason('');
+                            }}
+                            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl bg-[#B91C1C] px-3.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-[#991B1B] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                          >
+                            <XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span>Xác nhận từ chối</span>
+                          </button>
+                        </div>
+                      </div>
+                    ) : null}
                   </div>
-                  <p className="mt-1.5 text-sm leading-relaxed text-[#1E293B]">
-                    “{activeSlip.parentMessage}”
-                  </p>
-                </div>
+                ) : null}
+
+                {/* Bong bóng trích dẫn lời nhắn PH (ẩn nếu trùng hoàn toàn câu hỏi sâu) */}
+                {showActiveParentMessageBubble ? (
+                  <div className="rounded-2xl bg-[#ECFDF5]/80 p-4 ring-1 ring-[#A7F3D0]/80">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-[#047857]">
+                      <MessageSquareQuote className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>Lời nhắn PH</span>
+                    </div>
+                    <p className="mt-1.5 text-sm leading-relaxed text-[#1E293B]">
+                      “{activeSlip.parentMessage}”
+                    </p>
+                  </div>
+                ) : null}
 
                 {/* Phản hồi giáo viên đã ghi nhận (nếu có) */}
                 {activeThankYouLogs.length > 0 ? (
@@ -541,7 +975,7 @@ export function ParentMessagesInbox({
                   </div>
                 ) : null}
 
-                {/* 2 nút hành động gọn */}
+                {/* Hàng nút hành động */}
                 <div className="flex flex-wrap items-center justify-end gap-2 border-t border-stone-100 pt-3">
                   <button
                     type="button"
@@ -553,15 +987,50 @@ export function ParentMessagesInbox({
                     <span>Phiếu PH</span>
                   </button>
 
-                  <button
-                    type="button"
-                    data-testid="inbox-reply-ai-btn"
-                    onClick={() => onReplyWithAi(activeSlip)}
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#1F6E65] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#185850] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
-                  >
-                    <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>Phản hồi (AI)</span>
-                  </button>
+                  {activeDirectRequest ? (
+                    activeDirectRequest.status === 'PENDING' ? (
+                      <>
+                        <button
+                          type="button"
+                          data-testid="inbox-decline-direct-toggle-btn"
+                          onClick={() => {
+                            setDeclineOpenForId((prev) =>
+                              prev === activeSlip.id ? null : activeSlip.id,
+                            );
+                            setDeclineReason('');
+                          }}
+                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#FECACA] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#B91C1C] transition-colors hover:bg-[#FEF2F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B91C1C]/30 cursor-pointer"
+                        >
+                          <XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>Từ chối lịch</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          data-testid="inbox-confirm-direct-btn"
+                          onClick={() => {
+                            setDeclineOpenForId(null);
+                            setDeclineReason('');
+                            onConfirmDirectChat(activeSlip);
+                          }}
+                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#1F6E65] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#185850] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>Xác nhận lịch hẹn</span>
+                        </button>
+                      </>
+                    ) : null
+                  ) : (
+                    <button
+                      type="button"
+                      data-testid="inbox-reply-ai-btn"
+                      onClick={() => onReplyWithAi(activeSlip)}
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#1F6E65] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#185850] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>Phản hồi (AI)</span>
+                    </button>
+                  )}
                 </div>
               </div>
             ) : (

@@ -23,7 +23,7 @@ import { ReminderDrawer } from './components/ReminderDrawer';
 import { Step3ResultsView } from './components/Step3ResultsView';
 import { StudentTable } from './components/StudentTable';
 import type { BatchThankYouPreset } from './data/messageTemplates';
-import { MOCK_BATCHES, MOCK_CLASSES } from './data/mockData';
+import { getDirectChatTopicLabel, MOCK_BATCHES, MOCK_CLASSES } from './data/mockData';
 import {
   computeKpiForSlips,
   getBatchById,
@@ -31,6 +31,7 @@ import {
   ZNS_UNIT_COST_VND,
 } from './hooks/useTrackerStore';
 import type {
+  DirectChatTopic,
   FilterStatus,
   KpiStats,
   StudentSlip,
@@ -103,6 +104,9 @@ export default function App() {
     createMockSlip,
     createBatchMockSlips,
     confirmSlip,
+    submitDirectChatRequest,
+    confirmDirectChatRequest,
+    declineDirectChatRequest,
     logReminder,
     logBatchReminder,
     logBatchThankYou,
@@ -345,19 +349,6 @@ export default function App() {
     );
   };
 
-  const handleOpenBatchReminder = () => {
-    const firstRoundIds = validSelectedIds.filter((id) => {
-      const slip = getSlipById(id);
-      return slip?.status === 'CREATED_PENDING' && slip.reminderCount === 0;
-    });
-    if (firstRoundIds.length === 0) return;
-    setReminderDrawer({
-      mode: 'batch',
-      slipIds: firstRoundIds,
-      batchId: activeBatch.id,
-    });
-  };
-
   const handleTriggerSystemReminder = (slip: StudentSlip) => {
     if (slip.status !== 'CREATED_PENDING') return;
     const nextRound = slip.reminderCount + 1;
@@ -397,6 +388,32 @@ export default function App() {
       setHighlightedStudentId(studentId);
     }
     setToastMessage('Đã ghi nhận xác nhận từ phiếu phụ huynh');
+  };
+
+  const handleRequestDirectChat = (
+    studentId: string,
+    payload: {
+      topic: DirectChatTopic;
+      timeSlot: string;
+      question: string;
+      parentMessage?: string;
+    },
+  ) => {
+    submitDirectChatRequest(studentId, payload);
+    if (isSplitActive) {
+      setHighlightedStudentId(studentId);
+    }
+    setToastMessage('Đã ghi nhận yêu cầu trao đổi trực tiếp vào mục Lời nhắn PH');
+  };
+
+  const handleConfirmDirectChat = (slip: StudentSlip) => {
+    confirmDirectChatRequest(slip.id);
+    setToastMessage(`Đã xác nhận lịch hẹn trao đổi trực tiếp với PH em ${slip.studentName}`);
+  };
+
+  const handleDeclineDirectChat = (slip: StudentSlip, reason: string) => {
+    declineDirectChatRequest(slip.id, reason);
+    setToastMessage(`Đã từ chối lịch hẹn trao đổi trực tiếp của PH em ${slip.studentName}`);
   };
 
   const handleResetMockData = () => {
@@ -565,6 +582,7 @@ export default function App() {
               batchSlips={activeParentBatchSlips}
               onSwitchStudent={(studentId) => setActiveView({ mode: 'parent', studentId })}
               onConfirm={handleConfirmSlip}
+              onRequestDirectChat={handleRequestDirectChat}
               onBackToTeacher={handleBackToTeacher}
             />
           ) : workspaceTab === 'inbox' ? (
@@ -580,6 +598,8 @@ export default function App() {
                 handleOpenParentView(slip.id);
               }}
               onBatchQuickReply={handleBatchQuickReply}
+              onConfirmDirectChat={handleConfirmDirectChat}
+              onDeclineDirectChat={handleDeclineDirectChat}
             />
           ) : workspaceTab === 'overview' ? (
             <div className="animate-fade-in space-y-3">
@@ -799,7 +819,6 @@ export default function App() {
                       activeSplitSlipId={activeSplitSlip?.id ?? null}
                       onToggleSelectSlip={handleToggleSelectSlip}
                       onSetSelectedIds={setSelectedSlipIds}
-                      onOpenBatchReminder={handleOpenBatchReminder}
                       onOpenParentView={handleOpenParentView}
                       onOpenSplitForStudent={handleOpenSplitForStudent}
                       onCreateMockSlip={handleCreateMockSlip}
@@ -832,6 +851,7 @@ export default function App() {
                         isSplit
                         onCloseSplit={() => setSplitSlipId(null)}
                         onConfirm={handleConfirmSlip}
+                        onRequestDirectChat={handleRequestDirectChat}
                         onBackToTeacher={(highlightId) => {
                           if (highlightId) {
                             if (
@@ -903,18 +923,68 @@ export default function App() {
               </button>
             </div>
 
-            <div className="mt-4 rounded-2xl bg-[#ECFDF5] p-4 ring-1 ring-[#A7F3D0]/80">
-              <p className="text-sm leading-relaxed text-[#1E293B]">
-                {viewingMessageSlip.parentMessage
-                  ? `“${viewingMessageSlip.parentMessage}”`
-                  : 'Phụ huynh đã xác nhận phiếu kết quả (không kèm lời nhắn).'}
-              </p>
-              {viewingMessageSlip.confirmedAt ? (
-                <p className="mt-2 text-xs font-medium tabular-nums text-[#047857]">
-                  Xác nhận: {viewingMessageSlip.confirmedAt}
+            {viewingMessageSlip.directChatRequest ? (
+              <div
+                className={`mt-4 space-y-1.5 rounded-2xl p-4 ring-1 ${
+                  viewingMessageSlip.directChatRequest.status === 'PENDING'
+                    ? 'bg-[#FFFBEB] ring-[#FDE68A]'
+                    : viewingMessageSlip.directChatRequest.status === 'DECLINED'
+                      ? 'bg-[#FEF2F2] ring-[#FECACA]'
+                      : 'bg-[#ECFDF5] ring-[#A7F3D0]/80'
+                }`}
+              >
+                <p
+                  className={`text-xs font-bold ${
+                    viewingMessageSlip.directChatRequest.status === 'PENDING'
+                      ? 'text-[#B45309]'
+                      : viewingMessageSlip.directChatRequest.status === 'DECLINED'
+                        ? 'text-[#B91C1C]'
+                        : 'text-[#047857]'
+                  }`}
+                >
+                  Yêu cầu trao đổi trực tiếp ·{' '}
+                  {getDirectChatTopicLabel(viewingMessageSlip.directChatRequest.topic)} (
+                  {viewingMessageSlip.directChatRequest.timeSlot})
                 </p>
-              ) : null}
-            </div>
+                <p className="text-sm leading-relaxed text-[#1E293B]">
+                  “{viewingMessageSlip.directChatRequest.question}”
+                </p>
+                {viewingMessageSlip.directChatRequest.status === 'DECLINED' &&
+                viewingMessageSlip.directChatRequest.declineReason ? (
+                  <p className="rounded-xl bg-white/90 p-2.5 text-xs text-[#B91C1C]">
+                    <strong>Lý do từ chối:</strong>{' '}
+                    <span className="text-[#1E293B]">
+                      {viewingMessageSlip.directChatRequest.declineReason}
+                    </span>
+                  </p>
+                ) : null}
+                <p className="text-xs font-medium tabular-nums text-slate-500">
+                  {viewingMessageSlip.directChatRequest.status === 'PENDING'
+                    ? `Chờ xác nhận lịch · ${viewingMessageSlip.directChatRequest.requestedAt}`
+                    : viewingMessageSlip.directChatRequest.status === 'DECLINED'
+                      ? `Đã từ chối · ${viewingMessageSlip.directChatRequest.resolvedAt ?? viewingMessageSlip.directChatRequest.requestedAt}`
+                      : `Đã xác nhận lịch hẹn · ${viewingMessageSlip.directChatRequest.resolvedAt ?? viewingMessageSlip.directChatRequest.requestedAt}`}
+                </p>
+              </div>
+            ) : null}
+
+            {!viewingMessageSlip.directChatRequest ||
+            (viewingMessageSlip.parentMessage &&
+              viewingMessageSlip.parentMessage.trim() !==
+                viewingMessageSlip.directChatRequest.question.trim()) ? (
+              <div className="mt-4 rounded-2xl bg-[#ECFDF5] p-4 ring-1 ring-[#A7F3D0]/80">
+                <p className="text-sm leading-relaxed text-[#1E293B]">
+                  {viewingMessageSlip.parentMessage
+                    ? `“${viewingMessageSlip.parentMessage}”`
+                    : 'Phụ huynh đã xác nhận phiếu kết quả (không kèm lời nhắn).'}
+                </p>
+                {viewingMessageSlip.confirmedAt ? (
+                  <p className="mt-2 text-xs font-medium tabular-nums text-[#047857]">
+                    Xác nhận: {viewingMessageSlip.confirmedAt}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
 
             <div className="mt-4 flex justify-end">
               <button

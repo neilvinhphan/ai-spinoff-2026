@@ -31,7 +31,7 @@ export const SCENARIO_OPTIONS: readonly ScenarioOption[] = [
   },
   {
     value: 'THANK_YOU',
-    label: 'Cảm ơn',
+    label: 'Phản hồi xác nhận',
   },
 ] as const;
 

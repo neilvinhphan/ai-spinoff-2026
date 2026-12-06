@@ -159,11 +159,12 @@ export function ReminderDrawer({
     const defaultScenario: ReminderScenario =
       slip.status === 'CONFIRMED' ? 'THANK_YOU' : 'REMIND_1';
     const defaultTone: MessageTone = 'neutral';
-    const template = getTemplateByScenarioAndTone(defaultScenario, defaultTone);
 
     setScenario(defaultScenario);
     setTone(defaultTone);
     setVariantIndex(0);
+
+    const template = getTemplateByScenarioAndTone(defaultScenario, defaultTone);
     setDraftText(
       renderMessageTemplate(template.content, {
         studentName: slip.studentName,
@@ -509,37 +510,44 @@ export function ReminderDrawer({
 
           {/* Kịch bản, Giọng văn & Tinh chỉnh AI */}
           <section className="space-y-2 rounded-2xl border border-[#E6E2D6]/75 bg-white p-2.5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
-            <div className="grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-0.5">
-              {DRAWER_SCENARIO_OPTIONS.map((option) => {
-                const active = scenario === option.value;
-                const disabled = isScenarioDisabled(option.value);
-                const disabledTitle = disabled
-                  ? isBatchMode
-                    ? 'Chỉ dùng kịch bản cảm ơn khi phụ huynh đã xác nhận phiếu'
-                    : slip?.status === 'CONFIRMED'
-                      ? 'Phiếu đã xác nhận, chỉ sử dụng kịch bản cảm ơn'
-                      : 'Chỉ dùng kịch bản cảm ơn khi phụ huynh đã xác nhận phiếu'
-                  : undefined;
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    disabled={disabled}
-                    title={disabledTitle}
-                    onClick={() => handleSelectScenario(option.value)}
-                    className={`rounded-[10px] px-2 py-1 text-center text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 ${
-                      disabled
-                        ? 'cursor-not-allowed text-slate-400 opacity-60'
-                        : active
-                          ? 'bg-white font-semibold text-[#1F6E65] shadow-xs cursor-pointer'
-                          : 'text-slate-600 hover:text-slate-900 cursor-pointer'
-                    }`}
-                  >
-                    {option.label}
-                  </button>
-                );
-              })}
-            </div>
+            {slip?.status === 'CONFIRMED' && !isBatchMode ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FAF9F6] px-3 py-1.5 ring-1 ring-[#E6E2D6]/70">
+                <span className="text-xs font-semibold text-[#1F6E65]">
+                  Phản hồi xác nhận
+                </span>
+                <span className="text-[11px] text-slate-500">
+                  Nhắc xác nhận dùng Bot hệ thống
+                </span>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-0.5">
+                {DRAWER_SCENARIO_OPTIONS.map((option) => {
+                  const active = scenario === option.value;
+                  const disabled = isScenarioDisabled(option.value);
+                  const disabledTitle = disabled
+                    ? 'Chỉ dùng kịch bản Phản hồi xác nhận khi phụ huynh đã xác nhận phiếu'
+                    : undefined;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      disabled={disabled}
+                      title={disabledTitle}
+                      onClick={() => handleSelectScenario(option.value)}
+                      className={`rounded-[10px] px-2 py-1 text-center text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 ${
+                        disabled
+                          ? 'cursor-not-allowed text-slate-400 opacity-60'
+                          : active
+                            ? 'bg-white font-semibold text-[#1F6E65] shadow-xs cursor-pointer'
+                            : 'text-slate-600 hover:text-slate-900 cursor-pointer'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
