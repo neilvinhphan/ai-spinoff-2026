@@ -398,13 +398,13 @@ function getReminderButtonLabel(reminderCount: number): string {
 }
 
 const DESKTOP_ACTION_GRID_CLASS =
-  'grid w-full grid-cols-2 gap-2 md:w-auto md:grid-cols-[98px_112px_32px] md:items-center md:gap-1.5 xl:grid-cols-[98px_112px_32px_32px]';
+  'grid w-full grid-cols-2 gap-2 md:w-auto md:grid-cols-[98px_112px_32px_32px] md:items-center md:gap-1.5';
 
 const CONFIRMED_ACTION_GRID_CLASS =
-  'flex w-full items-center gap-2 md:w-auto md:grid md:grid-cols-[98px_112px_32px] md:items-center md:gap-1.5 xl:grid-cols-[98px_112px_32px_32px]';
+  'flex w-full items-center gap-2 md:w-auto md:grid md:grid-cols-[98px_112px_32px_32px] md:items-center md:gap-1.5';
 
 const NOT_CREATED_ACTION_GRID_CLASS =
-  'w-full md:w-auto md:grid md:grid-cols-[98px_112px_32px] md:items-center md:gap-1.5 xl:grid-cols-[98px_112px_32px_32px]';
+  'w-full md:w-auto md:grid md:grid-cols-[98px_112px_32px_32px] md:items-center md:gap-1.5';
 
 function RowActions({
   slip,
@@ -461,7 +461,7 @@ function RowActions({
           title="Chia đôi 2 vai"
           aria-label={`Chia đôi 2 vai với ${slip.studentName}`}
           aria-pressed={isSplitSelected}
-          className={`hidden xl:inline-flex xl:col-start-3 min-h-[36px] min-w-[36px] items-center justify-center rounded-xl transition-colors active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 md:min-h-[32px] md:min-w-[32px] cursor-pointer ${
+          className={`hidden md:inline-flex md:col-start-3 min-h-[36px] min-w-[36px] items-center justify-center rounded-xl transition-colors active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 md:min-h-[32px] md:min-w-[32px] cursor-pointer ${
             isSplitSelected
               ? 'bg-[#E6F4F1] text-[#1F6E65] ring-1 ring-[#1F6E65]/30'
               : 'text-slate-400 hover:bg-stone-100 hover:text-[#1F6E65]'
@@ -477,7 +477,7 @@ function RowActions({
           data-testid={`open-parallel-tab-${slip.id}`}
           title="Mở tab PH song song"
           aria-label={`Mở tab PH song song cho ${slip.studentName}`}
-          className="hidden md:inline-flex md:col-start-3 xl:col-start-4 min-h-[32px] min-w-[32px] items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-stone-100 hover:text-[#1F6E65] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35"
+          className="hidden md:inline-flex md:col-start-4 min-h-[32px] min-w-[32px] items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-stone-100 hover:text-[#1F6E65] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35"
         >
           <SquareArrowOutUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         </a>
@@ -527,7 +527,7 @@ function RowActions({
           onClick={() => onOpenParentView(slip.id)}
           title="Xem phiếu phụ huynh"
           aria-label={`Xem phiếu của ${slip.studentName}`}
-          className="inline-flex min-h-[38px] min-w-[40px] items-center justify-center rounded-xl text-slate-500 ring-1 ring-[#E6E2D6]/90 transition-colors hover:bg-stone-100 hover:text-[#1F6E65] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 md:col-start-3 xl:col-start-4 md:min-h-[32px] md:min-w-[32px] md:text-slate-400 md:ring-0 cursor-pointer"
+          className="inline-flex min-h-[38px] min-w-[40px] items-center justify-center rounded-xl text-slate-500 ring-1 ring-[#E6E2D6]/90 transition-colors hover:bg-stone-100 hover:text-[#1F6E65] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 md:col-start-4 md:min-h-[32px] md:min-w-[32px] md:text-slate-400 md:ring-0 cursor-pointer"
         >
           <Eye className="h-4 w-4 shrink-0" aria-hidden="true" />
         </button>

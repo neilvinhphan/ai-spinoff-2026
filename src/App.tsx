@@ -794,7 +794,7 @@ export default function App() {
                   key={`${activeClassId}:${activeBatchId}`}
                   className={`animate-fade-in ${
                     isSplitActive
-                      ? 'flex flex-col gap-4 xl:flex-row xl:items-start'
+                      ? 'flex flex-col gap-4 lg:flex-row lg:items-start'
                       : ''
                   }`}
                 >
@@ -841,7 +841,7 @@ export default function App() {
                     <aside
                       aria-label="Khung góc nhìn phụ huynh song song"
                       data-testid="split-parent-pane"
-                      className="animate-fade-in w-full xl:sticky xl:top-[68px] xl:w-[390px] xl:shrink-0"
+                      className="animate-fade-in w-full lg:sticky lg:top-[68px] lg:w-[360px] lg:shrink-0 xl:w-[390px]"
                     >
                       <ParentSlipView
                         key={activeSplitSlip.id}

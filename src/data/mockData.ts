@@ -191,7 +191,6 @@ const BASE_SLIPS: StudentSlip[] = [
     teacherNote: 'Con làm tốt phần đổi đơn vị, cần chú ý kiểm tra lại bước đáp số.',
     createdAt: '29/11 08:30',
     confirmedAt: '30/11 19:20',
-    parentMessage: 'Cảm ơn cô đã nhắc! Nhờ cô gợi ý thêm 1–2 dạng bài đổi đơn vị diện tích để cuối tuần gia đình cho con luyện thêm được không ạ?',
     directChatRequest: {
       topic: 'HOME_TUTORING',
       timeSlot: 'Buổi tối (19:30–21:00)',
@@ -227,7 +226,6 @@ const BASE_SLIPS: StudentSlip[] = [
     teacherNote: 'Con có tiến bộ ở các phép tính hỗn số, tiếp tục phát huy.',
     createdAt: '02/12 08:35',
     confirmedAt: '02/12 14:40',
-    parentMessage: 'Gia đình đã nhận phiếu ạ. Cô cho hỏi ở phần hỗn số con thường nhầm bước quy đồng hay bước rút gọn để bố mẹ kèm đúng chỗ ạ?',
     directChatRequest: {
       topic: 'DETAIL_WORK',
       timeSlot: 'Cuối giờ chiều (16:30–17:30)',
@@ -267,7 +265,6 @@ const BASE_SLIPS: StudentSlip[] = [
     teacherNote: 'Con nắm được cách làm, cần luyện thêm tốc độ tính nhẩm.',
     createdAt: '02/12 08:45',
     confirmedAt: '02/12 20:05',
-    parentMessage: 'Gia đình đã nắm nhận xét. Mỗi tối nên cho con luyện tính nhẩm khoảng bao nhiêu phút để không bị quá tải ạ cô?',
     directChatRequest: {
       topic: 'HOME_TUTORING',
       timeSlot: 'Buổi tối (19:30–21:00)',

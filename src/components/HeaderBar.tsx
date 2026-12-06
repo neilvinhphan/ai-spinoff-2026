@@ -79,14 +79,14 @@ export function HeaderBar({
               aria-pressed={isSplitViewOpen}
               aria-label="Chia đôi 2 vai"
               onClick={onToggleSplitView}
-              className={`hidden xl:inline-flex min-h-[34px] items-center gap-1.5 rounded-xl px-3 py-1 text-xs font-semibold transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 cursor-pointer ${
+              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-xl px-2.5 py-1 text-xs font-semibold transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6E65]/35 sm:px-3 cursor-pointer ${
                 isSplitViewOpen
                   ? 'bg-[#1F6E65] text-white shadow-xs hover:bg-[#185850]'
                   : 'bg-white text-slate-700 ring-1 ring-stone-200/90 hover:bg-[#FAF9F6] hover:text-[#1E293B]'
               }`}
             >
               <Columns2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Chia đôi 2 vai</span>
+              <span className="hidden sm:inline">Chia đôi 2 vai</span>
             </button>
 
             <span
